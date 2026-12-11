@@ -19,22 +19,32 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Home Dashboard Color Tokens (matching Android Dark Midnight Theme)
+// MARK: - Home Dashboard Color Tokens (Adaptive Day/Night synced with Android)
 
 private enum HomeTheme {
-    static let bg = Color(red: 11 / 255, green: 16 / 255, blue: 27 / 255)            // #0B101B
-    static let cardBg = Color(red: 21 / 255, green: 29 / 255, blue: 46 / 255)        // #151D2E
-    static let cardBorder = Color(red: 36 / 255, green: 51 / 255, blue: 76 / 255)    // #24334C
-    static let cyan = Color(red: 0 / 255, green: 229 / 255, blue: 255 / 255)         // #00E5FF
-    static let cyanBright = Color(red: 0 / 255, green: 240 / 255, blue: 255 / 255)   // #00F0FF
-    static let cyanBg = Color(red: 16 / 255, green: 54 / 255, blue: 71 / 255)        // #103647
-    static let chipInactive = Color(red: 26 / 255, green: 35 / 255, blue: 52 / 255)  // #1A2334
-    static let chipBorder = Color(red: 42 / 255, green: 57 / 255, blue: 80 / 255)    // #2A3950
-    static let onCyan = Color(red: 4 / 255, green: 21 / 255, blue: 31 / 255)         // #04151F
-    static let emerald = Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255)     // #34D399
-    static let alertRed = Color(red: 255 / 255, green: 107 / 255, blue: 127 / 255)   // #FF6B7F
-    static let textPrimary = Color(red: 241 / 255, green: 245 / 255, blue: 249 / 255)// #F1F5F9
-    static let textSecondary = Color(red: 148 / 255, green: 163 / 255, blue: 184 / 255)// #94A3B8
+    private static func dynamic(dark: UInt32, light: UInt32) -> Color {
+        return Color(UIColor { trait in
+            let hex = trait.userInterfaceStyle == .dark ? dark : light
+            let r = CGFloat((hex >> 16) & 0xFF) / 255.0
+            let g = CGFloat((hex >> 8) & 0xFF) / 255.0
+            let b = CGFloat(hex & 0xFF) / 255.0
+            return UIColor(red: r, green: g, blue: b, alpha: 1.0)
+        })
+    }
+
+    static let bg = dynamic(dark: 0x0B101B, light: 0xF3F6FA)
+    static let cardBg = dynamic(dark: 0x151D2E, light: 0xFFFFFF)
+    static let cardBorder = dynamic(dark: 0x24334C, light: 0xDCE6F2)
+    static let cyan = dynamic(dark: 0x00E5FF, light: 0x0284C7)
+    static let cyanBright = dynamic(dark: 0x00F0FF, light: 0x0369A1)
+    static let cyanBg = dynamic(dark: 0x103647, light: 0xE0F2FE)
+    static let chipInactive = dynamic(dark: 0x1A2334, light: 0xF1F5F9)
+    static let chipBorder = dynamic(dark: 0x2A3950, light: 0xCBD5E1)
+    static let onCyan = dynamic(dark: 0x04151F, light: 0xFFFFFF)
+    static let emerald = dynamic(dark: 0x34D399, light: 0x059669)
+    static let alertRed = dynamic(dark: 0xFF6B7F, light: 0xDC2626)
+    static let textPrimary = dynamic(dark: 0xF1F5F9, light: 0x0F172A)
+    static let textSecondary = dynamic(dark: 0x94A3B8, light: 0x64748B)
 }
 
 // MARK: - Device Card Snapshot Model
@@ -262,7 +272,6 @@ struct NexusHomeDashboardView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .preferredColorScheme(.dark)
     }
 
     private var headerSection: some View {

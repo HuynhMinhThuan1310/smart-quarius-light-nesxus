@@ -94,16 +94,26 @@ class ESPLocalDevice : ESPDevice {
         }
     }
     
-    // Method to send unencrypted data to devices over WLAN.
+    // Method to send unencrypted data to devices over WLAN (Security 0).
     private func sendUnsecureData(path: String, data: Data, completionHandler: @escaping (Data?, ESPSessionError?) -> Swift.Void) {
-        let url = URL(string: "http://\(hostname)/\(path)")!
+        let trimmedHost = hostname.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedHost.isEmpty, let url = URL(string: "http://\(trimmedHost)/\(path)") else {
+            let err = NSError(domain: "ESPLocalDevice", code: -1, userInfo: [NSLocalizedDescriptionKey: "Invalid local host URL"])
+            DispatchQueue.main.async {
+                completionHandler(nil, .sendDataError(err))
+            }
+            return
+        }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 2.0
+        request.timeoutInterval = 5.0
         request.httpBody = data
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
             guard let data = data, error == nil else {
-                completionHandler(nil, .sendDataError(error!))
+                let safeError = error ?? NSError(domain: "ESPLocalDevice", code: -2, userInfo: [NSLocalizedDescriptionKey: "Empty response from local device"])
+                DispatchQueue.main.async {
+                    completionHandler(nil, .sendDataError(safeError))
+                }
                 return
             }
 
@@ -111,7 +121,9 @@ class ESPLocalDevice : ESPDevice {
             if httpStatus?.statusCode != 200 {
                 print("statusCode should be 200, but is \(String(describing: httpStatus?.statusCode))")
             }
-            completionHandler(data, nil)
+            DispatchQueue.main.async {
+                completionHandler(data, nil)
+            }
         }
         task.resume()
     }

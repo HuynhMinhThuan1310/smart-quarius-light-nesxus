@@ -53,7 +53,8 @@ class ESPLoginService: ESPLoginLogic {
     ///   - name: user name
     ///   - password: password
     func loginUser(name: String, password: String) {
-        apiWorker.callAPI(endPoint: .loginUser(url: self.url, name: name, password: password), encoding: JSONEncoding.default) { data, error in
+        let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        apiWorker.callAPI(endPoint: .loginUser(url: self.url, name: normalizedName, password: password), encoding: JSONEncoding.default) { data, error in
             self.apiParser.parseExtendSessionResponse(data, error: error) { _, umError in
                 self.presenter?.loginCompleted(withError: umError)
             }

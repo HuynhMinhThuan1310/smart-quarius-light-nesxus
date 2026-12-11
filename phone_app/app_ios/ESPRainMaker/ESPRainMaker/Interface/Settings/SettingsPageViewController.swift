@@ -44,20 +44,24 @@ class SettingsPageViewController: UIViewController {
         guard view.viewWithTag(9950) == nil else { return }
         let bar = UIView()
         bar.tag = 9950
-        bar.backgroundColor = UIColor(hexString: "#151D2E")
+        bar.backgroundColor = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
         bar.layer.cornerRadius = 14
         bar.layer.borderWidth = 1
-        bar.layer.borderColor = UIColor(hexString: "#24334C").cgColor
+        bar.layer.borderColor = UIColor(hexString: "#24334C").withAlphaComponent(0.35).cgColor
         bar.translatesAutoresizingMaskIntoConstraints = false
 
         let title = UILabel()
         title.text = "🌙 Chế độ Tối (Dark Mode)"
         title.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
-        title.textColor = UIColor(hexString: "#F1F5F9")
+        title.textColor = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
         title.translatesAutoresizingMaskIntoConstraints = false
 
         let toggle = UISwitch()
-        toggle.onTintColor = UIColor(hexString: "#00E5FF")
+        toggle.onTintColor = UIColor(hexString: "#0284C7")
         let isDark = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
         toggle.isOn = isDark
         toggle.addTarget(self, action: #selector(darkModeSwitchChanged(_:)), for: .valueChanged)

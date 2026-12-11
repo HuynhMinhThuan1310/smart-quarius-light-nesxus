@@ -21,42 +21,53 @@ import Speech
 import SwiftUI
 import UIKit
 
-// MARK: - Nexus Dark Midnight Abyss Theme Tokens (synced with Android colors.xml)
+// MARK: - Nexus Adaptive Day/Night Theme Tokens (synced 1:1 with Android DayNight colors.xml)
 
 private enum NexusColors {
-    static let background = Color(hex: 0x0B101B)
-    static let cardBackground = Color(hex: 0x151D2E)
-    static let cardBorder = Color(hex: 0x24334C)
-    static let divider = Color(hex: 0x24334C, alpha: 0.7)
+    private static func dynamic(dark: UInt32, light: UInt32, darkAlpha: CGFloat = 1.0, lightAlpha: CGFloat = 1.0) -> Color {
+        return Color(UIColor { trait in
+            let hex = trait.userInterfaceStyle == .dark ? dark : light
+            let alpha = trait.userInterfaceStyle == .dark ? darkAlpha : lightAlpha
+            let r = CGFloat((hex >> 16) & 0xFF) / 255.0
+            let g = CGFloat((hex >> 8) & 0xFF) / 255.0
+            let b = CGFloat(hex & 0xFF) / 255.0
+            return UIColor(red: r, green: g, blue: b, alpha: alpha)
+        })
+    }
 
-    static let heroGradStart = Color(hex: 0x0E2538)
-    static let heroGradMid = Color(hex: 0x121E30)
-    static let heroGradEnd = Color(hex: 0x141C2B)
+    static let background = dynamic(dark: 0x0B101B, light: 0xF3F6FA)
+    static let cardBackground = dynamic(dark: 0x151D2E, light: 0xFFFFFF)
+    static let cardBorder = dynamic(dark: 0x24334C, light: 0xDCE6F2)
+    static let divider = dynamic(dark: 0x24334C, light: 0xE2E8F0, darkAlpha: 0.7, lightAlpha: 0.9)
+
+    static let heroGradStart = dynamic(dark: 0x0E2538, light: 0xE6F7FB)
+    static let heroGradMid = dynamic(dark: 0x121E30, light: 0xF2FAFD)
+    static let heroGradEnd = dynamic(dark: 0x141C2B, light: 0xFFFFFF)
 
     static let powerOnStart = Color(hex: 0x00F5FF)
     static let powerOnMid = Color(hex: 0x00D4EB)
     static let powerOnEnd = Color(hex: 0x0284C7)
 
-    static let powerOffStart = Color(hex: 0x24314A)
-    static let powerOffEnd = Color(hex: 0x151D2E)
+    static let powerOffStart = dynamic(dark: 0x24314A, light: 0xE2E8F0)
+    static let powerOffEnd = dynamic(dark: 0x151D2E, light: 0xCBD5E1)
 
-    static let primary = Color(hex: 0x00E5FF)
-    static let accentCyan = Color(hex: 0x00F0FF)
-    static let chipActiveBg = Color(hex: 0x103647)
-    static let chipInactiveBg = Color(hex: 0x1A2334)
-    static let chipInactiveBorder = Color(hex: 0x2A3950)
-    static let voiceCircleBg = Color(hex: 0x0D2F3F)
-    static let dockBg = Color(hex: 0x121A2B, alpha: 0.94)
-    static let dockBorder = Color(hex: 0x2C3E5A)
+    static let primary = dynamic(dark: 0x00E5FF, light: 0x0284C7)
+    static let accentCyan = dynamic(dark: 0x00F0FF, light: 0x0369A1)
+    static let chipActiveBg = dynamic(dark: 0x103647, light: 0xE0F2FE)
+    static let chipInactiveBg = dynamic(dark: 0x1A2334, light: 0xF1F5F9)
+    static let chipInactiveBorder = dynamic(dark: 0x2A3950, light: 0xCBD5E1)
+    static let voiceCircleBg = dynamic(dark: 0x0D2F3F, light: 0xE0F2FE)
+    static let dockBg = dynamic(dark: 0x121A2B, light: 0xFFFFFF, darkAlpha: 0.94, lightAlpha: 0.96)
+    static let dockBorder = dynamic(dark: 0x2C3E5A, light: 0xCBD5E1)
 
-    static let emerald = Color(hex: 0x34D399)
-    static let emeraldBg = Color(hex: 0x0D3B2E)
-    static let alertRed = Color(hex: 0xFF6B7F)
+    static let emerald = dynamic(dark: 0x34D399, light: 0x059669)
+    static let emeraldBg = dynamic(dark: 0x0D3B2E, light: 0xDCFCE7)
+    static let alertRed = dynamic(dark: 0xFF6B7F, light: 0xDC2626)
 
-    static let textPrimary = Color(hex: 0xF1F5F9)
-    static let textSecondary = Color(hex: 0xCBD5E1)
-    static let textMuted = Color(hex: 0x94A3B8)
-    static let textLight = Color(hex: 0x64748B)
+    static let textPrimary = dynamic(dark: 0xF1F5F9, light: 0x0F172A)
+    static let textSecondary = dynamic(dark: 0xCBD5E1, light: 0x334155)
+    static let textMuted = dynamic(dark: 0x94A3B8, light: 0x64748B)
+    static let textLight = dynamic(dark: 0x64748B, light: 0x94A3B8)
 }
 
 private extension Color {
@@ -258,6 +269,7 @@ final class SmartAquariumViewModel: ObservableObject, ParamUpdateProtocol {
         let clampedHue = Int(round(newHue)).clamped(to: 0...360)
         hue = Double(clampedHue)
         saturation = 100
+        selectedMode = "Custom"
         recordEvent("Đổi màu RGB → \(currentHexColor) (Hue \(clampedHue)°)")
         sendParams(["Hue": clampedHue, "Saturation": 100])
     }
@@ -265,6 +277,7 @@ final class SmartAquariumViewModel: ObservableObject, ParamUpdateProtocol {
     func setMoodPreset(hue: Int, saturation: Int, name: String) {
         self.hue = Double(hue)
         self.saturation = Double(saturation)
+        self.selectedMode = "Custom"
         recordEvent("Chọn Preset: \(name) (\(currentHexColor))")
         showToast("Đã chọn: \(name)")
         sendParams(["Hue": hue, "Saturation": saturation])
@@ -472,6 +485,7 @@ struct SmartAquariumControlView: View {
     let onBack: () -> Void
     let onOpenNodeDetails: () -> Void
 
+    @State private var selectedTab: Int = 0
     @State private var showDailyTimerSheet = false
     @State private var showInsightsSheet = false
     @State private var showVoiceSheet = false
@@ -488,10 +502,17 @@ struct SmartAquariumControlView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 10) {
                         heroPowerCard
-                        colorWheelCard
-                        brightnessCard
-                        aquariumControlsCard
-                        ecoPowerCard
+                        deviceControlTabBar
+
+                        if selectedTab == 0 {
+                            colorWheelCard
+                            brightnessCard
+                        } else if selectedTab == 1 {
+                            aquariumModesCard
+                        } else {
+                            aquariumScheduleCard
+                            ecoPowerCard
+                        }
                     }
                     .padding(.horizontal, 14)
                     .padding(.top, 10)
@@ -515,12 +536,11 @@ struct SmartAquariumControlView: View {
                     .background(NexusColors.chipActiveBg)
                     .overlay(Capsule().stroke(NexusColors.primary.opacity(0.6), lineWidth: 1))
                     .clipShape(Capsule())
-                    .shadow(color: Color.black.opacity(0.45), radius: 10, y: 4)
+                    .shadow(color: Color.black.opacity(0.25), radius: 10, y: 4)
                     .padding(.bottom, 96)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .preferredColorScheme(.dark)
         .onAppear {
             updateHaloAnimation()
         }
@@ -529,15 +549,12 @@ struct SmartAquariumControlView: View {
         }
         .sheet(isPresented: $showDailyTimerSheet) {
             DailyTimerSheetView(vm: vm)
-                .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showInsightsSheet) {
             InsightsDashboardSheetView(vm: vm)
-                .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showVoiceSheet) {
             VoiceControlSheetView(vm: vm)
-                .preferredColorScheme(.dark)
         }
         .alert("Cập nhật phần mềm (OTA)", isPresented: $showOtaAlert) {
             Button("Kiểm tra") {
@@ -547,6 +564,37 @@ struct SmartAquariumControlView: View {
             Button("Đóng", role: .cancel) {}
         } message: {
             Text("• Phiên bản: \(vm.fwVersion)\n• Phân vùng: Dual OTA (ota_0 / ota_1)\n• Trạng thái: Đang chạy bản mới nhất")
+        }
+    }
+
+    private var deviceControlTabBar: some View {
+        let tabs: [(Int, String)] = [
+            (0, "🎨 Màu & Sáng"),
+            (1, "🐠 Hồ cá"),
+            (2, "⏰ Lịch & Eco")
+        ]
+        return HStack(spacing: 6) {
+            ForEach(tabs, id: \.0) { idx, title in
+                let active = selectedTab == idx
+                Button(action: {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        selectedTab = idx
+                    }
+                }) {
+                    Text(title)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(active ? NexusColors.primary : NexusColors.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(active ? NexusColors.chipActiveBg : NexusColors.chipInactiveBg)
+                        .clipShape(Capsule())
+                        .overlay(
+                            Capsule().stroke(active ? NexusColors.primary : NexusColors.chipInactiveBorder, lineWidth: active ? 1.2 : 1)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -812,24 +860,13 @@ struct SmartAquariumControlView: View {
         .nexusDarkCardStyle()
     }
 
-    // MARK: - Card 4: Smart Aquarium Spectrum Modes, WS2812B Effects, 24h Cycle & Daily Timer
+    // MARK: - Tab 2 Card: Smart Aquarium Spectrum Modes & WS2812B Effects (clean, separated from Schedule)
 
-    private var aquariumControlsCard: some View {
+    private var aquariumModesCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Chế độ Đèn Hồ Cá")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(NexusColors.textPrimary)
-                Spacer()
-                Text("☀️ \(vm.lightingTodayText)")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .foregroundColor(NexusColors.accentCyan)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(NexusColors.voiceCircleBg)
-                    .overlay(Capsule().stroke(NexusColors.primary.opacity(0.7), lineWidth: 1))
-                    .clipShape(Capsule())
-            }
+            Text("Chế độ Đèn Hồ Cá")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(NexusColors.textPrimary)
 
             // 7 Spectrum Mode Chips
             ScrollView(.horizontal, showsIndicators: false) {
@@ -887,6 +924,29 @@ struct SmartAquariumControlView: View {
                         .buttonStyle(.plain)
                     }
                 }
+            }
+        }
+        .padding(14)
+        .nexusDarkCardStyle()
+    }
+
+    // MARK: - Tab 3 Card: Photoperiod Today, Auto 24h Cycle & Daily Timer
+
+    private var aquariumScheduleCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Lịch chiếu sáng & Chu kỳ 24h")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(NexusColors.textPrimary)
+                Spacer()
+                Text("☀️ \(vm.lightingTodayText)")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundColor(NexusColors.accentCyan)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(NexusColors.voiceCircleBg)
+                    .overlay(Capsule().stroke(NexusColors.primary.opacity(0.7), lineWidth: 1))
+                    .clipShape(Capsule())
             }
 
             Rectangle().fill(NexusColors.divider).frame(height: 1)
@@ -1182,77 +1242,90 @@ private struct DailyTimerSheetView: View {
     }
 }
 
-// MARK: - ESP Insights Telemetry Dashboard Sheet
+// MARK: - ESP Insights Telemetry Dashboard Sheet (Compact 2x2 Grid synced with Android)
 
 private struct InsightsDashboardSheetView: View {
     @ObservedObject var vm: SmartAquariumViewModel
     @Environment(\.dismiss) private var dismiss
 
-    private var parsedMetrics: (cpu: String, heap: String, rssi: String) {
+    private var parsedMetrics: (cpuVal: String, cpuSub: String, heapVal: String, rssiVal: String, rssiQual: String) {
         let isEco = !vm.isPowerOn
-        var cpu = isEco ? "10 MHz (Light Sleep)" : "80 MHz (Active)"
-        var heap = "~142 KB Free (Ổn định)"
-        var rssi = "-54 dBm (Rất tốt)"
+        var cpuVal = isEco ? "10 MHz" : "80 MHz"
+        let cpuSub = isEco ? "Light Sleep" : "Active"
+        var heapVal = "92 KB"
+        var rssiVal = "-65 dBm"
+        var rssiNum = -65
 
         if let raw = vm.insightsRaw, raw.contains("|") {
-            let parts = raw.split(separator: "|").map(String.init)
+            let parts = raw.split(separator: "|").map { String($0).trimmingCharacters(in: .whitespaces) }
             if parts.count >= 3 {
-                cpu = parts[0] + (isEco ? " (Light Sleep)" : " (Active)")
-                heap = parts[1] + " Free (Ổn định)"
-                rssi = parts[2] + " (Rất tốt)"
+                cpuVal = parts[0]
+                heapVal = parts[1]
+                rssiVal = parts[2]
+                let digits = rssiVal.filter { $0.isNumber || $0 == "-" }
+                if let n = Int(digits) { rssiNum = n }
             }
         }
-        return (cpu, heap, rssi)
+        let rssiQual: String
+        if rssiNum >= -60 { rssiQual = "Rất tốt" }
+        else if rssiNum >= -72 { rssiQual = "Tốt" }
+        else if rssiNum >= -82 { rssiQual = "Trung bình" }
+        else { rssiQual = "Yếu" }
+        return (cpuVal, cpuSub, heapVal, rssiVal, rssiQual)
     }
 
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     let m = parsedMetrics
-                    VStack(spacing: 8) {
-                        metricRow("⚡ Xung nhịp CPU & Nguồn:", m.cpu)
-                        metricRow("🧠 Bộ nhớ Heap khả dụng:", m.heap)
-                        metricRow("📶 Tín hiệu Wi-Fi (RSSI):", m.rssi)
-                        metricRow("🔒 Giao thức kết nối:", vm.isLocalNetwork ? "Local LAN (mDNS) + MQTT" : "RainMaker MQTT TLS")
-                    }
-                    .padding(14)
-                    .background(NexusColors.cardBackground)
-                    .cornerRadius(14)
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(NexusColors.cardBorder, lineWidth: 1))
+                    let connVal = vm.isLocalNetwork ? "Local LAN" : "Cloud MQTT"
+                    let connSub = vm.isLocalNetwork ? "mDNS • Nhanh" : "AWS TLS"
 
-                    Text("📈 Đồ thị Công suất & Độ sáng trực tiếp (%)")
-                        .font(.system(size: 13, weight: .bold))
+                    // Compact 2x2 Metric Grid
+                    VStack(spacing: 8) {
+                        HStack(spacing: 8) {
+                            metricTile(label: "⚡ CPU", value: m.cpuVal, sub: m.cpuSub)
+                            metricTile(label: "💾 RAM trống", value: m.heapVal, sub: "Ổn định")
+                        }
+                        HStack(spacing: 8) {
+                            metricTile(label: "📶 Wi-Fi", value: m.rssiVal, sub: m.rssiQual)
+                            metricTile(label: "🔒 Kết nối", value: connVal, sub: connSub)
+                        }
+                    }
+
+                    Text("📈 Mức độ sáng theo thời gian (%)")
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundColor(NexusColors.textPrimary)
 
                     TelemetryLineChartView(points: vm.telemetryHistory)
-                        .frame(height: 140)
-                        .padding(12)
+                        .frame(height: 96)
+                        .padding(10)
                         .background(NexusColors.cardBackground)
-                        .cornerRadius(14)
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(NexusColors.cardBorder, lineWidth: 1))
+                        .cornerRadius(12)
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(NexusColors.cardBorder, lineWidth: 1))
 
-                    Text("📋 Nhật ký hoạt động gần đây")
-                        .font(.system(size: 13, weight: .bold))
+                    Text("📋 Hoạt động gần đây")
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundColor(NexusColors.textPrimary)
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(vm.eventLogHistory, id: \.self) { entry in
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(Array(vm.eventLogHistory.prefix(3)), id: \.self) { entry in
                             Text(entry)
                                 .font(.system(size: 11, design: .monospaced))
                                 .foregroundColor(NexusColors.textSecondary)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
+                    .padding(10)
                     .background(NexusColors.cardBackground)
                     .cornerRadius(12)
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(NexusColors.cardBorder, lineWidth: 1))
                 }
-                .padding(16)
+                .padding(14)
             }
             .background(NexusColors.background.ignoresSafeArea())
-            .navigationTitle("ESP Insights • Telemetry")
+            .navigationTitle("ESP Insights • Trạng thái mạch")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1262,16 +1335,26 @@ private struct InsightsDashboardSheetView: View {
         }
     }
 
-    private func metricRow(_ key: String, _ val: String) -> some View {
-        HStack {
-            Text(key)
-                .font(.system(size: 12))
+    private func metricTile(label: String, value: String, sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.system(size: 11))
                 .foregroundColor(NexusColors.textMuted)
-            Spacer()
-            Text(val)
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .foregroundColor(NexusColors.accentCyan)
+            Text(value)
+                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                .foregroundColor(NexusColors.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(sub)
+                .font(.system(size: 10))
+                .foregroundColor(NexusColors.textMuted)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(NexusColors.cardBackground)
+        .cornerRadius(12)
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(NexusColors.cardBorder, lineWidth: 1))
     }
 }
 
@@ -1536,13 +1619,13 @@ class SmartAquariumDeviceViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle {
-        return .lightContent
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 11 / 255, green: 16 / 255, blue: 27 / 255, alpha: 1)
+        view.backgroundColor = UIColor { trait in
+            trait.userInterfaceStyle == .dark
+                ? UIColor(red: 11 / 255, green: 16 / 255, blue: 27 / 255, alpha: 1)
+                : UIColor(red: 243 / 255, green: 246 / 255, blue: 250 / 255, alpha: 1)
+        }
 
         let rootView = SmartAquariumControlView(
             vm: viewModel,
@@ -1565,19 +1648,17 @@ class SmartAquariumDeviceViewController: UIViewController {
             hostingController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
         hostingController.didMove(toParent: self)
-
-        if viewModel.device.isReachable() {
-            viewModel.refreshNodeInfo()
-        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
         tabBarController?.tabBar.isHidden = true
+        viewModel.refreshNodeInfo()
         startPolling()
         NotificationCenter.default.addObserver(self, selector: #selector(appEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(appEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(localNetworkUpdated), name: Notification.Name(Constants.uiViewUpdateNotification), object: nil)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -1596,6 +1677,12 @@ class SmartAquariumDeviceViewController: UIViewController {
     private func stopPolling() {
         pollingTimer?.invalidate()
         pollingTimer = nil
+    }
+
+    @objc private func localNetworkUpdated() {
+        DispatchQueue.main.async {
+            self.viewModel.syncFromDevice()
+        }
     }
 
     @objc private func appEnterForeground() {

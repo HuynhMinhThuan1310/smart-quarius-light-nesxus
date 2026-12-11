@@ -41,10 +41,10 @@ enum ESPAPIEndPoint {
             return "\(url)/user"
             
         case .loginUser(let url, _,_):
-            return "\(url)/login"
+            return "\(url)/login2"
             
         case .extendSession(let url, _,_):
-            return "\(url)/login"
+            return "\(url)/login2"
             
         case .logoutUser(let url):
             return "\(url)/logout"
