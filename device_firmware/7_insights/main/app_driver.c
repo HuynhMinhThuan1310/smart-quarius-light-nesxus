@@ -493,7 +493,7 @@ static void report_light_params_to_cloud(void)
     p = esp_rmaker_device_get_param_by_name(light_device, PARAM_AQUA_MODE);
     if (p) esp_rmaker_param_update(p, esp_rmaker_str(g_aqua_mode));
 
-    esp_rmaker_report_node_state();
+    esp_rmaker_report_updated_params();
 }
 
 static void push_btn_cb(void *arg)
