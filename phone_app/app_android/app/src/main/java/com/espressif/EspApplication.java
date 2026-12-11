@@ -335,7 +335,7 @@ public class EspApplication extends Application {
         groupMap.clear();
     }
 
-    private void startLocalDeviceDiscovery() {
+    public void startLocalDeviceDiscovery() {
         if (BuildConfig.isLocalControlSupported) {
             if (nodeMap.size() > 0) {
                 mdnsManager.discoverServices();
@@ -378,8 +378,14 @@ public class EspApplication extends Application {
 
             Log.e(TAG, "Found node " + nodeId + " on local network.");
             if (localDeviceMap.containsKey(nodeId)) {
-                Log.e(TAG, "Local Device session is already available");
-                newDevice = localDeviceMap.get(nodeId);
+                EspLocalDevice existing = localDeviceMap.get(nodeId);
+                if (existing != null && existing.getIpAddr() != null && existing.getIpAddr().equals(newDevice.getIpAddr())
+                        && existing.getPort() == newDevice.getPort()) {
+                    Log.e(TAG, "Local Device session is already available (same IP/port)");
+                    newDevice = existing;
+                } else {
+                    Log.e(TAG, "Local Device IP/port changed, refreshing local session");
+                }
             }
 
             if (localService != null) {

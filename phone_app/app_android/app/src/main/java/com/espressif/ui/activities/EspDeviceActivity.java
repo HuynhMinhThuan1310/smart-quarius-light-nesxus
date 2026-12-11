@@ -65,6 +65,7 @@ import com.espressif.ui.adapters.AttrParamAdapter;
 import com.espressif.ui.adapters.ParamAdapter;
 import com.espressif.ui.models.Device;
 import com.espressif.ui.models.Param;
+import com.espressif.ui.models.UpdateEvent;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.JsonObject;
@@ -72,6 +73,10 @@ import com.larswerkman.holocolorpicker.ColorPicker;
 import com.warkiz.tickseekbar.OnSeekChangeListener;
 import com.warkiz.tickseekbar.SeekParams;
 import com.warkiz.tickseekbar.TickSeekBar;
+
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.ThreadMode;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -170,9 +175,39 @@ public class EspDeviceActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (!EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().register(this);
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        super.onStop();
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onEvent(UpdateEvent event) {
+        if (event != null && event.getEventType() == AppConstants.UpdateEventType.EVENT_LOCAL_DEVICE_UPDATE) {
+            Log.d(TAG, "Local device updated via mDNS -> syncing UI immediately");
+            updateUi();
+            if (!shouldGetParams) {
+                startUpdateValueTask();
+            }
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (powerParam != null && powerParam.getSwitchStatus()) { startHaloPulse(); }
+        if (!espApp.localDeviceMap.containsKey(device.getNodeId())) {
+            espApp.startLocalDeviceDiscovery();
+        }
         getNodeDetails();
     }
 
@@ -1169,30 +1204,24 @@ public class EspDeviceActivity extends AppCompatActivity {
 
             @Override
             public void onResponseFailure(Exception exception) {
-
-                isNetworkAvailable = true;
-                hideLoading();
-                snackbar.dismiss();
-                swipeRefreshLayout.setRefreshing(false);
-                if (exception instanceof CloudException) {
-                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(EspDeviceActivity.this, "Failed to get node details", Toast.LENGTH_SHORT).show();
-                }
-                updateUi();
+                runOnUiThread(() -> {
+                    isNetworkAvailable = true;
+                    hideLoading();
+                    snackbar.dismiss();
+                    swipeRefreshLayout.setRefreshing(false);
+                    updateUi();
+                    startUpdateValueTask();
+                });
             }
 
             @Override
             public void onNetworkFailure(Exception exception) {
-
-                hideLoading();
-                swipeRefreshLayout.setRefreshing(false);
-                if (exception instanceof CloudException) {
-                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(EspDeviceActivity.this, "Failed to get node details", Toast.LENGTH_SHORT).show();
-                }
-                updateUi();
+                runOnUiThread(() -> {
+                    hideLoading();
+                    swipeRefreshLayout.setRefreshing(false);
+                    updateUi();
+                    startUpdateValueTask();
+                });
             }
         });
     }
@@ -1212,38 +1241,39 @@ public class EspDeviceActivity extends AppCompatActivity {
                         hideLoading();
                         swipeRefreshLayout.setRefreshing(false);
                         updateUi();
-                        handler.postDelayed(updateValuesTask, UPDATE_INTERVAL);
+                        if (shouldGetParams) {
+                            handler.removeCallbacks(updateValuesTask);
+                            handler.postDelayed(updateValuesTask, UPDATE_INTERVAL);
+                        }
                     }
                 });
             }
 
             @Override
             public void onResponseFailure(Exception exception) {
-
-                stopUpdateValueTask();
-                isNetworkAvailable = true;
-                hideLoading();
-                swipeRefreshLayout.setRefreshing(false);
-                if (exception instanceof CloudException) {
-                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(EspDeviceActivity.this, "Failed to get param values", Toast.LENGTH_SHORT).show();
-                }
-                updateUi();
+                runOnUiThread(() -> {
+                    isNetworkAvailable = true;
+                    hideLoading();
+                    swipeRefreshLayout.setRefreshing(false);
+                    updateUi();
+                    if (shouldGetParams) {
+                        handler.removeCallbacks(updateValuesTask);
+                        handler.postDelayed(updateValuesTask, UPDATE_INTERVAL);
+                    }
+                });
             }
 
             @Override
             public void onNetworkFailure(Exception exception) {
-
-                stopUpdateValueTask();
-                hideLoading();
-                swipeRefreshLayout.setRefreshing(false);
-                if (exception instanceof CloudException) {
-                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(EspDeviceActivity.this, "Failed to get param values", Toast.LENGTH_SHORT).show();
-                }
-                updateUi();
+                runOnUiThread(() -> {
+                    hideLoading();
+                    swipeRefreshLayout.setRefreshing(false);
+                    updateUi();
+                    if (shouldGetParams) {
+                        handler.removeCallbacks(updateValuesTask);
+                        handler.postDelayed(updateValuesTask, UPDATE_INTERVAL);
+                    }
+                });
             }
         });
     }
@@ -1514,7 +1544,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         }
 
         // Brightness Seek
-        if (brightnessParam != null && sbDetailBrightness != null) {
+        if (brightnessParam != null && sbDetailBrightness != null && !isDraggingBrightness) {
             int bVal = (int) brightnessParam.getValue();
             sbDetailBrightness.setProgress(bVal);
             if (tvBrightnessPercent != null) {

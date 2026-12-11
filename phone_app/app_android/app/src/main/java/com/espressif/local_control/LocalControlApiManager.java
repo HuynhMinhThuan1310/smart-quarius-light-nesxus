@@ -128,7 +128,11 @@ public class LocalControlApiManager {
 
                             int count = data.getInt(AppConstants.KEY_PROPERTY_COUNT, 0);
                             localDevice.setPropertyCount(count);
-                            getPropertyValues(AppConstants.LOCAL_CONTROL_ENDPOINT, localDevice, listener);
+                            if (count > 0) {
+                                getNodeDetails(nodeId, listener);
+                            } else {
+                                listener.onResponseFailure(new RuntimeException("No local properties found."));
+                            }
                         }
                     }
 
@@ -196,6 +200,7 @@ public class LocalControlApiManager {
                                         e.printStackTrace();
                                     }
                                     JsonDataParser.setAllParams(espApp, localNode, paramsJson);
+                                    espApp.nodeMap.put(localNode.getNodeId(), localNode);
                                     listener.onSuccess(null);
                                 }
                             }
@@ -224,7 +229,11 @@ public class LocalControlApiManager {
 
                             int count = data.getInt(AppConstants.KEY_PROPERTY_COUNT, 0);
                             localDevice.setPropertyCount(count);
-                            getPropertyValues(AppConstants.LOCAL_CONTROL_ENDPOINT, localDevice, listener);
+                            if (count > 0) {
+                                getParamsValues(nodeId, listener);
+                            } else {
+                                listener.onResponseFailure(new RuntimeException("No local properties found."));
+                            }
                         }
                     }
 
