@@ -30,6 +30,8 @@ class ScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDel
     let locationManager = CLLocationManager()
     var captureSession: AVCaptureSession!
     var previewLayer: AVCaptureVideoPreviewLayer?
+    private var hasStartedScan = false
+    private var qrFrameOverlay: CAShapeLayer?
     @IBOutlet var scannerView: UIView!
     @IBOutlet var noCameraView: UIView!
     @IBOutlet var manualActionButton: UIButton!
@@ -44,10 +46,19 @@ class ScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDel
         default:
             break
         }
-        scanQrCode()
 
         Utility.setActiveSSID()
         applyNexusScannerTheme()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        scannerView.layoutIfNeeded()
+        if !hasStartedScan {
+            hasStartedScan = true
+            scanQrCode()
+        }
+        updateCameraPreviewFrames()
     }
 
     private func applyNexusScannerTheme() {
@@ -61,8 +72,12 @@ class ScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDel
             trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#475569")
         }
         view.backgroundColor = bg
+        scannerView.backgroundColor = .black
+        scannerView.clipsToBounds = true
         manualActionButton?.setTitle("Tôi không có mã QR", for: .normal)
+        manualActionButton?.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .bold)
         manualActionButton?.layer.cornerRadius = 14
+        manualActionButton?.clipsToBounds = true
 
         func localize(_ root: UIView) {
             for sub in root.subviews {
@@ -93,12 +108,75 @@ class ScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDel
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        updateCameraPreviewFrames()
+        updateQrReticleOverlay()
+    }
+
+    private func updateCameraPreviewFrames() {
         previewLayer?.frame = scannerView.bounds
+        for sublayer in scannerView.layer.sublayers ?? [] {
+            if let videoLayer = sublayer as? AVCaptureVideoPreviewLayer {
+                videoLayer.frame = scannerView.bounds
+                videoLayer.videoGravity = .resizeAspectFill
+            }
+        }
+    }
+
+    private func updateQrReticleOverlay() {
+        let bounds = scannerView.bounds
+        guard bounds.width > 40, bounds.height > 40 else { return }
+        let boxSize = min(bounds.width, bounds.height) * 0.62
+        let rect = CGRect(
+            x: (bounds.width - boxSize) / 2,
+            y: (bounds.height - boxSize) / 2,
+            width: boxSize,
+            height: boxSize
+        )
+        let cornerLen: CGFloat = 28
+        let path = UIBezierPath()
+        // Top-left
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY + cornerLen))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX + cornerLen, y: rect.minY))
+        // Top-right
+        path.move(to: CGPoint(x: rect.maxX - cornerLen, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + cornerLen))
+        // Bottom-right
+        path.move(to: CGPoint(x: rect.maxX, y: rect.maxY - cornerLen))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.maxX - cornerLen, y: rect.maxY))
+        // Bottom-left
+        path.move(to: CGPoint(x: rect.minX + cornerLen, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - cornerLen))
+
+        let layer = qrFrameOverlay ?? CAShapeLayer()
+        layer.path = path.cgPath
+        layer.strokeColor = UIColor(hexString: "#00E5FF").cgColor
+        layer.fillColor = UIColor.clear.cgColor
+        layer.lineWidth = 3.5
+        layer.lineCap = .round
+        layer.zPosition = 999
+        if qrFrameOverlay == nil {
+            scannerView.layer.addSublayer(layer)
+            qrFrameOverlay = layer
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: false)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        for sublayer in scannerView.layer.sublayers ?? [] {
+            if let videoLayer = sublayer as? AVCaptureVideoPreviewLayer {
+                videoLayer.session?.stopRunning()
+            }
+        }
+        hasStartedScan = false
     }
 
     func scanQrCode() {

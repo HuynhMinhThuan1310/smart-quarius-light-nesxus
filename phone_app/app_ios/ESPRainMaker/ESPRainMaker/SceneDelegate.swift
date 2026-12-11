@@ -44,26 +44,30 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.overrideUserInterfaceStyle = isDark ? .dark : .light
     }
 
-    /// Replace oversized legacy RainMaker tab PNGs with crisp SF Symbols & Vietnamese titles synced with Android (2 tabs: Thiết bị & Cài đặt)
+    /// Match Android bottom bar: ONLY 2 crisp SF Symbol tabs (Thiết bị & Cài đặt), evenly spaced 50/50
     private func configureNexusTabBar(_ tabBarController: UITabBarController) {
         let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
         let activeCfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)
-        let specs: [(title: String, icon: String, selectedIcon: String)] = [
-            ("Thiết bị", "house", "house.fill"),
-            ("Lịch trình", "clock", "clock.fill"),
-            ("Ngữ cảnh", "sparkles", "sparkles"),
-            ("Cài đặt", "gearshape", "gearshape.fill")
-        ]
-        guard let vcs = tabBarController.viewControllers else { return }
-        for (idx, vc) in vcs.enumerated() where idx < specs.count {
-            let spec = specs[idx]
-            vc.tabBarItem = UITabBarItem(
-                title: spec.title,
-                image: UIImage(systemName: spec.icon, withConfiguration: cfg),
-                selectedImage: UIImage(systemName: spec.selectedIcon, withConfiguration: activeCfg)
-            )
-            vc.tabBarItem.tag = idx
-        }
+        guard let vcs = tabBarController.viewControllers, vcs.count >= 2 else { return }
+        let devicesVC = vcs[0]
+        let settingsVC = vcs[vcs.count - 1]
+
+        devicesVC.tabBarItem = UITabBarItem(
+            title: "Thiết bị",
+            image: UIImage(systemName: "house", withConfiguration: cfg),
+            selectedImage: UIImage(systemName: "house.fill", withConfiguration: activeCfg)
+        )
+        devicesVC.tabBarItem.tag = 0
+
+        settingsVC.tabBarItem = UITabBarItem(
+            title: "Cài đặt",
+            image: UIImage(systemName: "gearshape", withConfiguration: cfg),
+            selectedImage: UIImage(systemName: "gearshape.fill", withConfiguration: activeCfg)
+        )
+        settingsVC.tabBarItem.tag = 1
+
+        tabBarController.viewControllers = [devicesVC, settingsVC]
+        tabBarController.tabBar.itemPositioning = .fill
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

@@ -352,7 +352,7 @@
         <!--About View Controller-->
         <scene sceneID="h5n-LF-oJs">
             <objects>
-                <viewController id="gsK-In-2IX" customClass="AboutViewController" customModule="ESP_RainMaker" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="aboutVC" id="gsK-In-2IX" customClass="AboutViewController" customModule="ESP_RainMaker" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="Qem-PB-6Zf">
                         <rect key="frame" x="0.0" y="0.0" width="414" height="736"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>

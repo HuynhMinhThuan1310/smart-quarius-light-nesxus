@@ -60,6 +60,7 @@ class NodeDetailsViewController: UIViewController {
         let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(hideKeyboard))
         tapGestureRecognizer.cancelsTouchesInView = false
         view.addGestureRecognizer(tapGestureRecognizer)
+
         applyNexusNodeDetailsTheme()
     }
 
@@ -70,33 +71,134 @@ class NodeDetailsViewController: UIViewController {
         let textPrimary = UIColor { trait in
             trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
         }
+        let accentCyan = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#00E5FF") : UIColor(hexString: "#00687A")
+        }
         let dangerRed = UIColor { trait in
             trait.userInterfaceStyle == .dark ? UIColor(hexString: "#FF6B7F") : UIColor(hexString: "#DC2626")
         }
+
         view.backgroundColor = bg
-        tableView?.backgroundColor = bg
-        loadingLabel?.textColor = textPrimary
+        tableView.backgroundColor = bg
+        tableView.separatorStyle = .none
 
         func styleTopChrome(_ root: UIView) {
             for sub in root.subviews {
                 if sub === tableView { continue }
                 if let lbl = sub as? UILabel {
-                    let low = (lbl.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                    if low == "node details" {
-                        lbl.text = "Thông tin thiết bị"
+                    let raw = (lbl.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if raw == "node details" || raw == "chi tiết thiết bị" {
+                        lbl.text = "Chi tiết thiết bị"
+                        lbl.textColor = textPrimary
+                        lbl.font = UIFont.systemFont(ofSize: 17, weight: .bold)
+                    } else if lbl === loadingLabel {
+                        lbl.textColor = textPrimary
                     }
-                    lbl.textColor = textPrimary
                 } else if let btn = sub as? UIButton {
-                    let low = (btn.title(for: .normal) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                    if low.contains("remove") || low.contains("delete") {
-                        btn.setTitle("Xóa thiết bị", for: .normal)
+                    let raw = (btn.title(for: .normal) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if raw == "back" || raw == "quay lại" {
+                        btn.setTitle("", for: .normal)
+                        let cfg = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
+                        btn.setImage(UIImage(systemName: "chevron.left", withConfiguration: cfg), for: .normal)
+                        btn.tintColor = accentCyan
+                    } else if raw == "remove" || raw == "xoá" {
+                        btn.setTitle("Xoá", for: .normal)
                         btn.setTitleColor(dangerRed, for: .normal)
+                        btn.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+                    }
+                } else if let iv = sub as? UIImageView {
+                    // Replace legacy purple ESP RainMaker illustration with Nexus Aquarium logo
+                    if iv.bounds.width >= 48 || iv.frame.width >= 48 {
+                        iv.image = UIImage(named: "brand_icon")
+                        iv.contentMode = .scaleAspectFit
+                        iv.layer.cornerRadius = 22
+                        iv.clipsToBounds = true
                     }
                 }
                 styleTopChrome(sub)
             }
         }
         styleTopChrome(view)
+
+        if let header = tableView.tableHeaderView {
+            header.backgroundColor = bg
+            for sub in header.subviews {
+                if let iv = sub as? UIImageView {
+                    iv.image = UIImage(named: "brand_icon")
+                    iv.contentMode = .scaleAspectFit
+                    iv.layer.cornerRadius = 22
+                    iv.clipsToBounds = true
+                }
+            }
+        }
+    }
+
+    private func styleNexusCardView(_ target: UIView) {
+        let cardBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
+        let borderCol = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#24334C") : UIColor(hexString: "#E2E8F0")
+        }
+        target.backgroundColor = cardBg
+        target.layer.cornerRadius = 12
+        target.layer.borderWidth = 1
+        target.layer.borderColor = borderCol.resolvedColor(with: traitCollection).cgColor
+        target.layer.masksToBounds = true
+    }
+
+    private func styleNexusCellTree(_ cell: UITableViewCell) {
+        let bg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let cardBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
+        let borderCol = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#24334C") : UIColor(hexString: "#E2E8F0")
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let textMuted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        let accentCyan = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#00E5FF") : UIColor(hexString: "#00687A")
+        }
+
+        cell.backgroundColor = bg
+        cell.contentView.backgroundColor = cardBg
+        cell.contentView.layer.cornerRadius = 12
+        cell.contentView.layer.borderWidth = 1
+        cell.contentView.layer.borderColor = borderCol.resolvedColor(with: traitCollection).cgColor
+        cell.contentView.layer.masksToBounds = true
+        cell.selectionStyle = .none
+
+        for container in cell.contentView.subviews {
+            if !(container is UILabel) && !(container is UIImageView) && !(container is UIButton) {
+                container.backgroundColor = cardBg
+                container.layer.cornerRadius = 12
+                container.layer.borderWidth = 0
+            }
+        }
+
+        func walk(_ view: UIView) {
+            for sub in view.subviews {
+                if let lbl = sub as? UILabel {
+                    lbl.textColor = (lbl.font.pointSize <= 14) ? textMuted : textPrimary
+                } else if let btn = sub as? UIButton {
+                    btn.setTitleColor(accentCyan, for: .normal)
+                    btn.tintColor = accentCyan
+                } else if let iv = sub as? UIImageView {
+                    iv.tintColor = accentCyan
+                } else if let bgCol = sub.backgroundColor, bgCol != .clear {
+                    sub.backgroundColor = cardBg
+                }
+                walk(sub)
+            }
+        }
+        walk(cell.contentView)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -388,16 +490,41 @@ extension NodeDetailsViewController: UITableViewDelegate {
             return UIView()
         }
         let headerView = tableView.dequeueReusableHeaderFooterView(withIdentifier: "nodeDetailsHV") as! NodeDetailsHeaderView
-        headerView.headerLabel.text = dataSource[section][0]
+        let rawHeader = dataSource[section][0]
+        let headerTitles: [String: String] = [
+            "Node Information": "Thông tin thiết bị",
+            "Sharing": "Chia sẻ",
+            "Shared With": "Đã chia sẻ với",
+            "Shared by": "Được chia sẻ bởi"
+        ]
+        headerView.headerLabel.text = headerTitles[rawHeader] ?? rawHeader
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let accentCyan = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#00E5FF") : UIColor(hexString: "#00687A")
+        }
+        headerView.headerLabel.textColor = textPrimary
+        headerView.headerLabel.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+        headerView.backgroundView = UIView()
+        headerView.backgroundView?.backgroundColor = .clear
+        headerView.contentView.backgroundColor = .clear
+        for sub in headerView.subviews where sub !== headerView.backgroundView && !(sub is UILabel) && !(sub is UIImageView) {
+            styleNexusCardView(sub)
+        }
+        for sub in headerView.contentView.subviews where !(sub is UILabel) && !(sub is UIImageView) {
+            styleNexusCardView(sub)
+        }
+        headerView.arrowImageView.tintColor = accentCyan
         headerView.tintColor = .clear
         headerView.headerTappedAction = {
             self.collapsed[section] = !self.collapsed[section]
             self.tableView.reloadSections(IndexSet(arrayLiteral: section), with: .automatic)
         }
         if collapsed[section] {
-            headerView.arrowImageView.image = UIImage(named: "right_arrow_icon")
+            headerView.arrowImageView.image = UIImage(systemName: "chevron.right")
         } else {
-            headerView.arrowImageView.image = UIImage(named: "down_arrow_icon")
+            headerView.arrowImageView.image = UIImage(systemName: "chevron.down")
         }
         return headerView
     }
@@ -428,46 +555,37 @@ extension NodeDetailsViewController: UITableViewDelegate {
         view.tintColor = .clear
     }
 
-    func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
-        let cardBg = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
-        }
-        let textPrimary = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
-        }
-        if let header = view as? NodeDetailsHeaderView {
-            header.contentView.backgroundColor = cardBg
-            header.headerLabel?.textColor = textPrimary
-            let raw = (header.headerLabel?.text ?? "").lowercased()
-            if raw == "node information" { header.headerLabel?.text = "Thông tin mạch" }
-            else if raw == "shared with" { header.headerLabel?.text = "Chia sẻ với" }
-            else if raw == "shared by" { header.headerLabel?.text = "Được chia sẻ bởi" }
-        }
-    }
-
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
-        let cardBg = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
-        }
-        let textPrimary = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
-        }
-        let textMuted = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
-        }
-        cell.backgroundColor = cardBg
-        cell.contentView.backgroundColor = cardBg
-        func tintLabels(_ root: UIView) {
-            for sub in root.subviews {
-                if let lbl = sub as? UILabel {
-                    lbl.textColor = (lbl.font.pointSize <= 13) ? textMuted : textPrimary
-                } else if let tf = sub as? UITextField {
-                    tf.textColor = textPrimary
-                }
-                tintLabels(sub)
+        styleNexusCellTree(cell)
+        if let infoCell = cell as? NodeDetailsTableViewCell {
+            let textPrimary = UIColor { trait in
+                trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
             }
+            let textMuted = UIColor { trait in
+                trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+            }
+            infoCell.titleLabel?.textColor = textMuted
+            infoCell.detailLabel?.textColor = textPrimary
+            infoCell.detailLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        } else if let tzCell = cell as? TimeZoneTableViewCell {
+            let textPrimary = UIColor { trait in
+                trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+            }
+            let textMuted = UIColor { trait in
+                trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+            }
+            tzCell.controlName?.text = "Múi giờ"
+            tzCell.controlName?.textColor = textMuted
+            tzCell.controlValueLabel?.textColor = textPrimary
+        } else if let memberCell = cell as? MembersInfoTableViewCell {
+            let textPrimary = UIColor { trait in
+                trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+            }
+            if memberCell.secondaryUserLabel?.text == "Not Available" {
+                memberCell.secondaryUserLabel?.text = "Không khả dụng"
+            }
+            memberCell.secondaryUserLabel?.textColor = textPrimary
         }
-        tintLabels(cell.contentView)
     }
 }
 
@@ -570,7 +688,12 @@ extension NodeDetailsViewController: UITableViewDataSource {
 
             // Generic node information cell
             let cell = tableView.dequeueReusableCell(withIdentifier: "nodeDetailsTVC", for: indexPath) as! NodeDetailsTableViewCell
-            cell.titleLabel.text = title
+            let labelMap: [String: String] = [
+                "Node ID": "Mã thiết bị (Node ID)",
+                "Type": "Loại thiết bị",
+                "Firmware version": "Phiên bản Firmware"
+            ]
+            cell.titleLabel.text = labelMap[title] ?? title
             cell.detailLabel.text = String(value.dropFirst(title.count + 1))
             return cell
         }

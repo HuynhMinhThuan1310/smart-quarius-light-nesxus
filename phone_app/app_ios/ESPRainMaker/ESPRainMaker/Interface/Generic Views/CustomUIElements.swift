@@ -21,29 +21,27 @@ import UIKit
 class TopBarView: UIView {
     required init?(coder: NSCoder) {
         super.init(coder: coder)
-        borderWidth = 1.0
-        borderColor = UIColor.lightGray
+        borderWidth = 0.0
+        borderColor = .clear
         changeTheme()
         NotificationCenter.default.addObserver(self, selector: #selector(changeTheme), name: Notification.Name(Constants.uiViewUpdateNotification), object: nil)
     }
 
     @objc func changeTheme() {
-        if let color = AppConstants.shared.appThemeColor {
-            backgroundColor = color
-        } else {
-            if let bgColor = Constants.backgroundColor {
-                backgroundColor = UIColor(hexString: bgColor)
-            }
+        backgroundColor = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
         }
+        borderWidth = 0.0
+        borderColor = .clear
     }
 }
 
 class PrimaryButton: UIButton {
     required init?(coder: NSCoder) {
         super.init(coder: coder)
-        cornerRadius = 10.0
-        borderWidth = 1.0
-        borderColor = UIColor.lightGray
+        cornerRadius = 12.0
+        borderWidth = 0.0
+        borderColor = .clear
         changeTheme()
         NotificationCenter.default.addObserver(self, selector: #selector(changeTheme), name: Notification.Name(Constants.uiViewUpdateNotification), object: nil)
     }

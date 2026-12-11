@@ -18,7 +18,214 @@
 
 import Foundation
 import JWTDecode
+import SwiftUI
 import UIKit
+
+// MARK: - Nexus Settings ViewModel
+
+private final class NexusSettingsViewModel: ObservableObject {
+    @Published var email: String = ""
+    @Published var pendingCount: Int = 0
+    @Published var isDarkMode: Bool = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
+}
+
+// MARK: - SwiftUI Settings Screen (1:1 Android Dark/Light Nexus Profile UI)
+
+private struct NexusSettingsView: View {
+    @ObservedObject var vm: NexusSettingsViewModel
+    @Environment(\.colorScheme) private var colorScheme
+
+    let onToggleDarkMode: (Bool) -> Void
+    let onAccount: () -> Void
+    let onNotifications: () -> Void
+    let onVoiceServices: () -> Void
+    let onAbout: () -> Void
+    let onLogout: () -> Void
+
+    private var isDark: Bool { colorScheme == .dark }
+    private var bg: Color { isDark ? Color(red: 11/255, green: 16/255, blue: 27/255) : Color(red: 243/255, green: 246/255, blue: 250/255) }
+    private var cardBg: Color { isDark ? Color(red: 21/255, green: 29/255, blue: 46/255) : .white }
+    private var cardBorder: Color { isDark ? Color(red: 36/255, green: 51/255, blue: 76/255) : Color(red: 226/255, green: 232/255, blue: 240/255) }
+    private var dividerColor: Color { isDark ? Color(red: 36/255, green: 51/255, blue: 76/255).opacity(0.75) : Color(red: 241/255, green: 245/255, blue: 249/255) }
+    private var textPrimary: Color { isDark ? Color(red: 241/255, green: 245/255, blue: 249/255) : Color(red: 15/255, green: 23/255, blue: 42/255) }
+    private var textSecondary: Color { isDark ? Color(red: 148/255, green: 163/255, blue: 184/255) : Color(red: 100/255, green: 116/255, blue: 139/255) }
+    private var accent: Color { isDark ? Color(red: 0/255, green: 229/255, blue: 255/255) : Color(red: 0/255, green: 104/255, blue: 122/255) }
+    private var accentBg: Color { isDark ? Color(red: 16/255, green: 54/255, blue: 71/255) : Color(red: 204/255, green: 251/255, blue: 241/255) }
+    private var dangerRed: Color { isDark ? Color(red: 255/255, green: 107/255, blue: 127/255) : Color(red: 220/255, green: 38/255, blue: 38/255) }
+
+    var body: some View {
+        ZStack {
+            bg.ignoresSafeArea()
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    // Header
+                    Text("Cài đặt")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(textPrimary)
+                        .padding(.top, 8)
+                        .padding(.bottom, 2)
+
+                    // 1. User Info Card
+                    HStack(spacing: 14) {
+                        ZStack {
+                            Circle()
+                                .fill(accentBg)
+                                .frame(width: 52, height: 52)
+                            Image(systemName: "person.fill")
+                                .font(.system(size: 24, weight: .semibold))
+                                .foregroundColor(accent)
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("EMAIL TÀI KHOẢN")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .foregroundColor(accent)
+                            Text(vm.email.isEmpty ? "Chưa đăng nhập" : vm.email)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(textPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Spacer()
+                    }
+                    .padding(16)
+                    .background(cardBg)
+                    .cornerRadius(16)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardBorder, lineWidth: 1))
+
+                    // 2. Dark / Light Mode Toggle Card
+                    HStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(accentBg)
+                                .frame(width: 36, height: 36)
+                            Image(systemName: vm.isDarkMode ? "moon.fill" : "sun.max.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(accent)
+                        }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Chế độ Tối (Dark Mode)")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(textPrimary)
+                            Text(vm.isDarkMode
+                                 ? "Đang dùng giao diện Tối • Chạm để đổi Sáng / Tối"
+                                 : "Đang dùng giao diện Sáng • Chạm để đổi Sáng / Tối")
+                                .font(.system(size: 11))
+                                .foregroundColor(textSecondary)
+                        }
+
+                        Spacer()
+
+                        Toggle("", isOn: Binding(
+                            get: { vm.isDarkMode },
+                            set: { newVal in
+                                vm.isDarkMode = newVal
+                                onToggleDarkMode(newVal)
+                            }
+                        ))
+                        .labelsHidden()
+                        .tint(accent)
+                    }
+                    .padding(14)
+                    .background(cardBg)
+                    .cornerRadius(16)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardBorder, lineWidth: 1))
+
+                    // 3. Settings Menu Card (Full-Opacity Crisp Rows)
+                    VStack(spacing: 0) {
+                        settingsRow(icon: "person.text.rectangle.fill", title: "Tài khoản", badge: 0, action: onAccount)
+                        rowDivider
+                        settingsRow(icon: "bell.fill", title: "Thông báo", badge: vm.pendingCount, action: onNotifications)
+                        rowDivider
+                        settingsRow(icon: "mic.fill", title: "Điều khiển giọng nói", badge: 0, action: onVoiceServices)
+                        rowDivider
+                        settingsRow(icon: "info.circle.fill", title: "Giới thiệu", badge: 0, action: onAbout)
+                    }
+                    .background(cardBg)
+                    .cornerRadius(16)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(cardBorder, lineWidth: 1))
+
+                    // 4. Logout Card
+                    Button(action: onLogout) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "rectangle.portrait.and.arrow.right")
+                                .font(.system(size: 16, weight: .bold))
+                            Text("Đăng xuất")
+                                .font(.system(size: 16, weight: .bold))
+                        }
+                        .foregroundColor(dangerRed)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(cardBg)
+                        .cornerRadius(16)
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(dangerRed.opacity(0.35), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
+
+                    // Footer Version
+                    Text("Nexus Aquarium Light • v\(Constants.appVersion)")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 6)
+                        .padding(.bottom, 24)
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+    }
+
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(dividerColor)
+            .frame(height: 1)
+            .padding(.leading, 62)
+    }
+
+    private func settingsRow(icon: String, title: String, badge: Int, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(accentBg)
+                        .frame(width: 34, height: 34)
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(accent)
+                }
+
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(textPrimary)
+
+                Spacer()
+
+                if badge > 0 {
+                    Text("\(badge)")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(dangerRed)
+                        .clipShape(Capsule())
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(textSecondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - SettingsPageViewController
 
 class SettingsPageViewController: UIViewController {
     @IBOutlet var emailLabel: UILabel!
@@ -27,6 +234,9 @@ class SettingsPageViewController: UIViewController {
     @IBOutlet var notificationView: UIView!
     @IBOutlet var pendingActionView: UIView!
 
+    private let settingsVM = NexusSettingsViewModel()
+    private var settingsHost: UIHostingController<NexusSettingsView>?
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -34,157 +244,88 @@ class SettingsPageViewController: UIViewController {
         navigationController?.navigationBar.isHidden = true
 
         if !Configuration.shared.appConfiguration.supportSharing {
-            pendingActionView.isHidden = true
-            pendingActionView.heightAnchor.constraint(equalToConstant: 0.0).isActive = true
+            pendingActionView?.isHidden = true
+            pendingActionView?.heightAnchor.constraint(equalToConstant: 0.0).isActive = true
         }
-        applyNexusProfileStyling()
-        setupThemeToggleBar()
+        setupNexusSettingsDashboard()
     }
 
-    private func applyNexusProfileStyling() {
-        let bg = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
-        }
-        let cardBg = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
-        }
-        let textPrimary = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
-        }
-        let textMuted = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
-        }
-        let dangerRed = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#FF6B7F") : UIColor(hexString: "#DC2626")
-        }
-
-        view.backgroundColor = bg
-        emailLabel?.textColor = textPrimary
-        emailLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
-
-        let translations: [String: String] = [
-            "user profile": "Hồ sơ cá nhân",
-            "account": "Tài khoản",
-            "notifications": "Thông báo",
-            "voice services": "Điều khiển giọng nói",
-            "about": "Giới thiệu",
-            "logout": "Đăng xuất",
-            "sharing requests": "Yêu cầu chia sẻ",
-            "pending requests": "Yêu cầu đang chờ"
-        ]
-
-        func styleTree(_ root: UIView) {
-            for sub in root.subviews {
-                if sub.tag == 9950 { continue }
-                if let lbl = sub as? UILabel {
-                    let raw = (lbl.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    let key = raw.lowercased()
-                    if let vi = translations[key] {
-                        lbl.text = vi
-                    }
-                    if key == "logout" || lbl.text == "Đăng xuất" {
-                        lbl.textColor = dangerRed
-                        lbl.font = UIFont.systemFont(ofSize: 15, weight: .bold)
-                    } else if key == "user profile" || lbl.text == "Hồ sơ cá nhân" {
-                        lbl.textColor = textPrimary
-                        lbl.font = UIFont.systemFont(ofSize: 18, weight: .bold)
-                    } else if lbl == emailLabel {
-                        lbl.textColor = textPrimary
-                    } else if lbl == notificationCount {
-                        lbl.textColor = .white
-                    } else {
-                        lbl.textColor = (lbl.font.pointSize <= 13) ? textMuted : textPrimary
-                    }
-                } else if let btn = sub as? UIButton {
-                    let raw = (btn.title(for: .normal) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    let key = raw.lowercased()
-                    if let vi = translations[key] {
-                        btn.setTitle(vi, for: .normal)
-                    }
-                    if key == "logout" || btn.title(for: .normal) == "Đăng xuất" {
-                        btn.setTitleColor(dangerRed, for: .normal)
-                        btn.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .bold)
-                    }
-                } else if !(sub is UIImageView) && !(sub is UISwitch) {
-                    if let bgCol = sub.backgroundColor, bgCol != .clear {
-                        sub.backgroundColor = cardBg
-                    }
-                }
-                styleTree(sub)
+    private func setupNexusSettingsDashboard() {
+        let rootView = NexusSettingsView(
+            vm: settingsVM,
+            onToggleDarkMode: { [weak self] isDark in
+                self?.applyDarkMode(isDark)
+            },
+            onAccount: { [weak self] in
+                guard let self = self else { return }
+                self.accountButtonPressed(self)
+            },
+            onNotifications: { [weak self] in
+                self?.openNotifications()
+            },
+            onVoiceServices: { [weak self] in
+                self?.openVoiceServices()
+            },
+            onAbout: { [weak self] in
+                self?.openAbout()
+            },
+            onLogout: { [weak self] in
+                guard let self = self else { return }
+                self.signOut(self)
             }
-        }
-        styleTree(view)
-    }
+        )
 
-    private func setupThemeToggleBar() {
-        guard view.viewWithTag(9950) == nil else { return }
-        let bar = UIView()
-        bar.tag = 9950
-        bar.backgroundColor = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
-        }
-        bar.layer.cornerRadius = 14
-        bar.layer.borderWidth = 1
-        bar.layer.borderColor = UIColor(hexString: "#24334C").withAlphaComponent(0.35).cgColor
-        bar.translatesAutoresizingMaskIntoConstraints = false
-
-        let title = UILabel()
-        title.text = "🌙 Chế độ Tối (Dark Mode)"
-        title.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
-        title.textColor = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
-        }
-        title.translatesAutoresizingMaskIntoConstraints = false
-
-        let toggle = UISwitch()
-        toggle.onTintColor = UIColor(hexString: "#0284C7")
-        let isDark = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
-        toggle.isOn = isDark
-        toggle.addTarget(self, action: #selector(darkModeSwitchChanged(_:)), for: .valueChanged)
-        toggle.translatesAutoresizingMaskIntoConstraints = false
-
-        bar.addSubview(title)
-        bar.addSubview(toggle)
-        view.addSubview(bar)
-
+        let host = UIHostingController(rootView: rootView)
+        addChild(host)
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(host.view)
         NSLayoutConstraint.activate([
-            bar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
-            bar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
-            bar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
-            bar.heightAnchor.constraint(equalToConstant: 52),
-            title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 16),
-            title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
-            toggle.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -14),
-            toggle.centerYAnchor.constraint(equalTo: bar.centerYAnchor)
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
+        host.didMove(toParent: self)
+        settingsHost = host
     }
 
-    @objc private func darkModeSwitchChanged(_ sender: UISwitch) {
-        let isDark = sender.isOn
+    private func applyDarkMode(_ isDark: Bool) {
         UserDefaults.standard.set(isDark, forKey: "nexus_dark_mode")
-        if #available(iOS 13.0, *) {
-            let style: UIUserInterfaceStyle = isDark ? .dark : .light
-            view.window?.overrideUserInterfaceStyle = style
-            if let scenes = UIApplication.shared.connectedScenes as? Set<UIWindowScene> {
-                for scene in scenes {
-                    for w in scene.windows {
-                        w.overrideUserInterfaceStyle = style
-                    }
+        let style: UIUserInterfaceStyle = isDark ? .dark : .light
+        view.window?.overrideUserInterfaceStyle = style
+        if let scenes = UIApplication.shared.connectedScenes as? Set<UIWindowScene> {
+            for scene in scenes {
+                for w in scene.windows {
+                    w.overrideUserInterfaceStyle = style
                 }
             }
         }
     }
 
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
+    private func openNotifications() {
+        let storyboard = UIStoryboard(name: "User", bundle: nil)
+        if let vc = storyboard.instantiateViewController(withIdentifier: "notificationsVC") as? NotificationsViewController {
+            navigationController?.pushViewController(vc, animated: true)
+        }
+    }
+
+    private func openVoiceServices() {
+        let storyboard = UIStoryboard(name: "User", bundle: nil)
+        if let vc = storyboard.instantiateViewController(withIdentifier: "VoiceServicesViewController") as? VoiceServicesViewController {
+            navigationController?.pushViewController(vc, animated: true)
+        }
+    }
+
+    private func openAbout() {
+        let storyboard = UIStoryboard(name: "User", bundle: nil)
+        if let vc = storyboard.instantiateViewController(withIdentifier: "aboutVC") as? AboutViewController {
+            navigationController?.pushViewController(vc, animated: true)
+        }
     }
 
     @objc func updateUIView() {
         for subview in view.subviews {
             subview.setNeedsDisplay()
-            for item in subview.subviews {
-                item.setNeedsDisplay()
-            }
         }
     }
 
@@ -192,36 +333,39 @@ class SettingsPageViewController: UIViewController {
         super.viewWillAppear(animated)
 
         tabBarController?.tabBar.isHidden = false
-        emailLabel.text = User.shared.userInfo.email
+        let email = User.shared.userInfo.email
+        emailLabel?.text = email
+        settingsVM.email = email
+        settingsVM.isDarkMode = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
 
         if Configuration.shared.appConfiguration.supportSharing {
             var pendingRequestCount = 0
-            // Update badge for pending notifications.
             for request in NodeSharingManager.shared.sharingRequestsReceived {
                 if request.request_status?.lowercased() == "pending" {
                     pendingRequestCount += 1
                 }
             }
+            settingsVM.pendingCount = pendingRequestCount
             if pendingRequestCount > 0 {
-                notificationCount.text = "\(pendingRequestCount)"
-                notificationView.isHidden = false
+                notificationCount?.text = "\(pendingRequestCount)"
+                notificationView?.isHidden = false
             } else {
-                notificationCount.text = ""
-                notificationView.isHidden = true
+                notificationCount?.text = ""
+                notificationView?.isHidden = true
             }
             getSharingRequests()
         }
     }
 
     @IBAction func signOut(_: Any) {
-        let alertController = UIAlertController(title: "Logout", message: "Do you like to proceed?", preferredStyle: .alert)
-        let cancelAction = UIAlertAction(title: "Cancel", style: .default, handler: nil)
-        let confirmAction = UIAlertAction(title: "Confirm", style: .destructive) { _ in
+        let alertController = UIAlertController(title: "Đăng xuất", message: "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này?", preferredStyle: .alert)
+        let cancelAction = UIAlertAction(title: "Hủy", style: .cancel, handler: nil)
+        let confirmAction = UIAlertAction(title: "Đăng xuất", style: .destructive) { _ in
             DispatchQueue.main.async {
-                Utility.showLoader(message: "Logging Out", view: self.view)
+                Utility.showLoader(message: "Đang đăng xuất...", view: self.view)
             }
             let service = ESPLogoutService(presenter: self)
-            service.logoutUser()            
+            service.logoutUser()
         }
         alertController.addAction(cancelAction)
         alertController.addAction(confirmAction)
@@ -231,7 +375,7 @@ class SettingsPageViewController: UIViewController {
     @IBAction func backButtonPressed(_: Any) {
         navigationController?.popViewController(animated: true)
     }
-    
+
     @IBAction func accountButtonPressed(_: Any) {
         let storyboard = UIStoryboard(name: "UserAccount", bundle: nil)
         let userAccountVC = storyboard.instantiateViewController(withIdentifier: "userAccountVC") as! UserAccountViewController
@@ -267,12 +411,13 @@ class SettingsPageViewController: UIViewController {
                             }
                         }
                     }
+                    self.settingsVM.pendingCount = count
                     if count > 0 {
-                        self.notificationCount.text = "\(count)"
-                        self.notificationView.isHidden = false
+                        self.notificationCount?.text = "\(count)"
+                        self.notificationView?.isHidden = false
                     } else {
-                        self.notificationCount.text = ""
-                        self.notificationView.isHidden = true
+                        self.notificationCount?.text = ""
+                        self.notificationView?.isHidden = true
                     }
                 }
                 return
@@ -282,7 +427,7 @@ class SettingsPageViewController: UIViewController {
 }
 
 extension SettingsPageViewController: ESPLogoutUserPresentationLogic, ESPNoRefreshTokenLogic {
-    
+
     func userLoggedOut(withError error: ESPAPIError?) {
         self.clearUserData()
         DispatchQueue.main.async {
