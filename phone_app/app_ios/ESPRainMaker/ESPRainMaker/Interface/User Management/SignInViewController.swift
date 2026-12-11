@@ -233,14 +233,54 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
         grad.cornerRadius = 14
     }
 
+    private func allImageViews(in root: UIView) -> [UIImageView] {
+        var result: [UIImageView] = []
+        for sub in root.subviews {
+            if let iv = sub as? UIImageView { result.append(iv) }
+            result.append(contentsOf: allImageViews(in: sub))
+        }
+        return result
+    }
+
     private func styleNexusLoginHeaderAndInputs() {
-        // Replace old ESP RainMaker banner image in topView with Nexus Aquarium Light brand header
-        if let header = topView, header.viewWithTag(9902) == nil {
-            for sub in header.subviews {
-                if sub is UIImageView {
-                    sub.isHidden = true
+        let brandBannerImg = UIImage(named: "brand_name_icon")
+        let githubImg = UIImage(named: "github_logo")
+        let appleImg = UIImage(named: "apple_icon")
+        let googleImg = UIImage(named: "google_logo")
+
+        var bannerAnchorView: UIView? = nil
+
+        for iv in allImageViews(in: view) {
+            // Skip our own consent logo or custom header logo
+            if iv.superview?.tag == 9902 || iv.tag == 9903 { continue }
+            guard let img = iv.image else { continue }
+            if let b = brandBannerImg, img.pngData() == b.pngData() {
+                iv.isHidden = true
+                bannerAnchorView = iv
+            } else if let g = githubImg, img.pngData() == g.pngData() {
+                iv.image = img.withRenderingMode(.alwaysTemplate)
+                iv.tintColor = UIColor(hexString: "#F1F5F9")
+                iv.backgroundColor = .clear
+            } else if let a = appleImg, img.pngData() == a.pngData() {
+                if #available(iOS 13.0, *) {
+                    let cfg = UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold)
+                    iv.image = UIImage(systemName: "applelogo", withConfiguration: cfg)?.withRenderingMode(.alwaysTemplate)
+                } else {
+                    iv.image = img.withRenderingMode(.alwaysTemplate)
                 }
+                iv.tintColor = UIColor(hexString: "#F1F5F9")
+                iv.backgroundColor = .clear
+                iv.contentMode = .scaleAspectFit
+            } else if let go = googleImg, img.pngData() == go.pngData() {
+                iv.backgroundColor = .white
+                iv.layer.cornerRadius = 13
+                iv.clipsToBounds = true
             }
+        }
+
+        // Mount Nexus Aquarium Light brand header in place of old ESP RainMaker banner
+        let hostContainer = bannerAnchorView?.superview ?? topView ?? view!
+        if hostContainer.viewWithTag(9902) == nil {
             let stack = UIStackView()
             stack.tag = 9902
             stack.axis = .vertical
@@ -250,17 +290,18 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
 
             let logoWrap = UIView()
             logoWrap.backgroundColor = UIColor(hexString: "#0C1729")
-            logoWrap.layer.cornerRadius = 16
+            logoWrap.layer.cornerRadius = 15
             logoWrap.layer.borderWidth = 1.2
-            logoWrap.layer.borderColor = UIColor(hexString: "#00F0FF").withAlphaComponent(0.28).cgColor
+            logoWrap.layer.borderColor = UIColor(hexString: "#00F0FF").withAlphaComponent(0.32).cgColor
             logoWrap.layer.masksToBounds = true
             logoWrap.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([
-                logoWrap.widthAnchor.constraint(equalToConstant: 56),
-                logoWrap.heightAnchor.constraint(equalToConstant: 56)
+                logoWrap.widthAnchor.constraint(equalToConstant: 52),
+                logoWrap.heightAnchor.constraint(equalToConstant: 52)
             ])
 
             let logoImg = UIImageView(image: UIImage(named: "brand_icon"))
+            logoImg.tag = 9903
             logoImg.contentMode = .scaleAspectFill
             logoImg.translatesAutoresizingMaskIntoConstraints = false
             logoWrap.addSubview(logoImg)
@@ -273,7 +314,7 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
 
             let title = UILabel()
             title.text = "Nexus Aquarium Light"
-            title.font = UIFont.systemFont(ofSize: 21, weight: .bold)
+            title.font = UIFont.systemFont(ofSize: 20, weight: .bold)
             title.textColor = UIColor(hexString: "#F1F5F9")
 
             let sub = UILabel()
@@ -284,13 +325,20 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
             stack.addArrangedSubview(logoWrap)
             stack.addArrangedSubview(title)
             stack.addArrangedSubview(sub)
-            stack.setCustomSpacing(8, after: logoWrap)
+            stack.setCustomSpacing(6, after: logoWrap)
 
-            header.addSubview(stack)
-            NSLayoutConstraint.activate([
-                stack.centerXAnchor.constraint(equalTo: header.centerXAnchor),
-                stack.centerYAnchor.constraint(equalTo: header.centerYAnchor, constant: 6)
-            ])
+            hostContainer.addSubview(stack)
+            if let anchor = bannerAnchorView {
+                NSLayoutConstraint.activate([
+                    stack.centerXAnchor.constraint(equalTo: anchor.centerXAnchor),
+                    stack.centerYAnchor.constraint(equalTo: anchor.centerYAnchor, constant: 4)
+                ])
+            } else {
+                NSLayoutConstraint.activate([
+                    stack.centerXAnchor.constraint(equalTo: hostContainer.centerXAnchor),
+                    stack.topAnchor.constraint(equalTo: hostContainer.safeAreaLayoutGuide.topAnchor, constant: 12)
+                ])
+            }
         }
 
         // Style all auth text fields to match Android dark rounded inputs
