@@ -732,7 +732,13 @@ esp_err_t app_light_set_daily_timer(const char *timer_str)
             app_light_get_daily_timer(formatted, sizeof(formatted));
             esp_diag_variable_add_str("daily_timer", formatted);
             ESP_DIAG_EVENT(TAG, "Daily Timer updated -> %s", formatted);
-            ESP_LOGI(TAG, "Daily Timer set: %s", formatted);
+            time_t now_t = 0;
+            struct tm ti = {0};
+            time(&now_t);
+            localtime_r(&now_t, &ti);
+            ESP_LOGI(TAG, "Daily Timer set: %s (Board time now: %02d:%02d:%02d)",
+                     formatted, ti.tm_hour, ti.tm_min, ti.tm_sec);
+            app_aquarium_timer_tick();
             return ESP_OK;
         }
     }

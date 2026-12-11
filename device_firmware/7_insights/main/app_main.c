@@ -28,6 +28,7 @@
 #include "esp_rmaker_ota.h"
 #include "esp_rmaker_schedule.h"
 #include "esp_rmaker_scenes.h"
+#include "esp_rmaker_utils.h"
 
 #include "app_wifi.h"
 #include "app_storage.h"
@@ -226,8 +227,9 @@ void app_main(void)
     };
     esp_rmaker_ota_enable(&ota_config, OTA_USING_TOPICS);
 
-    /* 7. Enable Timezone, Scheduling & Scenes */
+    /* 7. Enable Timezone, Scheduling & Scenes (Force Vietnam UTC+7 so Daily Timer matches phone) */
     esp_rmaker_timezone_service_enable();
+    esp_rmaker_time_set_timezone("Asia/Ho_Chi_Minh");
     esp_rmaker_schedule_enable();
     esp_rmaker_scenes_enable();
 
@@ -327,8 +329,18 @@ void app_main(void)
             }
         }
 
-        ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Mode=%s | Effect=%s | Auto24h=%s",
-                 i++, app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
+        time_t now_t = 0;
+        struct tm ti = {0};
+        time(&now_t);
+        localtime_r(&now_t, &ti);
+        if (ti.tm_year >= (2020 - 1900)) {
+            ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Time=%02d:%02d:%02d | Mode=%s | Effect=%s | Auto24h=%s",
+                     i++, ti.tm_hour, ti.tm_min, ti.tm_sec,
+                     app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
+        } else {
+            ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Time=SYNCING | Mode=%s | Effect=%s | Auto24h=%s",
+                     i++, app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
+        }
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }

@@ -62,3 +62,6 @@ CONFIG_ESP_RMAKER_ENABLE_CHALLENGE_RESPONSE=n
 # Keep WS2812B RMT ISR in IRAM so flash/NVS writes never glitch LEDs #4+
 CONFIG_RMT_ISR_IRAM_SAFE=y
 
+# Default Timezone: Vietnam (UTC+7) so Daily Timer & Auto 24h Cycle match local phone clock
+CONFIG_ESP_RMAKER_DEF_TIMEZONE="Asia/Ho_Chi_Minh"
+
