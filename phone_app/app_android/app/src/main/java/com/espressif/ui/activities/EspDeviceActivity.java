@@ -120,13 +120,16 @@ public class EspDeviceActivity extends AppCompatActivity {
     private TextView tvCctBadge;
     private TickSeekBar sbDetailCct;
     private TextView chipEffectBreath, chipEffectFlash, chipEffectRainbow, chipEffectStatic;
-    private SwitchCompat switchDetailTimer, switchEcoMode;
-    private TextView tvPmModeBadge, tvSatLabel, tvEcoStatePill;
+    private SwitchCompat switchDetailTimer, switchEcoMode, switchAquaAutoCycle;
+    private TextView tvPmModeBadge, tvSatLabel, tvEcoStatePill, tvAquaLightingToday;
+    private TextView chipAquaDaylight, chipAquaPlant, chipAquaSunrise, chipAquaMoonlight;
+    private TextView chipAquaFeeding, chipAquaMaintenance, chipAquaAcclimation;
     private View btnTopBack, btnTopInfo, haloGlow, viewCenterSwatch;
     private View btnHeroVoice, cardEcoPower, cardOptimizationInsights;
     private View cardMenuOta, cardMenuVoice, cardMenuShare;
 
     private Param powerParam, hueParam, brightnessParam, saturationParam, pmModeParam, insightsParam;
+    private Param aquaModeParam, autoCycleParam, lightingTodayParam;
     private final LinkedList<Integer> telemetryHistory = new LinkedList<>();
     private final LinkedList<String> eventLogHistory = new LinkedList<>();
 
@@ -328,9 +331,21 @@ public class EspDeviceActivity extends AppCompatActivity {
 
         switchDetailTimer = findViewById(R.id.switch_detail_timer);
         switchEcoMode = findViewById(R.id.switch_eco_mode);
+        switchAquaAutoCycle = findViewById(R.id.switch_aqua_auto_cycle);
         tvPmModeBadge = findViewById(R.id.tv_pm_mode_badge);
         tvEcoStatePill = findViewById(R.id.tv_eco_state_pill);
         tvSatLabel = findViewById(R.id.tv_sat_label);
+        tvAquaLightingToday = findViewById(R.id.tv_aqua_lighting_today);
+
+        chipAquaDaylight = findViewById(R.id.chip_aqua_daylight);
+        chipAquaPlant = findViewById(R.id.chip_aqua_plant);
+        chipAquaSunrise = findViewById(R.id.chip_aqua_sunrise);
+        chipAquaMoonlight = findViewById(R.id.chip_aqua_moonlight);
+        chipAquaFeeding = findViewById(R.id.chip_aqua_feeding);
+        chipAquaMaintenance = findViewById(R.id.chip_aqua_maintenance);
+        chipAquaAcclimation = findViewById(R.id.chip_aqua_acclimation);
+
+        setupAquariumControls();
         btnTopBack = findViewById(R.id.btn_top_back);
         btnTopInfo = findViewById(R.id.btn_top_info);
         haloGlow = findViewById(R.id.halo_glow);
@@ -559,6 +574,62 @@ public class EspDeviceActivity extends AppCompatActivity {
         }
     }
 
+    private void setupAquariumControls() {
+        if (chipAquaDaylight != null) chipAquaDaylight.setOnClickListener(v -> selectAquariumMode("Daylight", chipAquaDaylight));
+        if (chipAquaPlant != null) chipAquaPlant.setOnClickListener(v -> selectAquariumMode("Plant Growth", chipAquaPlant));
+        if (chipAquaSunrise != null) chipAquaSunrise.setOnClickListener(v -> selectAquariumMode("Sunrise/Sunset", chipAquaSunrise));
+        if (chipAquaMoonlight != null) chipAquaMoonlight.setOnClickListener(v -> selectAquariumMode("Moonlight", chipAquaMoonlight));
+        if (chipAquaFeeding != null) chipAquaFeeding.setOnClickListener(v -> selectAquariumMode("Feeding", chipAquaFeeding));
+        if (chipAquaMaintenance != null) chipAquaMaintenance.setOnClickListener(v -> selectAquariumMode("Maintenance", chipAquaMaintenance));
+        if (chipAquaAcclimation != null) chipAquaAcclimation.setOnClickListener(v -> selectAquariumMode("Acclimation", chipAquaAcclimation));
+
+        if (switchAquaAutoCycle != null) {
+            switchAquaAutoCycle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (!buttonView.isPressed()) return;
+                sendParamUpdate("Auto 24h Cycle", isChecked);
+                Toast.makeText(EspDeviceActivity.this,
+                        isChecked ? "🌅 Đã bật Chu kỳ Mặt trời 24h tự động" : "Đã tắt Chu kỳ 24h tự động",
+                        Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+
+    private void selectAquariumMode(String modeName, TextView activeChip) {
+        highlightAquariumChip(activeChip);
+        sendParamUpdate("Aquarium Mode", modeName);
+    }
+
+    private void highlightAquariumChip(TextView activeChip) {
+        TextView[] chips = new TextView[]{
+                chipAquaDaylight, chipAquaPlant, chipAquaSunrise,
+                chipAquaMoonlight, chipAquaFeeding, chipAquaMaintenance, chipAquaAcclimation
+        };
+        for (TextView chip : chips) {
+            if (chip == null) continue;
+            if (chip == activeChip) {
+                chip.setBackgroundResource(R.drawable.bg_preset_chip_active);
+                chip.setTextColor(Color.parseColor("#134E4A"));
+            } else {
+                chip.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+                chip.setTextColor(Color.parseColor("#334155"));
+            }
+        }
+    }
+
+    private void syncAquariumModeChip(String modeName) {
+        if (modeName == null) return;
+        switch (modeName) {
+            case "Daylight": highlightAquariumChip(chipAquaDaylight); break;
+            case "Plant Growth": highlightAquariumChip(chipAquaPlant); break;
+            case "Sunrise/Sunset": highlightAquariumChip(chipAquaSunrise); break;
+            case "Moonlight": highlightAquariumChip(chipAquaMoonlight); break;
+            case "Feeding": highlightAquariumChip(chipAquaFeeding); break;
+            case "Maintenance": highlightAquariumChip(chipAquaMaintenance); break;
+            case "Acclimation": highlightAquariumChip(chipAquaAcclimation); break;
+            default: highlightAquariumChip(null); break;
+        }
+    }
+
     private void startGoogleVoiceRecording() {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -602,6 +673,22 @@ public class EspDeviceActivity extends AppCompatActivity {
 
         if (lower.contains("tắt") || lower.contains("off")) {
             sendParamUpdate(powerParam != null ? powerParam.getName() : "Power", false);
+        } else if (lower.contains("thủy sinh") || lower.contains("plant")) {
+            selectAquariumMode("Plant Growth", chipAquaPlant);
+        } else if (lower.contains("bình minh") || lower.contains("hoàng hôn") || lower.contains("sunrise")) {
+            selectAquariumMode("Sunrise/Sunset", chipAquaSunrise);
+        } else if (lower.contains("ánh trăng") || lower.contains("trăng") || lower.contains("moon")) {
+            selectAquariumMode("Moonlight", chipAquaMoonlight);
+        } else if (lower.contains("cho ăn") || lower.contains("feed")) {
+            selectAquariumMode("Feeding", chipAquaFeeding);
+        } else if (lower.contains("vệ sinh") || lower.contains("bảo dưỡng")) {
+            selectAquariumMode("Maintenance", chipAquaMaintenance);
+        } else if (lower.contains("thích nghi")) {
+            selectAquariumMode("Acclimation", chipAquaAcclimation);
+        } else if (lower.contains("24") || lower.contains("chu kỳ")) {
+            boolean turnOn = !lower.contains("tắt");
+            if (switchAquaAutoCycle != null) switchAquaAutoCycle.setChecked(turnOn);
+            sendParamUpdate("Auto 24h Cycle", turnOn);
         } else if (lower.contains("tiết kiệm") || lower.contains("eco") || lower.contains("sleep")) {
             if (switchEcoMode != null) {
                 switchEcoMode.setChecked(true);
@@ -997,6 +1084,12 @@ public class EspDeviceActivity extends AppCompatActivity {
                 pmModeParam = p;
             } else if (name.equals("esp insights")) {
                 insightsParam = p;
+            } else if (name.equals("aquarium mode")) {
+                aquaModeParam = p;
+            } else if (name.equals("auto 24h cycle")) {
+                autoCycleParam = p;
+            } else if (name.equals("lighting today")) {
+                lightingTodayParam = p;
             } else if (name.contains("power") || paramType.contains("power")) {
                 powerParam = p;
             } else if (name.contains("hue") || paramType.contains("hue")) {
@@ -1031,7 +1124,9 @@ public class EspDeviceActivity extends AppCompatActivity {
                     tvHeroPowerStatus.setTextColor(Color.parseColor("#115E59"));
                 }
                 if (tvHeroPowerSub != null) {
-                    tvHeroPowerSub.setText("9.6W • 12V DC • Hiệu suất: 92%");
+                    int curB = brightnessParam != null ? (int) brightnessParam.getValue() : 85;
+                    double watts = Math.max(0.8, (curB / 100.0) * 9.6);
+                    tvHeroPowerSub.setText(String.format(Locale.US, "%.1fW • 12V DC • Độ sáng: %d%%", watts, curB));
                 }
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Hiệu năng cao • 80MHz (Đèn bật)");
@@ -1063,6 +1158,17 @@ public class EspDeviceActivity extends AppCompatActivity {
                     tvEcoStatePill.setTextColor(Color.parseColor("#047857"));
                 }
             }
+        }
+
+        // Smart Aquarium Mode, Auto 24h Cycle & Daily Photoperiod Sync
+        if (aquaModeParam != null && aquaModeParam.getLabelValue() != null) {
+            syncAquariumModeChip(aquaModeParam.getLabelValue());
+        }
+        if (autoCycleParam != null && switchAquaAutoCycle != null) {
+            switchAquaAutoCycle.setChecked(autoCycleParam.getSwitchStatus());
+        }
+        if (lightingTodayParam != null && lightingTodayParam.getLabelValue() != null && tvAquaLightingToday != null) {
+            tvAquaLightingToday.setText("☀️ " + lightingTodayParam.getLabelValue());
         }
 
         // Brightness Seek

@@ -1,11 +1,7 @@
-/* ESP32-C3 Light Example
-
-   This example code is in the Public Domain (or CC0 licensed, at your option.)
-
-   Unless required by applicable law or agreed to in writing, this
-   software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
-   CONDITIONS OF ANY KIND, either express or implied.
-*/
+/* ESP32-C3 Smart Aquarium Light (5050 12V RGB PWM + RainMaker + Local Control + OTA + PM + Insights)
+ *
+ * Complete PBL 5: Embedded Systems & IoT Firmware
+ */
 
 #include <stdio.h>
 #include <string.h>
@@ -19,12 +15,14 @@
 #include "esp_event.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
+#include <network_provisioning/manager.h>
 
 #include "lwip/sockets.h"
 #include "lwip/err.h"
 #include "lwip/sys.h"
 
 #include "esp_rmaker_core.h"
+#include "esp_rmaker_standard_types.h"
 #include "esp_rmaker_standard_params.h"
 #include "esp_rmaker_standard_devices.h"
 #include "esp_rmaker_ota.h"
@@ -40,13 +38,33 @@
 #include "esp_diagnostics_variables.h"
 #include "esp_clk_tree.h"
 
-static const char *TAG = "rainmaker_insight";
+static const char *TAG = "smart_aquarium";
 
 esp_rmaker_device_t *light_device;
 
-extern const char ota_server_cert[] asm("_binary_server_crt_start");
+/* Network & Provisioning event handler -> triggers slow breathing LED indicator */
+static void aqua_net_event_handler(void *arg, esp_event_base_t event_base,
+                                   int32_t event_id, void *event_data)
+{
+    if (event_base == NETWORK_PROV_EVENT) {
+        if (event_id == NETWORK_PROV_START) {
+            ESP_LOGI(TAG, "BLE Provisioning active -> Slow Blue breathing indicator");
+            app_light_set_net_indicator(AQUA_NET_IND_PROVISIONING);
+        } else if (event_id == NETWORK_PROV_WIFI_CRED_RECV) {
+            ESP_LOGI(TAG, "Wi-Fi credentials received -> Slow Cyan breathing indicator");
+            app_light_set_net_indicator(AQUA_NET_IND_CONNECTING);
+        }
+    } else if (event_base == WIFI_EVENT) {
+        if (event_id == WIFI_EVENT_STA_START || event_id == WIFI_EVENT_STA_DISCONNECTED) {
+            app_light_set_net_indicator(AQUA_NET_IND_CONNECTING);
+        }
+    } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
+        ESP_LOGI(TAG, "Wi-Fi connected -> Emerald Green confirmation pulse");
+        app_light_set_net_indicator(AQUA_NET_IND_CONNECTED_FLASH);
+    }
+}
 
-/* Callback to handle commands received from the RainMaker cloud */
+/* Callback to handle commands received from RainMaker Cloud or Local Control */
 static esp_err_t write_cb(const esp_rmaker_device_t *device, const esp_rmaker_param_t *param,
             const esp_rmaker_param_val_t val, void *priv_data, esp_rmaker_write_ctx_t *ctx)
 {
@@ -55,9 +73,10 @@ static esp_err_t write_cb(const esp_rmaker_device_t *device, const esp_rmaker_pa
     }
     const char *device_name = esp_rmaker_device_get_name(device);
     const char *param_name = esp_rmaker_param_get_name(param);
+
     if (strcmp(param_name, ESP_RMAKER_DEF_POWER_NAME) == 0) {
         ESP_LOGI(TAG, "Received value = %s for %s - %s",
-                val.val.b? "true" : "false", device_name, param_name);
+                val.val.b ? "true" : "false", device_name, param_name);
         app_light_set_power(val.val.b);
         ESP_DIAG_EVENT(TAG, "App set Power: %s", val.val.b ? "ON" : "OFF");
     } else if (strcmp(param_name, ESP_RMAKER_DEF_BRIGHTNESS_NAME) == 0) {
@@ -76,67 +95,95 @@ static esp_err_t write_cb(const esp_rmaker_device_t *device, const esp_rmaker_pa
                 val.val.i, device_name, param_name);
         app_light_set_saturation(val.val.i);
         esp_diag_variable_add_uint("light_sat", (uint32_t)val.val.i);
+    } else if (strcmp(param_name, PARAM_AQUA_MODE) == 0) {
+        ESP_LOGI(TAG, "Received value = %s for %s - %s",
+                val.val.s ? val.val.s : "NULL", device_name, param_name);
+        app_light_set_mode(val.val.s);
+        return ESP_OK; /* app_light_set_mode already reports updated HSV & Mode */
+    } else if (strcmp(param_name, PARAM_AUTO_CYCLE) == 0) {
+        ESP_LOGI(TAG, "Received value = %s for %s - %s",
+                val.val.b ? "true" : "false", device_name, param_name);
+        app_light_set_auto_cycle(val.val.b);
     } else {
-        /* Silently ignoring invalid params */
         return ESP_OK;
     }
     esp_rmaker_param_update_and_report(param, val);
     return ESP_OK;
 }
 
-void app_main()
+void app_main(void)
 {
     int i = 0;
     esp_err_t err = ESP_OK;
-    ESP_LOGE(TAG, "app_main");
+    ESP_LOGI(TAG, "Smart Aquarium Light starting...");
 
-    /**
-     * @brief NVS Flash initialization
-     */
-    ESP_LOGI(TAG, "NVS Flash initialization");
+    /* 1. NVS Flash initialization */
     app_storage_init();
 
-    /**
-     * @brief Power Manager initialization
-     */
+    /* 2. Power Manager initialization (DFS 10-80MHz + Light Sleep) */
     app_pm_init();
-    
-    /**
-     * @brief Application driver initialization
-     */
-    ESP_LOGI(TAG, "Application driver initialization");
+
+    /* 3. Application driver initialization (5050 12V RGB LEDC PWM GPIO 3/4/5 + WS2812 GPIO 8 + Button GPIO 9) */
     app_driver_init();
 
-    /**
-     * @brief Initialize Wi-Fi. Note that, this should be called before esp_rmaker_init()
-     */
+    /* 4. Initialize Wi-Fi before esp_rmaker_init() */
     app_wifi_init();
-    
-    /**
-     * @brief Initialize the ESP RainMaker Agent.
-     * Note that this should be called after app_wifi_init() but before app_wifi_start()
-     * */
+
+    /* Register slow breathing LED status indicator for Provisioning & Wi-Fi events */
+    esp_event_handler_register(NETWORK_PROV_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
+    esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &aqua_net_event_handler, NULL);
+
+    /* 5. Initialize ESP RainMaker Agent */
     esp_rmaker_config_t rainmaker_cfg = {
         .enable_time_sync = false,
     };
-    esp_rmaker_node_t *node = esp_rmaker_node_init(&rainmaker_cfg, "ESP RainMaker Device", "Lightbulb");
+    esp_rmaker_node_t *node = esp_rmaker_node_init(&rainmaker_cfg, "Smart Aquarium Light", "Lightbulb");
     if (!node) {
         ESP_LOGE(TAG, "Could not initialise node. Aborting!!!");
         vTaskDelay(pdMS_TO_TICKS(5000));
         abort();
     }
 
-    /* Create a device and add the relevant parameters to it */
-    light_device = esp_rmaker_lightbulb_device_create("Light", NULL, DEFAULT_POWER);
+    /* Create Aquarium Lightbulb device using NVS-restored state */
+    light_device = esp_rmaker_lightbulb_device_create("Aquarium Light", NULL, app_driver_get_state());
     esp_rmaker_device_add_cb(light_device, write_cb, NULL);
 
-    esp_rmaker_device_add_param(light_device, esp_rmaker_brightness_param_create(ESP_RMAKER_DEF_BRIGHTNESS_NAME, DEFAULT_BRIGHTNESS));
-    esp_rmaker_device_add_param(light_device, esp_rmaker_hue_param_create(ESP_RMAKER_DEF_HUE_NAME, DEFAULT_HUE));
-    esp_rmaker_device_add_param(light_device, esp_rmaker_saturation_param_create(ESP_RMAKER_DEF_SATURATION_NAME, DEFAULT_SATURATION));
+    esp_rmaker_device_add_param(light_device, esp_rmaker_brightness_param_create(ESP_RMAKER_DEF_BRIGHTNESS_NAME, app_light_get_brightness()));
+    esp_rmaker_device_add_param(light_device, esp_rmaker_hue_param_create(ESP_RMAKER_DEF_HUE_NAME, app_light_get_hue()));
+    esp_rmaker_device_add_param(light_device, esp_rmaker_saturation_param_create(ESP_RMAKER_DEF_SATURATION_NAME, app_light_get_saturation()));
 
-    /* Week 13 & 14: Expose Power Management & ESP Insights status to Smartphone App */
+    /* Smart Aquarium Spectrum Mode (Dropdown) */
+    static const char *valid_modes[] = {
+        AQUA_MODE_DAYLIGHT,
+        AQUA_MODE_PLANT,
+        AQUA_MODE_SUNRISE,
+        AQUA_MODE_MOONLIGHT,
+        AQUA_MODE_FEEDING,
+        AQUA_MODE_MAINTENANCE,
+        AQUA_MODE_ACCLIMATION,
+        AQUA_MODE_CUSTOM
+    };
+    esp_rmaker_param_t *mode_param = esp_rmaker_param_create(PARAM_AQUA_MODE, ESP_RMAKER_PARAM_MODE,
+            esp_rmaker_str(app_light_get_mode()), PROP_FLAG_READ | PROP_FLAG_WRITE);
+    esp_rmaker_param_add_ui_type(mode_param, ESP_RMAKER_UI_DROPDOWN);
+    esp_rmaker_param_add_valid_str_list(mode_param, valid_modes, sizeof(valid_modes) / sizeof(valid_modes[0]));
+    esp_rmaker_device_add_param(light_device, mode_param);
+
+    /* Smart Aquarium Auto 24h Circadian Cycle (Toggle) */
+    esp_rmaker_param_t *cycle_param = esp_rmaker_param_create(PARAM_AUTO_CYCLE, NULL,
+            esp_rmaker_bool(app_light_get_auto_cycle()), PROP_FLAG_READ | PROP_FLAG_WRITE);
+    esp_rmaker_param_add_ui_type(cycle_param, ESP_RMAKER_UI_TOGGLE);
+    esp_rmaker_device_add_param(light_device, cycle_param);
+
+    /* Daily Photoperiod (Anti-Algae Counter) exposed to Smartphone App */
+    esp_rmaker_param_t *photo_param = esp_rmaker_param_create(PARAM_LIGHTING_TODAY, NULL,
+            esp_rmaker_str("0h 00m / 8h"), PROP_FLAG_READ);
+    esp_rmaker_device_add_param(light_device, photo_param);
+
+    /* Power Management & ESP Insights status exposed to Smartphone App */
     esp_rmaker_param_t *pm_param = esp_rmaker_param_create("Power Mode", NULL,
-            esp_rmaker_str(DEFAULT_POWER ? "Performance (80MHz)" : "Optimize (LightSleep)"), PROP_FLAG_READ);
+            esp_rmaker_str(app_driver_get_state() ? "Performance (80MHz)" : "Optimize (LightSleep)"), PROP_FLAG_READ);
     esp_rmaker_device_add_param(light_device, pm_param);
 
     esp_rmaker_param_t *insights_param = esp_rmaker_param_create("ESP Insights", NULL,
@@ -145,70 +192,70 @@ void app_main()
 
     esp_rmaker_node_add_device(node, light_device);
 
-    /* Enable OTA using Topics (compatible with RainMaker Dashboard OTA Jobs) */
+    /* 6. Enable OTA using Topics (compatible with RainMaker Dashboard OTA Jobs) */
     esp_rmaker_ota_config_t ota_config = {
         .server_cert = ESP_RMAKER_OTA_DEFAULT_SERVER_CERT,
     };
     esp_rmaker_ota_enable(&ota_config, OTA_USING_TOPICS);
 
-    /* Enable timezone service which will be require for setting appropriate timezone
-     * from the phone apps for scheduling to work correctly.
-     * For more information on the various ways of setting timezone, please check
-     * https://rainmaker.espressif.com/docs/time-service.html.
-     */
+    /* 7. Enable Timezone, Scheduling & Scenes */
     esp_rmaker_timezone_service_enable();
-
-    /* Enable scheduling & scenes (Week 9-10). */
     esp_rmaker_schedule_enable();
     esp_rmaker_scenes_enable();
 
-    /* Enable Insights. Requires CONFIG_ESP_INSIGHTS_ENABLED=y */
+    /* 8. Enable ESP Insights */
     app_insights_enable();
 
-    /* Register custom diagnostics variables */
-    esp_diag_variable_register(TAG, "light_power", "Light Power", "Light", ESP_DIAG_DATA_TYPE_BOOL);
-    esp_diag_variable_register(TAG, "light_bright", "Brightness", "Light", ESP_DIAG_DATA_TYPE_UINT);
+    /* Register custom diagnostics variables & metrics */
+    esp_diag_variable_register(TAG, "light_power", "Light Power", "Aquarium", ESP_DIAG_DATA_TYPE_BOOL);
+    esp_diag_variable_register(TAG, "light_bright", "Brightness", "Aquarium", ESP_DIAG_DATA_TYPE_UINT);
     esp_diag_variable_add_unit("light_bright", "%");
-    esp_diag_variable_register(TAG, "light_hue", "Hue", "Light", ESP_DIAG_DATA_TYPE_UINT);
-    esp_diag_variable_register(TAG, "light_sat", "Saturation", "Light", ESP_DIAG_DATA_TYPE_UINT);
+    esp_diag_variable_register(TAG, "light_hue", "Hue", "Aquarium", ESP_DIAG_DATA_TYPE_UINT);
+    esp_diag_variable_register(TAG, "light_sat", "Saturation", "Aquarium", ESP_DIAG_DATA_TYPE_UINT);
     esp_diag_variable_add_unit("light_sat", "%");
+    esp_diag_variable_register(TAG, "aqua_mode", "Aquarium Mode", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
+    esp_diag_variable_register(TAG, "auto_cycle", "Auto 24h Cycle", "Aquarium", ESP_DIAG_DATA_TYPE_BOOL);
     esp_diag_variable_register(TAG, "hw_ver", "Hardware Version", "Device", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "op_mode", "Operating Mode", "Device", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "pm_mode", "Power Mode", "Power", ESP_DIAG_DATA_TYPE_STR);
 
-    /* Register custom diagnostics metrics for Power Management */
     esp_diag_metrics_register(TAG, "cpu_freq_mhz", "CPU Frequency", "Power", ESP_DIAG_DATA_TYPE_UINT);
     esp_diag_metrics_add_unit("cpu_freq_mhz", "MHz");
     esp_diag_metrics_register(TAG, "pm_active", "PM Lock Active", "Power", ESP_DIAG_DATA_TYPE_UINT);
+    esp_diag_metrics_register(TAG, "light_min_today", "Lighting Minutes Today", "Aquarium", ESP_DIAG_DATA_TYPE_UINT);
+    esp_diag_metrics_add_unit("light_min_today", "min");
 
-    esp_diag_variable_add_bool("light_power", DEFAULT_POWER);
-    esp_diag_variable_add_uint("light_bright", DEFAULT_BRIGHTNESS);
-    esp_diag_variable_add_uint("light_hue", DEFAULT_HUE);
-    esp_diag_variable_add_uint("light_sat", DEFAULT_SATURATION);
-    esp_diag_variable_add_str("hw_ver", "ESP32-C3-WS2812-v1.0");
-    esp_diag_variable_add_str("op_mode", "RainMaker");
-    esp_diag_variable_add_str("pm_mode", DEFAULT_POWER ? "Performance (80MHz)" : "Optimize (LightSleep)");
-    esp_diag_metrics_add_uint("pm_active", DEFAULT_POWER ? 1 : 0);
+    esp_diag_variable_add_bool("light_power", app_driver_get_state());
+    esp_diag_variable_add_uint("light_bright", app_light_get_brightness());
+    esp_diag_variable_add_uint("light_hue", app_light_get_hue());
+    esp_diag_variable_add_uint("light_sat", app_light_get_saturation());
+    esp_diag_variable_add_str("aqua_mode", app_light_get_mode());
+    esp_diag_variable_add_bool("auto_cycle", app_light_get_auto_cycle());
+    esp_diag_variable_add_str("hw_ver", "ESP32-C3-5050-12V-RGB-v1.0");
+    esp_diag_variable_add_str("op_mode", "Smart Aquarium Light");
+    esp_diag_variable_add_str("pm_mode", app_driver_get_state() ? "Performance (80MHz)" : "Optimize (LightSleep)");
+    esp_diag_metrics_add_uint("pm_active", app_driver_get_state() ? 1 : 0);
 
-    ESP_DIAG_EVENT(TAG, "System initialized (WS2812 GPIO 8)");
+    ESP_DIAG_EVENT(TAG, "Smart Aquarium Light initialized (5050 RGB GPIO 3/4/5 + WS2812 GPIO 8)");
 
-    /* Start the ESP RainMaker Agent */
+    /* 9. Start ESP RainMaker Agent */
     esp_rmaker_start();
 
-    /* Start the Wi-Fi.
-     * If the node is provisioned, it will start connection attempts,
-     * else, it will start Wi-Fi provisioning. The function will return
-     * after a connection has been successfully established
-     */
+    /* 10. Start Wi-Fi (or BLE Provisioning with slow Blue breathing if not yet provisioned) */
     err = app_wifi_start(POP_TYPE_RANDOM);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Could not start Wifi. Aborting!!!");
         vTaskDelay(pdMS_TO_TICKS(5000));
         abort();
     }
-    ESP_DIAG_EVENT(TAG, "Wi-Fi connected and RainMaker ready");
+    ESP_DIAG_EVENT(TAG, "Wi-Fi connected and Smart Aquarium Light ready");
 
     while (1) {
+        /* Update Auto 24h Circadian Cycle & Daily Photoperiod Counter */
+        app_aquarium_cycle_tick();
+        app_aquarium_photoperiod_tick(5);
+
+        /* Every 30s, report live CPU/Heap/RSSI & Photoperiod to App & ESP Insights */
         if (i % 6 == 0) {
             uint32_t cpu_freq_hz = 0;
             uint32_t freq_mhz = 80;
@@ -226,8 +273,14 @@ void app_main()
             snprintf(telemetry_buf, sizeof(telemetry_buf), "%luMHz|%luKB|%ddBm",
                      (unsigned long)freq_mhz, (unsigned long)free_heap_kb, rssi);
             esp_rmaker_param_update_and_report(insights_param, esp_rmaker_str(telemetry_buf));
+
+            char photo_buf[32];
+            app_aquarium_get_lighting_str(photo_buf, sizeof(photo_buf));
+            esp_rmaker_param_update_and_report(photo_param, esp_rmaker_str(photo_buf));
         }
-        ESP_LOGI(TAG, "[%02d] [v2.0 - OTA UPDATED] Hello world!", i++);
+
+        ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Mode=%s | Auto24h=%s",
+                 i++, app_light_get_mode(), app_light_get_auto_cycle() ? "ON" : "OFF");
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }

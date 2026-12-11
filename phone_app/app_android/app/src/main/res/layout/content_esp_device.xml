@@ -946,6 +946,240 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <!-- CARD 4B: Smart Aquarium Spectrum Modes & Auto 24h Circadian Cycle -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_aquarium_controls"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    card_view:cardBackgroundColor="#FFFFFF"
+                    card_view:cardCornerRadius="16dp"
+                    card_view:cardElevation="1dp"
+                    card_view:strokeColor="#E2E8F0"
+                    card_view:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <!-- Header: Chế độ Hồ cá + Photoperiod Anti-Algae Badge -->
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_centerVertical="true"
+                                android:text="Chế độ Đèn Hồ Cá"
+                                android:textColor="#0F172A"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_aqua_lighting_today"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
+                                android:background="@drawable/bg_voice_circle_cyan"
+                                android:fontFamily="monospace"
+                                android:paddingStart="9dp"
+                                android:paddingTop="3dp"
+                                android:paddingEnd="9dp"
+                                android:paddingBottom="3dp"
+                                android:text="☀️ 0h 00m / 8h"
+                                android:textColor="#115E59"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </RelativeLayout>
+
+                        <!-- Aquarium Spectrum Mode Chips -->
+                        <HorizontalScrollView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:scrollbars="none">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/chip_aqua_daylight"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:background="@drawable/bg_preset_chip_active"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="11dp"
+                                    android:paddingTop="7dp"
+                                    android:paddingEnd="11dp"
+                                    android:paddingBottom="7dp"
+                                    android:text="☀️ Daylight"
+                                    android:textColor="#134E4A"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/chip_aqua_plant"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:background="@drawable/bg_preset_chip_inactive"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="11dp"
+                                    android:paddingTop="7dp"
+                                    android:paddingEnd="11dp"
+                                    android:paddingBottom="7dp"
+                                    android:text="🌿 Thủy sinh"
+                                    android:textColor="#334155"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/chip_aqua_sunrise"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:background="@drawable/bg_preset_chip_inactive"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="11dp"
+                                    android:paddingTop="7dp"
+                                    android:paddingEnd="11dp"
+                                    android:paddingBottom="7dp"
+                                    android:text="🌅 Bình minh"
+                                    android:textColor="#334155"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/chip_aqua_moonlight"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:background="@drawable/bg_preset_chip_inactive"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="11dp"
+                                    android:paddingTop="7dp"
+                                    android:paddingEnd="11dp"
+                                    android:paddingBottom="7dp"
+                                    android:text="🌙 Ánh trăng"
+                                    android:textColor="#334155"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/chip_aqua_feeding"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:background="@drawable/bg_preset_chip_inactive"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="11dp"
+                                    android:paddingTop="7dp"
+                                    android:paddingEnd="11dp"
+                                    android:paddingBottom="7dp"
+                                    android:text="🐟 Cho ăn"
+                                    android:textColor="#334155"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/chip_aqua_maintenance"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:background="@drawable/bg_preset_chip_inactive"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="11dp"
+                                    android:paddingTop="7dp"
+                                    android:paddingEnd="11dp"
+                                    android:paddingBottom="7dp"
+                                    android:text="🔧 Vệ sinh"
+                                    android:textColor="#334155"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/chip_aqua_acclimation"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_preset_chip_inactive"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:paddingStart="11dp"
+                                    android:paddingTop="7dp"
+                                    android:paddingEnd="11dp"
+                                    android:paddingBottom="7dp"
+                                    android:text="💧 Thích nghi"
+                                    android:textColor="#334155"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </HorizontalScrollView>
+
+                        <!-- Divider -->
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="12dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="#F1F5F9" />
+
+                        <!-- Auto 24h Circadian Cycle Row -->
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_centerVertical="true"
+                                android:layout_marginEnd="8dp"
+                                android:layout_toStartOf="@id/switch_aqua_auto_cycle"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Chu kỳ Mặt trời 24h tự động"
+                                    android:textColor="#0F172A"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:text="06h Bình minh • 08h Thủy sinh • 19h Trăng • 22h Ngủ"
+                                    android:textColor="#64748B"
+                                    android:textSize="10sp" />
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switch_aqua_auto_cycle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
+                                app:thumbTint="#00687A"
+                                app:trackTint="#CBD5E1" />
+                        </RelativeLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <!-- CARD 5: Auto Power Management Status (Synced directly with ESP32-C3 Light Sleep) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_eco_power"

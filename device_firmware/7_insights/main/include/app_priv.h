@@ -15,97 +15,65 @@
 #ifndef __APP_PRIVATE_H__
 #define __APP_PRIVATE_H__
 
-#define DEFAULT_POWER       true
-#define DEFAULT_HUE         180
-#define DEFAULT_SATURATION  100
-#define DEFAULT_BRIGHTNESS  25
-
+#include <stdbool.h>
+#include <stdint.h>
+#include "esp_err.h"
 #include "esp_rmaker_core.h"
+
+#define DEFAULT_POWER       true
+#define DEFAULT_HUE         200
+#define DEFAULT_SATURATION  12
+#define DEFAULT_BRIGHTNESS  85
+
+/* Smart Aquarium Light Spectrum Modes */
+#define AQUA_MODE_DAYLIGHT     "Daylight"
+#define AQUA_MODE_PLANT        "Plant Growth"
+#define AQUA_MODE_SUNRISE      "Sunrise/Sunset"
+#define AQUA_MODE_MOONLIGHT    "Moonlight"
+#define AQUA_MODE_FEEDING      "Feeding"
+#define AQUA_MODE_MAINTENANCE  "Maintenance"
+#define AQUA_MODE_ACCLIMATION  "Acclimation"
+#define AQUA_MODE_CUSTOM       "Custom"
+
+#define PARAM_AQUA_MODE        "Aquarium Mode"
+#define PARAM_AUTO_CYCLE       "Auto 24h Cycle"
+#define PARAM_LIGHTING_TODAY   "Lighting Today"
+
+/* Network / Provisioning visual breathing indicator states */
+typedef enum {
+    AQUA_NET_IND_NONE = 0,          /* Normal aquarium lighting */
+    AQUA_NET_IND_PROVISIONING,      /* Slow Blue breathing: waiting for phone BLE/QR */
+    AQUA_NET_IND_CONNECTING,        /* Slow Cyan breathing: connecting to Wi-Fi */
+    AQUA_NET_IND_CONNECTED_FLASH,   /* Gentle 1-pulse Green confirmation then restore */
+} aqua_net_indicator_t;
+
 extern esp_rmaker_device_t *light_device;
 
-/**
- * @brief 
- * 
- */
 void app_driver_init(void);
-
-/**
- * @brief 
- * 
- * @param state 
- * @return int 
- */
 int app_driver_set_state(bool state);
-
-/**
- * @brief 
- * 
- * @return true 
- * @return false 
- */
 bool app_driver_get_state(void);
 
-/**
- * @brief 
- * 
- * @param hue 
- * @param saturation 
- * @param brightness 
- * @return esp_err_t 
- */
 esp_err_t app_light_set(uint32_t hue, uint32_t saturation, uint32_t brightness);
-
-/**
- * @brief 
- * 
- * @param power 
- * @return esp_err_t 
- */
 esp_err_t app_light_set_power(bool power);
-
-/**
- * @brief 
- * 
- * @param brightness 
- * @return esp_err_t 
- */
 esp_err_t app_light_set_brightness(uint16_t brightness);
-
-/**
- * @brief 
- * 
- * @param hue 
- * @return esp_err_t 
- */
 esp_err_t app_light_set_hue(uint16_t hue);
-
-/**
- * @brief 
- * 
- * @param saturation 
- * @return esp_err_t 
- */
 esp_err_t app_light_set_saturation(uint16_t saturation);
 
-/**
- * @brief 
- * 
- * @return esp_err_t 
- */
-esp_err_t app_pm_init();
+esp_err_t app_light_set_mode(const char *mode_name);
+const char *app_light_get_mode(void);
+esp_err_t app_light_set_auto_cycle(bool enabled);
+bool app_light_get_auto_cycle(void);
+uint16_t app_light_get_brightness(void);
+uint16_t app_light_get_hue(void);
+uint16_t app_light_get_saturation(void);
 
-/**
- * @brief 
- * 
- * @return esp_err_t 
- */
-esp_err_t app_pm_lock_acquire();
+void app_light_set_net_indicator(aqua_net_indicator_t state);
+void app_aquarium_cycle_tick(void);
+void app_aquarium_photoperiod_tick(uint32_t elapsed_sec);
+void app_aquarium_get_lighting_str(char *buf, size_t buf_len);
 
-/**
- * @brief 
- * 
- * @return esp_err_t 
- */
-esp_err_t app_pm_lock_release();
+esp_err_t app_pm_init(void);
+esp_err_t app_pm_lock_acquire(void);
+esp_err_t app_pm_lock_release(void);
 
 #endif /**< __APP_PRIVATE_H__ */
