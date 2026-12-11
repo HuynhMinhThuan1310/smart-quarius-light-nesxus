@@ -1,25 +1,27 @@
 /*
-   Smart Aquarium Light Driver (5050 12V 4-Wire RGB PWM + Onboard WS2812 Mirror)
-   - LEDC PWM 5 kHz, 10-bit resolution on GPIO 3 (R), GPIO 4 (G), GPIO 5 (B)
-   - Hardware Smooth Fade (1200ms on ON/OFF & mode switches) to prevent fish stress
-   - Gamma 2.2 correction for accurate RGB spectrum
+   Smart Aquarium Light Driver (WS2812B 5V 3-Wire LED Strip + Onboard WS2812 Mirror)
+   - External WS2812B Strip DIN on GPIO 4 (AQUA_WS2812_NUM_LEDS LEDs, RMT TX Channel 0)
+   - Onboard WS2812 Mirror LED on GPIO 8 (1 LED, RMT TX Channel 1)
+   - Smooth Gamma 2.2 Fade transitions to prevent fish stress
    - Slow Breathing Indicator during BLE Provisioning (Blue) & Wi-Fi Connecting (Cyan)
    - NVS Power-Loss Memory (restores exact state after power outage)
    - Aquarium Spectrum Modes + Auto 24h Circadian Cycle + Photoperiod Algae Guard
 */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
+#include <math.h>
 #include <time.h>
 #include "esp_log.h"
+#include "esp_random.h"
 #include "nvs.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
-#include "driver/ledc.h"
 #include "driver/rmt_tx.h"
 #include "iot_button.h"
 
@@ -34,23 +36,11 @@
 #include DEVELOPMENT_BOARD
 #include "app_priv.h"
 
-#define TAG "aqua_driver"
+#define TAG "aqua_ws2812b"
 
 #define REBOOT_DELAY            2
 #define WS2812_RMT_RES_HZ       10000000
 #define AQUA_NVS_NAMESPACE      "aqua_cfg"
-
-/* 5050 12V RGB LEDC PWM Config (GPIO 3=R, GPIO 4=G, GPIO 5=B) */
-#define AQUA_LEDC_MODE          LEDC_LOW_SPEED_MODE
-#define AQUA_LEDC_TIMER         LEDC_TIMER_0
-#define AQUA_LEDC_DUTY_RES      LEDC_TIMER_10_BIT
-#define AQUA_LEDC_MAX_DUTY      1023
-#define AQUA_LEDC_CH_RED        LEDC_CHANNEL_0
-#define AQUA_LEDC_CH_GREEN      LEDC_CHANNEL_1
-#define AQUA_LEDC_CH_BLUE       LEDC_CHANNEL_2
-
-#define AQUA_FADE_SMOOTH_MS     1200
-#define AQUA_FADE_FAST_MS       120
 #define AQUA_ALGAE_LIMIT_MIN    480  /* 8 hours/day algae bloom alert threshold */
 
 static bool g_output_state = DEFAULT_POWER;
@@ -58,8 +48,15 @@ static uint16_t g_hue = DEFAULT_HUE;
 static uint16_t g_saturation = DEFAULT_SATURATION;
 static uint16_t g_brightness = DEFAULT_BRIGHTNESS;
 static char g_aqua_mode[24] = AQUA_MODE_DAYLIGHT;
+static char g_light_effect[24] = AQUA_EFFECT_STATIC;
 static bool g_auto_cycle = false;
 static int g_last_cycle_phase = -1;
+
+/* Dynamic WS2812B effect task (only runs when Power=ON and Effect!=Static) */
+static TaskHandle_t s_effect_task = NULL;
+
+/* Current rendered RGB (for smooth software fade on WS2812B) */
+static uint8_t s_cur_r = 0, s_cur_g = 0, s_cur_b = 0;
 
 /* Daily photoperiod tracker (anti-algae guard) */
 static uint32_t g_on_seconds_today = 0;
@@ -70,11 +67,15 @@ static bool g_algae_alert_sent = false;
 static volatile aqua_net_indicator_t g_net_ind_state = AQUA_NET_IND_NONE;
 static TaskHandle_t s_net_ind_task = NULL;
 
-static rmt_channel_handle_t s_led_chan = NULL;
-static rmt_encoder_handle_t s_led_encoder = NULL;
-static bool s_ledc_ready = false;
+/* RMT handles: external WS2812B strip (GPIO 4) + onboard mirror (GPIO 8) */
+static rmt_channel_handle_t s_strip_chan = NULL;
+static rmt_encoder_handle_t s_strip_encoder = NULL;
+static rmt_channel_handle_t s_board_chan = NULL;
+static rmt_encoder_handle_t s_board_encoder = NULL;
+static uint8_t s_strip_buf[AQUA_WS2812_NUM_LEDS * 3];
+static SemaphoreHandle_t s_led_mutex = NULL;
 
-/* Gamma 2.2 correction table for accurate 5050 RGB & WS2812 color perception */
+/* Gamma 2.2 correction table for accurate WS2812B color perception */
 static const uint8_t s_gamma8[256] = {
       0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
       0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  1,  1,  1,  1,
@@ -108,36 +109,12 @@ static void hsv_to_rgb(uint16_t h, uint16_t s, uint16_t v, uint8_t *r, uint8_t *
     uint32_t rgb_adj = (rgb_max - rgb_min) * diff / 60;
 
     switch (i) {
-    case 0:
-        *r = rgb_max;
-        *g = rgb_min + rgb_adj;
-        *b = rgb_min;
-        break;
-    case 1:
-        *r = rgb_max - rgb_adj;
-        *g = rgb_max;
-        *b = rgb_min;
-        break;
-    case 2:
-        *r = rgb_min;
-        *g = rgb_max;
-        *b = rgb_min + rgb_adj;
-        break;
-    case 3:
-        *r = rgb_min;
-        *g = rgb_max - rgb_adj;
-        *b = rgb_max;
-        break;
-    case 4:
-        *r = rgb_min + rgb_adj;
-        *g = rgb_min;
-        *b = rgb_max;
-        break;
-    default:
-        *r = rgb_max;
-        *g = rgb_min;
-        *b = rgb_max - rgb_adj;
-        break;
+    case 0: *r = rgb_max; *g = rgb_min + rgb_adj; *b = rgb_min; break;
+    case 1: *r = rgb_max - rgb_adj; *g = rgb_max; *b = rgb_min; break;
+    case 2: *r = rgb_min; *g = rgb_max; *b = rgb_min + rgb_adj; break;
+    case 3: *r = rgb_min; *g = rgb_max - rgb_adj; *b = rgb_max; break;
+    case 4: *r = rgb_min + rgb_adj; *g = rgb_min; *b = rgb_max; break;
+    default: *r = rgb_max; *g = rgb_min; *b = rgb_max - rgb_adj; break;
     }
 }
 
@@ -152,6 +129,7 @@ static void aqua_nvs_save(void)
         nvs_set_u16(handle, "bright", g_brightness);
         nvs_set_u8(handle, "auto24", g_auto_cycle ? 1 : 0);
         nvs_set_str(handle, "mode", g_aqua_mode);
+        nvs_set_str(handle, "effect", g_light_effect);
         nvs_commit(handle);
         nvs_close(handle);
     }
@@ -171,106 +149,260 @@ static void aqua_nvs_load(void)
         if (nvs_get_u16(handle, "bright", &u16_val) == ESP_OK) g_brightness = u16_val;
         if (nvs_get_u8(handle, "auto24", &u8_val) == ESP_OK) g_auto_cycle = (u8_val != 0);
         nvs_get_str(handle, "mode", g_aqua_mode, &str_len);
+        size_t eff_len = sizeof(g_light_effect);
+        nvs_get_str(handle, "effect", g_light_effect, &eff_len);
         nvs_close(handle);
 
-        ESP_LOGI(TAG, "Restored from NVS: Power=%d Mode=%s H=%d S=%d B=%d Auto24h=%d",
-                 g_output_state, g_aqua_mode, g_hue, g_saturation, g_brightness, g_auto_cycle);
+        ESP_LOGI(TAG, "Restored from NVS: Power=%d Mode=%s Effect=%s H=%d S=%d B=%d Auto24h=%d",
+                 g_output_state, g_aqua_mode, g_light_effect, g_hue, g_saturation, g_brightness, g_auto_cycle);
     }
 }
 
-/* ==================== Hardware Output Drivers ==================== */
-static void ledc_5050_init(void)
-{
-    ledc_timer_config_t timer_cfg = {
-        .speed_mode       = AQUA_LEDC_MODE,
-        .duty_resolution  = AQUA_LEDC_DUTY_RES,
-        .timer_num        = AQUA_LEDC_TIMER,
-        .freq_hz          = LIGHT_FREQ_HZ,
-        .clk_cfg          = LEDC_AUTO_CLK,
-    };
-    ESP_ERROR_CHECK(ledc_timer_config(&timer_cfg));
-
-    const int gpios[3] = { LIGHT_GPIO_RED, LIGHT_GPIO_GREEN, LIGHT_GPIO_BLUE };
-    const ledc_channel_t chs[3] = { AQUA_LEDC_CH_RED, AQUA_LEDC_CH_GREEN, AQUA_LEDC_CH_BLUE };
-
-    for (int i = 0; i < 3; i++) {
-        ledc_channel_config_t ch_cfg = {
-            .gpio_num       = gpios[i],
-            .speed_mode     = AQUA_LEDC_MODE,
-            .channel        = chs[i],
-            .intr_type      = LEDC_INTR_DISABLE,
-            .timer_sel      = AQUA_LEDC_TIMER,
-            .duty           = 0,
-            .hpoint         = 0,
-        };
-        ESP_ERROR_CHECK(ledc_channel_config(&ch_cfg));
-    }
-
-    ESP_ERROR_CHECK(ledc_fade_func_install(0));
-    s_ledc_ready = true;
-    ESP_LOGI(TAG, "5050 12V RGB LEDC PWM initialized (R=GPIO%d, G=GPIO%d, B=GPIO%d, %d Hz)",
-             LIGHT_GPIO_RED, LIGHT_GPIO_GREEN, LIGHT_GPIO_BLUE, LIGHT_FREQ_HZ);
-}
-
-static esp_err_t ws2812_init(void)
+/* ==================== WS2812B Dual-RMT Driver ==================== */
+static esp_err_t ws2812_channel_init(int gpio_num, rmt_channel_handle_t *out_chan, rmt_encoder_handle_t *out_enc)
 {
     rmt_tx_channel_config_t tx_chan_cfg = {
         .clk_src = RMT_CLK_SRC_DEFAULT,
-        .gpio_num = LIGHT_GPIO_WS2812,
+        .gpio_num = gpio_num,
         .mem_block_symbols = 64,
         .resolution_hz = WS2812_RMT_RES_HZ,
         .trans_queue_depth = 4,
     };
-    ESP_ERROR_CHECK(rmt_new_tx_channel(&tx_chan_cfg, &s_led_chan));
+    ESP_ERROR_CHECK(rmt_new_tx_channel(&tx_chan_cfg, out_chan));
 
     rmt_bytes_encoder_config_t bytes_enc_cfg = {
         .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },
         .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },
         .flags.msb_first = 1,
     };
-    ESP_ERROR_CHECK(rmt_new_bytes_encoder(&bytes_enc_cfg, &s_led_encoder));
-    ESP_ERROR_CHECK(rmt_enable(s_led_chan));
+    ESP_ERROR_CHECK(rmt_new_bytes_encoder(&bytes_enc_cfg, out_enc));
+    ESP_ERROR_CHECK(rmt_enable(*out_chan));
     return ESP_OK;
 }
 
-static void hardware_write_rgb(uint8_t r, uint8_t g, uint8_t b, int fade_ms)
+static void ws2812_write_instant(uint8_t r, uint8_t g, uint8_t b)
 {
-    /* 1. Drive 5050 12V 4-Wire RGB Strip via LEDC PWM */
-    if (s_ledc_ready) {
-        uint32_t duty_r = ((uint32_t)r * AQUA_LEDC_MAX_DUTY) / 255;
-        uint32_t duty_g = ((uint32_t)g * AQUA_LEDC_MAX_DUTY) / 255;
-        uint32_t duty_b = ((uint32_t)b * AQUA_LEDC_MAX_DUTY) / 255;
+    if (s_led_mutex) xSemaphoreTake(s_led_mutex, portMAX_DELAY);
 
-        if (fade_ms > 0) {
-            ledc_set_fade_with_time(AQUA_LEDC_MODE, AQUA_LEDC_CH_RED, duty_r, fade_ms);
-            ledc_set_fade_with_time(AQUA_LEDC_MODE, AQUA_LEDC_CH_GREEN, duty_g, fade_ms);
-            ledc_set_fade_with_time(AQUA_LEDC_MODE, AQUA_LEDC_CH_BLUE, duty_b, fade_ms);
-            ledc_fade_start(AQUA_LEDC_MODE, AQUA_LEDC_CH_RED, LEDC_FADE_NO_WAIT);
-            ledc_fade_start(AQUA_LEDC_MODE, AQUA_LEDC_CH_GREEN, LEDC_FADE_NO_WAIT);
-            ledc_fade_start(AQUA_LEDC_MODE, AQUA_LEDC_CH_BLUE, LEDC_FADE_NO_WAIT);
-        } else {
-            ledc_set_duty(AQUA_LEDC_MODE, AQUA_LEDC_CH_RED, duty_r);
-            ledc_set_duty(AQUA_LEDC_MODE, AQUA_LEDC_CH_GREEN, duty_g);
-            ledc_set_duty(AQUA_LEDC_MODE, AQUA_LEDC_CH_BLUE, duty_b);
-            ledc_update_duty(AQUA_LEDC_MODE, AQUA_LEDC_CH_RED);
-            ledc_update_duty(AQUA_LEDC_MODE, AQUA_LEDC_CH_GREEN);
-            ledc_update_duty(AQUA_LEDC_MODE, AQUA_LEDC_CH_BLUE);
+    s_cur_r = r;
+    s_cur_g = g;
+    s_cur_b = b;
+
+    rmt_transmit_config_t tx_cfg = { .loop_count = 0 };
+
+    /* 1. Drive external WS2812B 5V Strip on GPIO 4 (GRB byte order) */
+    if (s_strip_chan && s_strip_encoder) {
+        for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+            s_strip_buf[i * 3 + 0] = g;
+            s_strip_buf[i * 3 + 1] = r;
+            s_strip_buf[i * 3 + 2] = b;
+        }
+        if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
+            rmt_tx_wait_all_done(s_strip_chan, pdMS_TO_TICKS(50));
         }
     }
 
-    /* 2. Mirror same color to onboard WS2812 (GPIO 8) */
-    if (s_led_chan && s_led_encoder) {
+    /* 2. Mirror same color to onboard WS2812 on GPIO 8 */
+    if (s_board_chan && s_board_encoder) {
         uint8_t grb[3] = { g, r, b };
-        rmt_transmit_config_t tx_cfg = { .loop_count = 0 };
-        if (rmt_transmit(s_led_chan, s_led_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
-            rmt_tx_wait_all_done(s_led_chan, pdMS_TO_TICKS(50));
+        if (rmt_transmit(s_board_chan, s_board_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
+            rmt_tx_wait_all_done(s_board_chan, pdMS_TO_TICKS(50));
         }
+    }
+
+    if (s_led_mutex) xSemaphoreGive(s_led_mutex);
+}
+
+/* Flush per-pixel s_strip_buf[] to GPIO 4 and mirror a representative color to GPIO 8 */
+static void ws2812_flush_frame(uint8_t mirror_r, uint8_t mirror_g, uint8_t mirror_b)
+{
+    if (s_led_mutex) xSemaphoreTake(s_led_mutex, portMAX_DELAY);
+
+    s_cur_r = mirror_r;
+    s_cur_g = mirror_g;
+    s_cur_b = mirror_b;
+
+    rmt_transmit_config_t tx_cfg = { .loop_count = 0 };
+
+    if (s_strip_chan && s_strip_encoder) {
+        if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
+            rmt_tx_wait_all_done(s_strip_chan, pdMS_TO_TICKS(50));
+        }
+    }
+
+    if (s_board_chan && s_board_encoder) {
+        uint8_t grb[3] = { mirror_g, mirror_r, mirror_b };
+        if (rmt_transmit(s_board_chan, s_board_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
+            rmt_tx_wait_all_done(s_board_chan, pdMS_TO_TICKS(50));
+        }
+    }
+
+    if (s_led_mutex) xSemaphoreGive(s_led_mutex);
+}
+
+/* ==================== Dynamic WS2812B Aquarium Effects Task ==================== */
+static void aquarium_effect_task(void *arg)
+{
+    uint32_t frame = 0;
+    float cloud_pos = -6.0f;
+    int storm_cooldown = 45;
+    int storm_flash_frames = 0;
+    int storm_center = AQUA_WS2812_NUM_LEDS / 2;
+    int storm_width = 5;
+
+    while (g_output_state && strcmp(g_light_effect, AQUA_EFFECT_STATIC) != 0) {
+        if (g_net_ind_state != AQUA_NET_IND_NONE) {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            continue;
+        }
+
+        uint8_t base_r = 0, base_g = 0, base_b = 0;
+        hsv_to_rgb(g_hue, g_saturation, g_brightness, &base_r, &base_g, &base_b);
+
+        uint8_t mid_r = s_gamma8[base_r];
+        uint8_t mid_g = s_gamma8[base_g];
+        uint8_t mid_b = s_gamma8[base_b];
+
+        if (strcmp(g_light_effect, AQUA_EFFECT_SHIMMER) == 0) {
+            /* Water Shimmer: dual overlapping caustic ripples across the aquarium strip */
+            float t = frame * 0.14f;
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                float w1 = sinf(t + i * 0.55f);
+                float w2 = sinf(t * 0.65f - i * 0.35f);
+                float mod = 0.78f + 0.22f * ((w1 + w2) * 0.5f); /* 0.56 .. 1.00 */
+                if (mod < 0.50f) mod = 0.50f;
+                if (mod > 1.00f) mod = 1.00f;
+
+                int r = (int)(base_r * mod);
+                int g = (int)(base_g * mod);
+                int b = (int)(base_b * mod);
+                /* Subtle aqua glint on wave crests */
+                if (mod > 0.92f) {
+                    int glint = (int)((mod - 0.92f) * 260.0f);
+                    g = (g + glint > 255) ? 255 : (g + glint);
+                    b = (b + glint > 255) ? 255 : (b + glint);
+                }
+                uint8_t gr = s_gamma8[r];
+                uint8_t gg = s_gamma8[g];
+                uint8_t gb = s_gamma8[b];
+                s_strip_buf[i * 3 + 0] = gg;
+                s_strip_buf[i * 3 + 1] = gr;
+                s_strip_buf[i * 3 + 2] = gb;
+                if (i == AQUA_WS2812_NUM_LEDS / 2) { mid_r = gr; mid_g = gg; mid_b = gb; }
+            }
+            ws2812_flush_frame(mid_r, mid_g, mid_b);
+
+        } else if (strcmp(g_light_effect, AQUA_EFFECT_CLOUD) == 0) {
+            /* Cloud Passing: gentle drifting shadow band moving across the water surface */
+            cloud_pos += 0.12f;
+            if (cloud_pos > AQUA_WS2812_NUM_LEDS + 8.0f) {
+                cloud_pos = -8.0f;
+            }
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                float dist = fabsf((float)i - cloud_pos);
+                float shadow = 0.0f;
+                if (dist < 7.5f) {
+                    shadow = 0.62f * cosf((dist / 7.5f) * 1.5708f);
+                }
+                float mod = 1.0f - shadow; /* 0.38 .. 1.00 */
+                uint8_t gr = s_gamma8[(int)(base_r * mod)];
+                uint8_t gg = s_gamma8[(int)(base_g * mod)];
+                uint8_t gb = s_gamma8[(int)(base_b * mod)];
+                s_strip_buf[i * 3 + 0] = gg;
+                s_strip_buf[i * 3 + 1] = gr;
+                s_strip_buf[i * 3 + 2] = gb;
+                if (i == AQUA_WS2812_NUM_LEDS / 2) { mid_r = gr; mid_g = gg; mid_b = gb; }
+            }
+            ws2812_flush_frame(mid_r, mid_g, mid_b);
+
+        } else if (strcmp(g_light_effect, AQUA_EFFECT_STORM) == 0) {
+            /* Thunderstorm: calm deep-blue overcast sky with natural localized lightning flashes */
+            uint16_t storm_bright = (g_brightness * 42) / 100;
+            if (storm_bright < 8) storm_bright = 8;
+            uint8_t sr = 0, sg = 0, sb = 0;
+            hsv_to_rgb(222, 88, storm_bright, &sr, &sg, &sb);
+
+            if (storm_flash_frames > 0) {
+                storm_flash_frames--;
+            } else if (--storm_cooldown <= 0) {
+                storm_center = (int)(esp_random() % AQUA_WS2812_NUM_LEDS);
+                storm_width = 4 + (int)(esp_random() % 5);
+                storm_flash_frames = 5;
+                storm_cooldown = 65 + (int)(esp_random() % 110); /* ~2.3s - 6.1s between flashes */
+            }
+
+            float flash_power = 0.0f;
+            if (storm_flash_frames == 5 || storm_flash_frames == 3) flash_power = 1.0f;
+            else if (storm_flash_frames == 4) flash_power = 0.25f;
+            else if (storm_flash_frames == 2) flash_power = 0.55f;
+            else if (storm_flash_frames == 1) flash_power = 0.20f;
+
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                int r = sr, g = sg, b = sb;
+                if (flash_power > 0.0f) {
+                    int dist = abs(i - storm_center);
+                    if (dist <= storm_width) {
+                        float atten = 1.0f - ((float)dist / (float)(storm_width + 1));
+                        int add = (int)(255.0f * flash_power * atten * (0.4f + 0.6f * (g_brightness / 100.0f)));
+                        r = (r + add > 255) ? 255 : (r + add);
+                        g = (g + add > 255) ? 255 : (g + add);
+                        b = (b + add + 15 > 255) ? 255 : (b + add + 15);
+                    }
+                }
+                uint8_t gr = s_gamma8[r];
+                uint8_t gg = s_gamma8[g];
+                uint8_t gb = s_gamma8[b];
+                s_strip_buf[i * 3 + 0] = gg;
+                s_strip_buf[i * 3 + 1] = gr;
+                s_strip_buf[i * 3 + 2] = gb;
+                if (i == storm_center) { mid_r = gr; mid_g = gg; mid_b = gb; }
+            }
+            ws2812_flush_frame(mid_r, mid_g, mid_b);
+        }
+
+        frame++;
+        vTaskDelay(pdMS_TO_TICKS(35)); /* ~28 FPS smooth animation */
+    }
+
+    s_effect_task = NULL;
+    vTaskDelete(NULL);
+}
+
+static void aquarium_effect_sync_task(void)
+{
+    if (g_output_state && strcmp(g_light_effect, AQUA_EFFECT_STATIC) != 0) {
+        if (s_effect_task == NULL) {
+            xTaskCreate(aquarium_effect_task, "aqua_fx", 3072, NULL, 3, &s_effect_task);
+        }
+    }
+}
+
+static void ws2812_fade_to(uint8_t target_r, uint8_t target_g, uint8_t target_b, int fade_ms)
+{
+    if (fade_ms <= 25) {
+        ws2812_write_instant(target_r, target_g, target_b);
+        return;
+    }
+
+    int steps = fade_ms / 25;
+    if (steps < 2) steps = 2;
+    if (steps > 40) steps = 40;
+
+    int start_r = s_cur_r;
+    int start_g = s_cur_g;
+    int start_b = s_cur_b;
+
+    for (int i = 1; i <= steps; i++) {
+        uint8_t nr = (uint8_t)(start_r + ((int)target_r - start_r) * i / steps);
+        uint8_t ng = (uint8_t)(start_g + ((int)target_g - start_g) * i / steps);
+        uint8_t nb = (uint8_t)(start_b + ((int)target_b - start_b) * i / steps);
+        ws2812_write_instant(nr, ng, nb);
+        vTaskDelay(pdMS_TO_TICKS(25));
     }
 }
 
 static esp_err_t aquarium_led_apply(int fade_ms)
 {
-    /* Do not overwrite LED while provisioning/connecting slow breathing is active */
     if (g_net_ind_state != AQUA_NET_IND_NONE) {
         return ESP_OK;
     }
@@ -283,7 +415,7 @@ static esp_err_t aquarium_led_apply(int fade_ms)
         b = s_gamma8[b];
     }
 
-    hardware_write_rgb(r, g, b, fade_ms);
+    ws2812_fade_to(r, g, b, fade_ms);
     return ESP_OK;
 }
 
@@ -292,26 +424,26 @@ static void net_indicator_task(void *arg)
 {
     bool pulse_high = true;
     while (g_net_ind_state == AQUA_NET_IND_PROVISIONING || g_net_ind_state == AQUA_NET_IND_CONNECTING) {
-        uint16_t ind_hue = (g_net_ind_state == AQUA_NET_IND_PROVISIONING) ? 230 : 185; /* Blue for BLE Prov, Cyan for Wi-Fi */
+        uint16_t ind_hue = (g_net_ind_state == AQUA_NET_IND_PROVISIONING) ? 230 : 185; /* Blue=BLE Prov, Cyan=Wi-Fi */
         uint16_t ind_bright = pulse_high ? 45 : 6;
         uint8_t r = 0, g = 0, b = 0;
         hsv_to_rgb(ind_hue, 100, ind_bright, &r, &g, &b);
-        hardware_write_rgb(s_gamma8[r], s_gamma8[g], s_gamma8[b], 750);
+        ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 600);
         pulse_high = !pulse_high;
-        vTaskDelay(pdMS_TO_TICKS(800));
+        vTaskDelay(pdMS_TO_TICKS(150));
     }
 
     if (g_net_ind_state == AQUA_NET_IND_CONNECTED_FLASH) {
-        /* Gentle 1-pulse Emerald Green confirmation when Wi-Fi / Phone connected */
+        /* Gentle Emerald Green confirmation pulse when Wi-Fi / Phone connected */
         uint8_t r = 0, g = 0, b = 0;
         hsv_to_rgb(145, 100, 60, &r, &g, &b);
-        hardware_write_rgb(s_gamma8[r], s_gamma8[g], s_gamma8[b], 400);
-        vTaskDelay(pdMS_TO_TICKS(600));
+        ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 350);
+        vTaskDelay(pdMS_TO_TICKS(400));
         g_net_ind_state = AQUA_NET_IND_NONE;
     }
 
     /* Smoothly restore user's saved aquarium lighting state */
-    aquarium_led_apply(AQUA_FADE_SMOOTH_MS);
+    aquarium_led_apply(800);
     s_net_ind_task = NULL;
     vTaskDelete(NULL);
 }
@@ -319,17 +451,12 @@ static void net_indicator_task(void *arg)
 void app_light_set_net_indicator(aqua_net_indicator_t state)
 {
     g_net_ind_state = state;
-    if (state == AQUA_NET_IND_PROVISIONING || state == AQUA_NET_IND_CONNECTING) {
-        if (s_net_ind_task == NULL) {
-            xTaskCreate(net_indicator_task, "net_ind", 2560, NULL, 3, &s_net_ind_task);
-        }
-    } else if (state == AQUA_NET_IND_CONNECTED_FLASH) {
+    if (state == AQUA_NET_IND_PROVISIONING || state == AQUA_NET_IND_CONNECTING || state == AQUA_NET_IND_CONNECTED_FLASH) {
         if (s_net_ind_task == NULL) {
             xTaskCreate(net_indicator_task, "net_ind", 2560, NULL, 3, &s_net_ind_task);
         }
     } else {
-        /* AQUA_NET_IND_NONE */
-        aquarium_led_apply(AQUA_FADE_SMOOTH_MS);
+        aquarium_led_apply(600);
     }
 }
 
@@ -374,7 +501,7 @@ static void factory_reset_trigger(void *arg)
 
 void app_driver_init(void)
 {
-    /* Load previous Aquarium Light state from NVS (Power-Loss Memory) */
+    s_led_mutex = xSemaphoreCreateMutex();
     aqua_nvs_load();
 
     /* Configure push button (GPIO 9) */
@@ -391,9 +518,12 @@ void app_driver_init(void)
         iot_button_register_cb(btn_handle, BUTTON_LONG_PRESS_START, factory_reset_trigger);
     }
 
-    /* Initialize 5050 12V RGB LEDC PWM (GPIO 3, 4, 5) + Onboard WS2812 Mirror (GPIO 8) */
-    ledc_5050_init();
-    ESP_ERROR_CHECK(ws2812_init());
+    /* Initialize External WS2812B 5V Strip (GPIO 4) + Onboard WS2812 Mirror (GPIO 8) */
+    ESP_ERROR_CHECK(ws2812_channel_init(AQUA_WS2812_STRIP_GPIO, &s_strip_chan, &s_strip_encoder));
+    ESP_ERROR_CHECK(ws2812_channel_init(LIGHT_GPIO_WS2812, &s_board_chan, &s_board_encoder));
+    ESP_LOGI(TAG, "WS2812B 5V Strip initialized (DIN=GPIO%d, %d LEDs) + Onboard Mirror (GPIO%d)",
+             AQUA_WS2812_STRIP_GPIO, AQUA_WS2812_NUM_LEDS, LIGHT_GPIO_WS2812);
+
     app_light_set_power(g_output_state);
 }
 
@@ -407,11 +537,7 @@ int app_driver_set_state(bool state)
     return ESP_OK;
 }
 
-bool app_driver_get_state(void)
-{
-    return g_output_state;
-}
-
+bool app_driver_get_state(void) { return g_output_state; }
 uint16_t app_light_get_brightness(void) { return g_brightness; }
 uint16_t app_light_get_hue(void) { return g_hue; }
 uint16_t app_light_get_saturation(void) { return g_saturation; }
@@ -424,6 +550,10 @@ esp_err_t app_light_set_power(bool power)
     if (power) {
         app_pm_lock_acquire();
     } else {
+        /* Wait briefly for dynamic effect task to stop before fading OFF and entering Light Sleep */
+        if (s_effect_task != NULL) {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
         app_pm_lock_release();
     }
     if (light_device) {
@@ -433,7 +563,9 @@ esp_err_t app_light_set_power(bool power)
                 esp_rmaker_str(power ? "Performance (80MHz)" : "Optimize (LightSleep)"));
         }
     }
-    return aquarium_led_apply(AQUA_FADE_SMOOTH_MS);
+    esp_err_t err = aquarium_led_apply(700);
+    aquarium_effect_sync_task();
+    return err;
 }
 
 esp_err_t app_light_set(uint32_t hue, uint32_t saturation, uint32_t brightness)
@@ -442,14 +574,14 @@ esp_err_t app_light_set(uint32_t hue, uint32_t saturation, uint32_t brightness)
     g_saturation = saturation;
     g_brightness = brightness;
     aqua_nvs_save();
-    return aquarium_led_apply(AQUA_FADE_SMOOTH_MS);
+    return aquarium_led_apply(600);
 }
 
 esp_err_t app_light_set_brightness(uint16_t brightness)
 {
     g_brightness = brightness;
     aqua_nvs_save();
-    return aquarium_led_apply(AQUA_FADE_FAST_MS);
+    return aquarium_led_apply(0);
 }
 
 esp_err_t app_light_set_hue(uint16_t hue)
@@ -457,14 +589,14 @@ esp_err_t app_light_set_hue(uint16_t hue)
     g_hue = hue;
     strncpy(g_aqua_mode, AQUA_MODE_CUSTOM, sizeof(g_aqua_mode) - 1);
     aqua_nvs_save();
-    return aquarium_led_apply(AQUA_FADE_FAST_MS);
+    return aquarium_led_apply(0);
 }
 
 esp_err_t app_light_set_saturation(uint16_t saturation)
 {
     g_saturation = saturation;
     aqua_nvs_save();
-    return aquarium_led_apply(AQUA_FADE_FAST_MS);
+    return aquarium_led_apply(0);
 }
 
 esp_err_t app_light_set_mode(const char *mode_name)
@@ -478,7 +610,6 @@ esp_err_t app_light_set_mode(const char *mode_name)
         g_hue = 200; g_saturation = 12; g_brightness = 95;
         app_light_set_power(true);
     } else if (strcmp(mode_name, AQUA_MODE_PLANT) == 0) {
-        /* WRGB plant photosynthesis spectrum (Red + Blue peak) */
         g_hue = 310; g_saturation = 65; g_brightness = 90;
         app_light_set_power(true);
     } else if (strcmp(mode_name, AQUA_MODE_SUNRISE) == 0) {
@@ -488,27 +619,24 @@ esp_err_t app_light_set_mode(const char *mode_name)
         g_hue = 225; g_saturation = 90; g_brightness = 15;
         app_light_set_power(true);
     } else if (strcmp(mode_name, AQUA_MODE_MAINTENANCE) == 0) {
-        /* 100% pure white for tank cleaning & fish health inspection */
         g_hue = 0; g_saturation = 0; g_brightness = 100;
         app_light_set_power(true);
     } else if (strcmp(mode_name, AQUA_MODE_ACCLIMATION) == 0) {
-        /* Gentle 35% low-stress spectrum for newly added fish/plants */
         g_hue = 195; g_saturation = 25; g_brightness = 35;
         app_light_set_power(true);
     } else if (strcmp(mode_name, AQUA_MODE_FEEDING) == 0) {
-        /* Gentle 2-pulse feeding cue so fish know it's feeding time */
         g_hue = 42; g_saturation = 45; g_brightness = 30;
         g_output_state = true;
         app_pm_lock_acquire();
-        aquarium_led_apply(300);
-        vTaskDelay(pdMS_TO_TICKS(350));
+        aquarium_led_apply(250);
+        vTaskDelay(pdMS_TO_TICKS(150));
         g_brightness = 80;
         aqua_nvs_save();
-        aquarium_led_apply(500);
+        aquarium_led_apply(400);
     } else {
         strncpy(g_aqua_mode, AQUA_MODE_CUSTOM, sizeof(g_aqua_mode) - 1);
         aqua_nvs_save();
-        aquarium_led_apply(AQUA_FADE_FAST_MS);
+        aquarium_led_apply(0);
     }
 
     esp_diag_variable_add_str("aqua_mode", g_aqua_mode);
@@ -518,10 +646,46 @@ esp_err_t app_light_set_mode(const char *mode_name)
     return ESP_OK;
 }
 
-const char *app_light_get_mode(void)
+const char *app_light_get_mode(void) { return g_aqua_mode; }
+
+esp_err_t app_light_set_effect(const char *effect_name)
 {
-    return g_aqua_mode;
+    if (!effect_name) return ESP_ERR_INVALID_ARG;
+
+    if (strcmp(effect_name, AQUA_EFFECT_SHIMMER) == 0 ||
+        strcmp(effect_name, AQUA_EFFECT_CLOUD) == 0 ||
+        strcmp(effect_name, AQUA_EFFECT_STORM) == 0) {
+        strncpy(g_light_effect, effect_name, sizeof(g_light_effect) - 1);
+    } else {
+        strncpy(g_light_effect, AQUA_EFFECT_STATIC, sizeof(g_light_effect) - 1);
+    }
+    g_light_effect[sizeof(g_light_effect) - 1] = '\0';
+    aqua_nvs_save();
+
+    esp_diag_variable_add_str("light_effect", g_light_effect);
+    ESP_DIAG_EVENT(TAG, "Light Effect -> %s", g_light_effect);
+    ESP_LOGI(TAG, "Light Effect set to: %s", g_light_effect);
+
+    if (strcmp(g_light_effect, AQUA_EFFECT_STATIC) == 0) {
+        if (s_effect_task != NULL) {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+        aquarium_led_apply(350);
+    } else {
+        if (!g_output_state) {
+            app_light_set_power(true);
+            if (light_device) {
+                esp_rmaker_param_t *p = esp_rmaker_device_get_param_by_type(light_device, ESP_RMAKER_PARAM_POWER);
+                if (p) esp_rmaker_param_update_and_report(p, esp_rmaker_bool(true));
+            }
+        } else {
+            aquarium_effect_sync_task();
+        }
+    }
+    return ESP_OK;
 }
+
+const char *app_light_get_effect(void) { return g_light_effect; }
 
 esp_err_t app_light_set_auto_cycle(bool enabled)
 {
@@ -530,66 +694,42 @@ esp_err_t app_light_set_auto_cycle(bool enabled)
     aqua_nvs_save();
     esp_diag_variable_add_bool("auto_cycle", enabled);
     ESP_DIAG_EVENT(TAG, "Auto 24h Cycle -> %s", enabled ? "ENABLED" : "DISABLED");
-    ESP_LOGI(TAG, "Auto 24h Circadian Cycle %s", enabled ? "ENABLED" : "DISABLED");
     if (enabled) {
         app_aquarium_cycle_tick();
     }
     return ESP_OK;
 }
 
-bool app_light_get_auto_cycle(void)
-{
-    return g_auto_cycle;
-}
+bool app_light_get_auto_cycle(void) { return g_auto_cycle; }
 
 void app_aquarium_cycle_tick(void)
 {
-    if (!g_auto_cycle) {
-        return;
-    }
+    if (!g_auto_cycle) return;
 
     time_t now = 0;
     struct tm timeinfo = {0};
     time(&now);
     localtime_r(&now, &timeinfo);
 
-    if (timeinfo.tm_year < (2020 - 1900)) {
-        return;
-    }
+    if (timeinfo.tm_year < (2020 - 1900)) return;
 
     int hour = timeinfo.tm_hour;
     int phase = 0;
-    if (hour >= 6 && hour < 8) {
-        phase = 1; /* Sunrise 06:00-08:00 */
-    } else if (hour >= 8 && hour < 17) {
-        phase = 2; /* Plant Growth 08:00-17:00 */
-    } else if (hour >= 17 && hour < 19) {
-        phase = 3; /* Sunset 17:00-19:00 */
-    } else if (hour >= 19 && hour < 22) {
-        phase = 4; /* Moonlight 19:00-22:00 */
-    } else {
-        phase = 0; /* Night Off + Light Sleep 22:00-06:00 */
-    }
+    if (hour >= 6 && hour < 8) phase = 1;
+    else if (hour >= 8 && hour < 17) phase = 2;
+    else if (hour >= 17 && hour < 19) phase = 3;
+    else if (hour >= 19 && hour < 22) phase = 4;
+    else phase = 0;
 
-    if (phase == g_last_cycle_phase) {
-        return;
-    }
+    if (phase == g_last_cycle_phase) return;
     g_last_cycle_phase = phase;
 
     ESP_LOGI(TAG, "Auto 24h Cycle [%02d:%02d] -> Phase %d", timeinfo.tm_hour, timeinfo.tm_min, phase);
     switch (phase) {
-    case 1:
-        app_light_set_mode(AQUA_MODE_SUNRISE);
-        break;
-    case 2:
-        app_light_set_mode(AQUA_MODE_PLANT);
-        break;
-    case 3:
-        app_light_set_mode(AQUA_MODE_SUNRISE);
-        break;
-    case 4:
-        app_light_set_mode(AQUA_MODE_MOONLIGHT);
-        break;
+    case 1: app_light_set_mode(AQUA_MODE_SUNRISE); break;
+    case 2: app_light_set_mode(AQUA_MODE_PLANT); break;
+    case 3: app_light_set_mode(AQUA_MODE_SUNRISE); break;
+    case 4: app_light_set_mode(AQUA_MODE_MOONLIGHT); break;
     default:
         ESP_DIAG_EVENT(TAG, "Auto 24h Night -> Light OFF (Light Sleep)");
         app_light_set_power(false);

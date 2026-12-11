@@ -124,12 +124,13 @@ public class EspDeviceActivity extends AppCompatActivity {
     private TextView tvPmModeBadge, tvSatLabel, tvEcoStatePill, tvAquaLightingToday;
     private TextView chipAquaDaylight, chipAquaPlant, chipAquaSunrise, chipAquaMoonlight;
     private TextView chipAquaFeeding, chipAquaMaintenance, chipAquaAcclimation;
+    private TextView chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm;
     private View btnTopBack, btnTopInfo, haloGlow, viewCenterSwatch;
     private View btnHeroVoice, cardEcoPower, cardOptimizationInsights;
     private View cardMenuOta, cardMenuVoice, cardMenuShare;
 
     private Param powerParam, hueParam, brightnessParam, saturationParam, pmModeParam, insightsParam;
-    private Param aquaModeParam, autoCycleParam, lightingTodayParam;
+    private Param aquaModeParam, lightEffectParam, autoCycleParam, lightingTodayParam;
     private final LinkedList<Integer> telemetryHistory = new LinkedList<>();
     private final LinkedList<String> eventLogHistory = new LinkedList<>();
 
@@ -344,6 +345,11 @@ public class EspDeviceActivity extends AppCompatActivity {
         chipAquaFeeding = findViewById(R.id.chip_aqua_feeding);
         chipAquaMaintenance = findViewById(R.id.chip_aqua_maintenance);
         chipAquaAcclimation = findViewById(R.id.chip_aqua_acclimation);
+
+        chipFxStatic = findViewById(R.id.chip_fx_static);
+        chipFxShimmer = findViewById(R.id.chip_fx_shimmer);
+        chipFxCloud = findViewById(R.id.chip_fx_cloud);
+        chipFxStorm = findViewById(R.id.chip_fx_storm);
 
         setupAquariumControls();
         btnTopBack = findViewById(R.id.btn_top_back);
@@ -583,6 +589,11 @@ public class EspDeviceActivity extends AppCompatActivity {
         if (chipAquaMaintenance != null) chipAquaMaintenance.setOnClickListener(v -> selectAquariumMode("Maintenance", chipAquaMaintenance));
         if (chipAquaAcclimation != null) chipAquaAcclimation.setOnClickListener(v -> selectAquariumMode("Acclimation", chipAquaAcclimation));
 
+        if (chipFxStatic != null) chipFxStatic.setOnClickListener(v -> selectLightEffect("Static", chipFxStatic));
+        if (chipFxShimmer != null) chipFxShimmer.setOnClickListener(v -> selectLightEffect("Water Shimmer", chipFxShimmer));
+        if (chipFxCloud != null) chipFxCloud.setOnClickListener(v -> selectLightEffect("Cloud Passing", chipFxCloud));
+        if (chipFxStorm != null) chipFxStorm.setOnClickListener(v -> selectLightEffect("Thunderstorm", chipFxStorm));
+
         if (switchAquaAutoCycle != null) {
             switchAquaAutoCycle.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 if (!buttonView.isPressed()) return;
@@ -627,6 +638,35 @@ public class EspDeviceActivity extends AppCompatActivity {
             case "Maintenance": highlightAquariumChip(chipAquaMaintenance); break;
             case "Acclimation": highlightAquariumChip(chipAquaAcclimation); break;
             default: highlightAquariumChip(null); break;
+        }
+    }
+
+    private void selectLightEffect(String effectName, TextView activeChip) {
+        highlightEffectChip(activeChip);
+        sendParamUpdate("Light Effect", effectName);
+    }
+
+    private void highlightEffectChip(TextView activeChip) {
+        TextView[] chips = new TextView[]{chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm};
+        for (TextView chip : chips) {
+            if (chip == null) continue;
+            if (chip == activeChip) {
+                chip.setBackgroundResource(R.drawable.bg_preset_chip_active);
+                chip.setTextColor(Color.parseColor("#134E4A"));
+            } else {
+                chip.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+                chip.setTextColor(Color.parseColor("#334155"));
+            }
+        }
+    }
+
+    private void syncLightEffectChip(String effectName) {
+        if (effectName == null) return;
+        switch (effectName) {
+            case "Water Shimmer": highlightEffectChip(chipFxShimmer); break;
+            case "Cloud Passing": highlightEffectChip(chipFxCloud); break;
+            case "Thunderstorm": highlightEffectChip(chipFxStorm); break;
+            default: highlightEffectChip(chipFxStatic); break;
         }
     }
 
@@ -685,6 +725,14 @@ public class EspDeviceActivity extends AppCompatActivity {
             selectAquariumMode("Maintenance", chipAquaMaintenance);
         } else if (lower.contains("thích nghi")) {
             selectAquariumMode("Acclimation", chipAquaAcclimation);
+        } else if (lower.contains("sóng nước") || lower.contains("sóng") || lower.contains("shimmer")) {
+            selectLightEffect("Water Shimmer", chipFxShimmer);
+        } else if (lower.contains("mây trôi") || lower.contains("mây") || lower.contains("cloud")) {
+            selectLightEffect("Cloud Passing", chipFxCloud);
+        } else if (lower.contains("mưa") || lower.contains("giông") || lower.contains("sấm") || lower.contains("storm")) {
+            selectLightEffect("Thunderstorm", chipFxStorm);
+        } else if (lower.contains("tĩnh") || lower.contains("static")) {
+            selectLightEffect("Static", chipFxStatic);
         } else if (lower.contains("24") || lower.contains("chu kỳ")) {
             boolean turnOn = !lower.contains("tắt");
             if (switchAquaAutoCycle != null) switchAquaAutoCycle.setChecked(turnOn);
@@ -935,6 +983,7 @@ public class EspDeviceActivity extends AppCompatActivity {
                 String pName = updatedParam.getName() != null ? updatedParam.getName().toLowerCase() : "";
                 String pType = updatedParam.getParamType() != null ? updatedParam.getParamType().toLowerCase() : "";
                 if (pName.contains("power") || pName.contains("hue") || pName.contains("bright") || pName.contains("saturat") || pName.contains("name") || pName.contains("insight")
+                        || pName.contains("aquarium") || pName.contains("auto 24h") || pName.contains("lighting today") || pName.contains("light effect")
                         || pType.contains("power") || pType.contains("hue") || pType.contains("bright") || pType.contains("saturat") || pType.contains("name")) {
                     // Handled by Stitch custom cards above.
                     continue;
@@ -1086,6 +1135,8 @@ public class EspDeviceActivity extends AppCompatActivity {
                 insightsParam = p;
             } else if (name.equals("aquarium mode")) {
                 aquaModeParam = p;
+            } else if (name.equals("light effect")) {
+                lightEffectParam = p;
             } else if (name.equals("auto 24h cycle")) {
                 autoCycleParam = p;
             } else if (name.equals("lighting today")) {
@@ -1125,8 +1176,8 @@ public class EspDeviceActivity extends AppCompatActivity {
                 }
                 if (tvHeroPowerSub != null) {
                     int curB = brightnessParam != null ? (int) brightnessParam.getValue() : 85;
-                    double watts = Math.max(0.8, (curB / 100.0) * 9.6);
-                    tvHeroPowerSub.setText(String.format(Locale.US, "%.1fW • 12V DC • Độ sáng: %d%%", watts, curB));
+                    double watts = Math.max(0.5, (curB / 100.0) * 9.0);
+                    tvHeroPowerSub.setText(String.format(Locale.US, "%.1fW • 5V WS2812B • Độ sáng: %d%%", watts, curB));
                 }
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Hiệu năng cao • 80MHz (Đèn bật)");
@@ -1160,9 +1211,12 @@ public class EspDeviceActivity extends AppCompatActivity {
             }
         }
 
-        // Smart Aquarium Mode, Auto 24h Cycle & Daily Photoperiod Sync
+        // Smart Aquarium Mode, Light Effect, Auto 24h Cycle & Daily Photoperiod Sync
         if (aquaModeParam != null && aquaModeParam.getLabelValue() != null) {
             syncAquariumModeChip(aquaModeParam.getLabelValue());
+        }
+        if (lightEffectParam != null && lightEffectParam.getLabelValue() != null) {
+            syncLightEffectChip(lightEffectParam.getLabelValue());
         }
         if (autoCycleParam != null && switchAquaAutoCycle != null) {
             switchAquaAutoCycle.setChecked(autoCycleParam.getSwitchStatus());
@@ -1263,7 +1317,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         }
         if (eventLogHistory.isEmpty()) {
             recordInsightsEvent("Đồng bộ Telemetry ESP32-C3 (" + (isOn ? "Đang bật " + currentBright + "%" : "Chế độ chờ") + ")");
-            recordInsightsEvent("Khởi tạo RMT WS2812 GPIO 8 & Power Manager");
+            recordInsightsEvent("Khởi tạo WS2812B (GPIO 4 & GPIO 8) & Power Manager");
         }
 
         String cpuText = isEco ? "10 MHz (Light Sleep)" : "80 MHz (Active)";

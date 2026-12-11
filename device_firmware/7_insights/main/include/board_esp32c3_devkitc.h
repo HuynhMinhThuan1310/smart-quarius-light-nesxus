@@ -21,7 +21,9 @@
 /**
  * @brief Light driver Macro
  */
-#define LIGHT_GPIO_WS2812       8
+#define LIGHT_GPIO_WS2812       8       /**< Onboard WS2812 status mirror LED */
+#define AQUA_WS2812_STRIP_GPIO  4       /**< External WS2812B 5V LED strip DIN pin */
+#define AQUA_WS2812_NUM_LEDS    30      /**< Number of LEDs on external WS2812B strip (change if >30) */
 #define LIGHT_GPIO_RED          3
 #define LIGHT_GPIO_GREEN        4
 #define LIGHT_GPIO_BLUE         5

@@ -38,6 +38,13 @@
 #define PARAM_AQUA_MODE        "Aquarium Mode"
 #define PARAM_AUTO_CYCLE       "Auto 24h Cycle"
 #define PARAM_LIGHTING_TODAY   "Lighting Today"
+#define PARAM_LIGHT_EFFECT     "Light Effect"
+
+/* Smart Aquarium Dynamic WS2812B Effects */
+#define AQUA_EFFECT_STATIC     "Static"
+#define AQUA_EFFECT_SHIMMER    "Water Shimmer"
+#define AQUA_EFFECT_CLOUD      "Cloud Passing"
+#define AQUA_EFFECT_STORM      "Thunderstorm"
 
 /* Network / Provisioning visual breathing indicator states */
 typedef enum {
@@ -61,6 +68,8 @@ esp_err_t app_light_set_saturation(uint16_t saturation);
 
 esp_err_t app_light_set_mode(const char *mode_name);
 const char *app_light_get_mode(void);
+esp_err_t app_light_set_effect(const char *effect_name);
+const char *app_light_get_effect(void);
 esp_err_t app_light_set_auto_cycle(bool enabled);
 bool app_light_get_auto_cycle(void);
 uint16_t app_light_get_brightness(void);

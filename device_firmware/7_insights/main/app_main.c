@@ -100,6 +100,10 @@ static esp_err_t write_cb(const esp_rmaker_device_t *device, const esp_rmaker_pa
                 val.val.s ? val.val.s : "NULL", device_name, param_name);
         app_light_set_mode(val.val.s);
         return ESP_OK; /* app_light_set_mode already reports updated HSV & Mode */
+    } else if (strcmp(param_name, PARAM_LIGHT_EFFECT) == 0) {
+        ESP_LOGI(TAG, "Received value = %s for %s - %s",
+                val.val.s ? val.val.s : "NULL", device_name, param_name);
+        app_light_set_effect(val.val.s);
     } else if (strcmp(param_name, PARAM_AUTO_CYCLE) == 0) {
         ESP_LOGI(TAG, "Received value = %s for %s - %s",
                 val.val.b ? "true" : "false", device_name, param_name);
@@ -170,6 +174,19 @@ void app_main(void)
     esp_rmaker_param_add_valid_str_list(mode_param, valid_modes, sizeof(valid_modes) / sizeof(valid_modes[0]));
     esp_rmaker_device_add_param(light_device, mode_param);
 
+    /* Smart Aquarium Dynamic WS2812B Light Effect (Dropdown) */
+    static const char *valid_effects[] = {
+        AQUA_EFFECT_STATIC,
+        AQUA_EFFECT_SHIMMER,
+        AQUA_EFFECT_CLOUD,
+        AQUA_EFFECT_STORM
+    };
+    esp_rmaker_param_t *effect_param = esp_rmaker_param_create(PARAM_LIGHT_EFFECT, NULL,
+            esp_rmaker_str(app_light_get_effect()), PROP_FLAG_READ | PROP_FLAG_WRITE);
+    esp_rmaker_param_add_ui_type(effect_param, ESP_RMAKER_UI_DROPDOWN);
+    esp_rmaker_param_add_valid_str_list(effect_param, valid_effects, sizeof(valid_effects) / sizeof(valid_effects[0]));
+    esp_rmaker_device_add_param(light_device, effect_param);
+
     /* Smart Aquarium Auto 24h Circadian Cycle (Toggle) */
     esp_rmaker_param_t *cycle_param = esp_rmaker_param_create(PARAM_AUTO_CYCLE, NULL,
             esp_rmaker_bool(app_light_get_auto_cycle()), PROP_FLAG_READ | PROP_FLAG_WRITE);
@@ -214,6 +231,7 @@ void app_main(void)
     esp_diag_variable_register(TAG, "light_sat", "Saturation", "Aquarium", ESP_DIAG_DATA_TYPE_UINT);
     esp_diag_variable_add_unit("light_sat", "%");
     esp_diag_variable_register(TAG, "aqua_mode", "Aquarium Mode", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
+    esp_diag_variable_register(TAG, "light_effect", "Light Effect", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "auto_cycle", "Auto 24h Cycle", "Aquarium", ESP_DIAG_DATA_TYPE_BOOL);
     esp_diag_variable_register(TAG, "hw_ver", "Hardware Version", "Device", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "op_mode", "Operating Mode", "Device", ESP_DIAG_DATA_TYPE_STR);
@@ -230,13 +248,14 @@ void app_main(void)
     esp_diag_variable_add_uint("light_hue", app_light_get_hue());
     esp_diag_variable_add_uint("light_sat", app_light_get_saturation());
     esp_diag_variable_add_str("aqua_mode", app_light_get_mode());
+    esp_diag_variable_add_str("light_effect", app_light_get_effect());
     esp_diag_variable_add_bool("auto_cycle", app_light_get_auto_cycle());
-    esp_diag_variable_add_str("hw_ver", "ESP32-C3-5050-12V-RGB-v1.0");
+    esp_diag_variable_add_str("hw_ver", "ESP32-C3-WS2812B-Strip-v1.0");
     esp_diag_variable_add_str("op_mode", "Smart Aquarium Light");
     esp_diag_variable_add_str("pm_mode", app_driver_get_state() ? "Performance (80MHz)" : "Optimize (LightSleep)");
     esp_diag_metrics_add_uint("pm_active", app_driver_get_state() ? 1 : 0);
 
-    ESP_DIAG_EVENT(TAG, "Smart Aquarium Light initialized (5050 RGB GPIO 3/4/5 + WS2812 GPIO 8)");
+    ESP_DIAG_EVENT(TAG, "Smart Aquarium Light initialized (WS2812B Strip GPIO 4 + Onboard GPIO 8)");
 
     /* 9. Start ESP RainMaker Agent */
     esp_rmaker_start();
@@ -279,8 +298,8 @@ void app_main(void)
             esp_rmaker_param_update_and_report(photo_param, esp_rmaker_str(photo_buf));
         }
 
-        ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Mode=%s | Auto24h=%s",
-                 i++, app_light_get_mode(), app_light_get_auto_cycle() ? "ON" : "OFF");
+        ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Mode=%s | Effect=%s | Auto24h=%s",
+                 i++, app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }
