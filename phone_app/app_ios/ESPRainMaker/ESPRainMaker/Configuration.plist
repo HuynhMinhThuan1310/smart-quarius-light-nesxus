@@ -29,13 +29,13 @@
 		<key>Enable Grouping</key>
 		<true/>
 		<key>Enable Schedule</key>
-		<true/>
+		<false/>
 		<key>Enable Local Control</key>
 		<true/>
 		<key>Enable Sharing</key>
 		<true/>
 		<key>Enable Scene</key>
-		<true/>
+		<false/>
 	</dict>
 	<key>Provision Settings</key>
 	<dict>

@@ -41,7 +41,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
 
-    /// Replace oversized legacy RainMaker tab PNGs with crisp SF Symbols & Vietnamese titles synced with Android
+    /// Replace oversized legacy RainMaker tab PNGs with crisp SF Symbols & Vietnamese titles synced with Android (2 tabs: Thiết bị & Cài đặt)
     private func configureNexusTabBar(_ tabBarController: UITabBarController) {
         let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
         let activeCfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)
@@ -49,7 +49,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             ("Thiết bị", "house", "house.fill"),
             ("Lịch trình", "clock", "clock.fill"),
             ("Ngữ cảnh", "sparkles", "sparkles"),
-            ("Cá nhân", "person.crop.circle", "person.crop.circle.fill")
+            ("Cài đặt", "gearshape", "gearshape.fill")
         ]
         guard let vcs = tabBarController.viewControllers else { return }
         for (idx, vc) in vcs.enumerated() where idx < specs.count {

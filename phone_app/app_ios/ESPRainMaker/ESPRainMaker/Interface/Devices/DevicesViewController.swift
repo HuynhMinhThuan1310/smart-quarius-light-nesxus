@@ -95,11 +95,30 @@ class DevicesViewController: UIViewController {
             configureSegmentControl()
         }
         
-        if !Configuration.shared.appConfiguration.supportSchedule {
+        // Remove Scene (index 2) BEFORE Schedule (index 1) so Settings (index 3) is never shifted/removed!
+        if !Configuration.shared.appConfiguration.supportScene,
+           let count = tabBarController?.viewControllers?.count, count > 2 {
+            tabBarController?.viewControllers?.remove(at: 2)
+        }
+        if !Configuration.shared.appConfiguration.supportSchedule,
+           let count = tabBarController?.viewControllers?.count, count > 1 {
             tabBarController?.viewControllers?.remove(at: 1)
         }
-        if !Configuration.shared.appConfiguration.supportScene {
-            tabBarController?.viewControllers?.remove(at: 2)
+        if let tabVC = tabBarController, let vcs = tabVC.viewControllers {
+            let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
+            let activeCfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)
+            if vcs.count >= 2 {
+                vcs[0].tabBarItem = UITabBarItem(
+                    title: "Thiết bị",
+                    image: UIImage(systemName: "house", withConfiguration: cfg),
+                    selectedImage: UIImage(systemName: "house.fill", withConfiguration: activeCfg)
+                )
+                vcs[vcs.count - 1].tabBarItem = UITabBarItem(
+                    title: "Cài đặt",
+                    image: UIImage(systemName: "gearshape", withConfiguration: cfg),
+                    selectedImage: UIImage(systemName: "gearshape.fill", withConfiguration: activeCfg)
+                )
+            }
         }
         setupNexusHomeDashboard()
     }
