@@ -14,6 +14,7 @@
 
 package com.espressif.ui.activities;
 
+import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Canvas;
@@ -125,12 +126,17 @@ public class EspDeviceActivity extends AppCompatActivity {
     private TextView chipAquaDaylight, chipAquaPlant, chipAquaSunrise, chipAquaMoonlight;
     private TextView chipAquaFeeding, chipAquaMaintenance, chipAquaAcclimation;
     private TextView chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm;
+    private View rowAquaDailyTimer;
+    private TextView tvAquaTimerSummary, tvAquaTimerBadge;
     private View btnTopBack, btnTopInfo, haloGlow, viewCenterSwatch;
     private View btnHeroVoice, cardEcoPower, cardOptimizationInsights;
     private View cardMenuOta, cardMenuVoice, cardMenuShare;
 
     private Param powerParam, hueParam, brightnessParam, saturationParam, pmModeParam, insightsParam;
-    private Param aquaModeParam, lightEffectParam, autoCycleParam, lightingTodayParam;
+    private Param aquaModeParam, lightEffectParam, dailyTimerParam, autoCycleParam, lightingTodayParam;
+    private boolean dailyTimerEnabled = false;
+    private int dailyTimerOnHour = 7, dailyTimerOnMin = 0;
+    private int dailyTimerOffHour = 21, dailyTimerOffMin = 0;
     private final LinkedList<Integer> telemetryHistory = new LinkedList<>();
     private final LinkedList<String> eventLogHistory = new LinkedList<>();
 
@@ -350,6 +356,10 @@ public class EspDeviceActivity extends AppCompatActivity {
         chipFxShimmer = findViewById(R.id.chip_fx_shimmer);
         chipFxCloud = findViewById(R.id.chip_fx_cloud);
         chipFxStorm = findViewById(R.id.chip_fx_storm);
+
+        rowAquaDailyTimer = findViewById(R.id.row_aqua_daily_timer);
+        tvAquaTimerSummary = findViewById(R.id.tv_aqua_timer_summary);
+        tvAquaTimerBadge = findViewById(R.id.tv_aqua_timer_badge);
 
         setupAquariumControls();
         btnTopBack = findViewById(R.id.btn_top_back);
@@ -594,6 +604,10 @@ public class EspDeviceActivity extends AppCompatActivity {
         if (chipFxCloud != null) chipFxCloud.setOnClickListener(v -> selectLightEffect("Cloud Passing", chipFxCloud));
         if (chipFxStorm != null) chipFxStorm.setOnClickListener(v -> selectLightEffect("Thunderstorm", chipFxStorm));
 
+        if (rowAquaDailyTimer != null) {
+            rowAquaDailyTimer.setOnClickListener(v -> showDailyTimerDialog());
+        }
+
         if (switchAquaAutoCycle != null) {
             switchAquaAutoCycle.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 if (!buttonView.isPressed()) return;
@@ -668,6 +682,158 @@ public class EspDeviceActivity extends AppCompatActivity {
             case "Thunderstorm": highlightEffectChip(chipFxStorm); break;
             default: highlightEffectChip(chipFxStatic); break;
         }
+    }
+
+    private void syncDailyTimerUi(String timerStr) {
+        if (timerStr != null && timerStr.contains("|")) {
+            String[] parts = timerStr.split("\\|");
+            if (parts.length == 3) {
+                dailyTimerEnabled = "ON".equalsIgnoreCase(parts[0]);
+                String[] onParts = parts[1].split(":");
+                String[] offParts = parts[2].split(":");
+                try {
+                    if (onParts.length == 2) {
+                        dailyTimerOnHour = Integer.parseInt(onParts[0]);
+                        dailyTimerOnMin = Integer.parseInt(onParts[1]);
+                    }
+                    if (offParts.length == 2) {
+                        dailyTimerOffHour = Integer.parseInt(offParts[0]);
+                        dailyTimerOffMin = Integer.parseInt(offParts[1]);
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        String onText = String.format(Locale.US, "%02d:%02d", dailyTimerOnHour, dailyTimerOnMin);
+        String offText = String.format(Locale.US, "%02d:%02d", dailyTimerOffHour, dailyTimerOffMin);
+        if (tvAquaTimerSummary != null) {
+            if (dailyTimerEnabled) {
+                tvAquaTimerSummary.setText("Bật " + onText + " • Tắt " + offText + " (Lặp mỗi ngày)");
+                tvAquaTimerSummary.setTextColor(Color.parseColor("#047857"));
+            } else {
+                tvAquaTimerSummary.setText("Đang tắt (" + onText + " – " + offText + ") • Chạm để cài giờ");
+                tvAquaTimerSummary.setTextColor(Color.parseColor("#64748B"));
+            }
+        }
+        if (tvAquaTimerBadge != null) {
+            if (dailyTimerEnabled) {
+                tvAquaTimerBadge.setText("ĐANG BẬT");
+                tvAquaTimerBadge.setBackgroundResource(R.drawable.bg_effect_pill_active);
+                tvAquaTimerBadge.setTextColor(Color.parseColor("#047857"));
+            } else {
+                tvAquaTimerBadge.setText("CÀI GIỜ");
+                tvAquaTimerBadge.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+                tvAquaTimerBadge.setTextColor(Color.parseColor("#0F766E"));
+            }
+        }
+    }
+
+    private void showDailyTimerDialog() {
+        final boolean[] selEnabled = {dailyTimerEnabled};
+        final int[] selOnH = {dailyTimerOnHour};
+        final int[] selOnM = {dailyTimerOnMin};
+        final int[] selOffH = {dailyTimerOffHour};
+        final int[] selOffM = {dailyTimerOffMin};
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(18);
+        root.setPadding(pad, dpToPx(12), pad, dpToPx(8));
+
+        // Toggle row
+        LinearLayout toggleRow = new LinearLayout(this);
+        toggleRow.setOrientation(LinearLayout.HORIZONTAL);
+        toggleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tvEn = new TextView(this);
+        tvEn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tvEn.setText("Bật hẹn giờ hàng ngày");
+        tvEn.setTextSize(14);
+        tvEn.setTypeface(null, Typeface.BOLD);
+        tvEn.setTextColor(Color.parseColor("#0F172A"));
+        SwitchCompat swEn = new SwitchCompat(this);
+        swEn.setChecked(selEnabled[0]);
+        swEn.setOnCheckedChangeListener((b, checked) -> selEnabled[0] = checked);
+        toggleRow.addView(tvEn);
+        toggleRow.addView(swEn);
+        root.addView(toggleRow);
+
+        // ON time picker row
+        LinearLayout onRow = new LinearLayout(this);
+        onRow.setOrientation(LinearLayout.HORIZONTAL);
+        onRow.setGravity(Gravity.CENTER_VERTICAL);
+        onRow.setPadding(0, dpToPx(14), 0, dpToPx(6));
+        TextView tvOnLabel = new TextView(this);
+        tvOnLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tvOnLabel.setText("☀️ Giờ tự động BẬT:");
+        tvOnLabel.setTextSize(13);
+        tvOnLabel.setTextColor(Color.parseColor("#334155"));
+        TextView tvOnPick = new TextView(this);
+        tvOnPick.setText(String.format(Locale.US, "%02d:%02d", selOnH[0], selOnM[0]));
+        tvOnPick.setTextSize(15);
+        tvOnPick.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvOnPick.setTextColor(Color.parseColor("#0F766E"));
+        tvOnPick.setBackgroundResource(R.drawable.bg_voice_circle_cyan);
+        tvOnPick.setPadding(dpToPx(14), dpToPx(7), dpToPx(14), dpToPx(7));
+        tvOnPick.setOnClickListener(v -> new TimePickerDialog(this, (view, hourOfDay, minute) -> {
+            selOnH[0] = hourOfDay;
+            selOnM[0] = minute;
+            tvOnPick.setText(String.format(Locale.US, "%02d:%02d", hourOfDay, minute));
+            swEn.setChecked(true);
+            selEnabled[0] = true;
+        }, selOnH[0], selOnM[0], true).show());
+        onRow.addView(tvOnLabel);
+        onRow.addView(tvOnPick);
+        root.addView(onRow);
+
+        // OFF time picker row
+        LinearLayout offRow = new LinearLayout(this);
+        offRow.setOrientation(LinearLayout.HORIZONTAL);
+        offRow.setGravity(Gravity.CENTER_VERTICAL);
+        offRow.setPadding(0, dpToPx(8), 0, dpToPx(12));
+        TextView tvOffLabel = new TextView(this);
+        tvOffLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tvOffLabel.setText("🌙 Giờ tự động TẮT:");
+        tvOffLabel.setTextSize(13);
+        tvOffLabel.setTextColor(Color.parseColor("#334155"));
+        TextView tvOffPick = new TextView(this);
+        tvOffPick.setText(String.format(Locale.US, "%02d:%02d", selOffH[0], selOffM[0]));
+        tvOffPick.setTextSize(15);
+        tvOffPick.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvOffPick.setTextColor(Color.parseColor("#0F766E"));
+        tvOffPick.setBackgroundResource(R.drawable.bg_voice_circle_cyan);
+        tvOffPick.setPadding(dpToPx(14), dpToPx(7), dpToPx(14), dpToPx(7));
+        tvOffPick.setOnClickListener(v -> new TimePickerDialog(this, (view, hourOfDay, minute) -> {
+            selOffH[0] = hourOfDay;
+            selOffM[0] = minute;
+            tvOffPick.setText(String.format(Locale.US, "%02d:%02d", hourOfDay, minute));
+            swEn.setChecked(true);
+            selEnabled[0] = true;
+        }, selOffH[0], selOffM[0], true).show());
+        offRow.addView(tvOffLabel);
+        offRow.addView(tvOffPick);
+        root.addView(offRow);
+
+        TextView tvNote = new TextView(this);
+        tvNote.setText("Lịch chạy trực tiếp trên ESP32-C3 (múi giờ VN). Đèn tự bật/tắt đúng giờ ngay cả khi tắt điện thoại.");
+        tvNote.setTextSize(11);
+        tvNote.setTextColor(Color.parseColor("#64748B"));
+        root.addView(tvNote);
+
+        new AlertDialog.Builder(this)
+                .setTitle("⏰ Hẹn giờ • " + device.getUserVisibleName())
+                .setView(root)
+                .setPositiveButton("Lưu hẹn giờ", (dialog, which) -> {
+                    String payload = String.format(Locale.US, "%s|%02d:%02d|%02d:%02d",
+                            selEnabled[0] ? "ON" : "OFF", selOnH[0], selOnM[0], selOffH[0], selOffM[0]);
+                    syncDailyTimerUi(payload);
+                    sendParamUpdate("Daily Timer", payload);
+                    Toast.makeText(this,
+                            selEnabled[0] ? "⏰ Đã lưu lịch: Bật " + String.format(Locale.US, "%02d:%02d", selOnH[0], selOnM[0])
+                                    + " • Tắt " + String.format(Locale.US, "%02d:%02d", selOffH[0], selOffM[0])
+                                    : "Đã tắt hẹn giờ hàng ngày",
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
     }
 
     private void startGoogleVoiceRecording() {
@@ -983,7 +1149,7 @@ public class EspDeviceActivity extends AppCompatActivity {
                 String pName = updatedParam.getName() != null ? updatedParam.getName().toLowerCase() : "";
                 String pType = updatedParam.getParamType() != null ? updatedParam.getParamType().toLowerCase() : "";
                 if (pName.contains("power") || pName.contains("hue") || pName.contains("bright") || pName.contains("saturat") || pName.contains("name") || pName.contains("insight")
-                        || pName.contains("aquarium") || pName.contains("auto 24h") || pName.contains("lighting today") || pName.contains("light effect")
+                        || pName.contains("aquarium") || pName.contains("auto 24h") || pName.contains("lighting today") || pName.contains("light effect") || pName.contains("daily timer")
                         || pType.contains("power") || pType.contains("hue") || pType.contains("bright") || pType.contains("saturat") || pType.contains("name")) {
                     // Handled by Stitch custom cards above.
                     continue;
@@ -1137,6 +1303,8 @@ public class EspDeviceActivity extends AppCompatActivity {
                 aquaModeParam = p;
             } else if (name.equals("light effect")) {
                 lightEffectParam = p;
+            } else if (name.equals("daily timer")) {
+                dailyTimerParam = p;
             } else if (name.equals("auto 24h cycle")) {
                 autoCycleParam = p;
             } else if (name.equals("lighting today")) {
@@ -1217,6 +1385,9 @@ public class EspDeviceActivity extends AppCompatActivity {
         }
         if (lightEffectParam != null && lightEffectParam.getLabelValue() != null) {
             syncLightEffectChip(lightEffectParam.getLabelValue());
+        }
+        if (dailyTimerParam != null && dailyTimerParam.getLabelValue() != null) {
+            syncDailyTimerUi(dailyTimerParam.getLabelValue());
         }
         if (autoCycleParam != null && switchAquaAutoCycle != null) {
             switchAquaAutoCycle.setChecked(autoCycleParam.getSwitchStatus());

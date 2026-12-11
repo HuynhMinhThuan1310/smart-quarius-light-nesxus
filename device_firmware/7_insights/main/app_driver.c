@@ -52,6 +52,12 @@ static char g_light_effect[24] = AQUA_EFFECT_STATIC;
 static bool g_auto_cycle = false;
 static int g_last_cycle_phase = -1;
 
+/* Per-device Daily ON/OFF Schedule Timer (stored in NVS, runs via SNTP local time) */
+static bool g_timer_enabled = false;
+static uint16_t g_timer_on_min = 7 * 60;    /* Default 07:00 */
+static uint16_t g_timer_off_min = 21 * 60;  /* Default 21:00 */
+static int g_last_timer_minute = -1;
+
 /* Dynamic WS2812B effect task (only runs when Power=ON and Effect!=Static) */
 static TaskHandle_t s_effect_task = NULL;
 
@@ -130,6 +136,9 @@ static void aqua_nvs_save(void)
         nvs_set_u8(handle, "auto24", g_auto_cycle ? 1 : 0);
         nvs_set_str(handle, "mode", g_aqua_mode);
         nvs_set_str(handle, "effect", g_light_effect);
+        nvs_set_u8(handle, "tmr_en", g_timer_enabled ? 1 : 0);
+        nvs_set_u16(handle, "tmr_on", g_timer_on_min);
+        nvs_set_u16(handle, "tmr_off", g_timer_off_min);
         nvs_commit(handle);
         nvs_close(handle);
     }
@@ -151,10 +160,14 @@ static void aqua_nvs_load(void)
         nvs_get_str(handle, "mode", g_aqua_mode, &str_len);
         size_t eff_len = sizeof(g_light_effect);
         nvs_get_str(handle, "effect", g_light_effect, &eff_len);
+        if (nvs_get_u8(handle, "tmr_en", &u8_val) == ESP_OK) g_timer_enabled = (u8_val != 0);
+        if (nvs_get_u16(handle, "tmr_on", &u16_val) == ESP_OK && u16_val < 1440) g_timer_on_min = u16_val;
+        if (nvs_get_u16(handle, "tmr_off", &u16_val) == ESP_OK && u16_val < 1440) g_timer_off_min = u16_val;
         nvs_close(handle);
 
-        ESP_LOGI(TAG, "Restored from NVS: Power=%d Mode=%s Effect=%s H=%d S=%d B=%d Auto24h=%d",
-                 g_output_state, g_aqua_mode, g_light_effect, g_hue, g_saturation, g_brightness, g_auto_cycle);
+        ESP_LOGI(TAG, "Restored from NVS: Power=%d Mode=%s Effect=%s H=%d S=%d B=%d Auto24h=%d Timer=%d(%02d:%02d-%02d:%02d)",
+                 g_output_state, g_aqua_mode, g_light_effect, g_hue, g_saturation, g_brightness, g_auto_cycle,
+                 g_timer_enabled, g_timer_on_min / 60, g_timer_on_min % 60, g_timer_off_min / 60, g_timer_off_min % 60);
     }
 }
 
@@ -501,6 +514,10 @@ static void factory_reset_trigger(void *arg)
 
 void app_driver_init(void)
 {
+    /* Default timezone to Vietnam (UTC+7) so Daily Timer & 24h Cycle work immediately after SNTP */
+    setenv("TZ", "<+07>-7", 1);
+    tzset();
+
     s_led_mutex = xSemaphoreCreateMutex();
     aqua_nvs_load();
 
@@ -686,6 +703,70 @@ esp_err_t app_light_set_effect(const char *effect_name)
 }
 
 const char *app_light_get_effect(void) { return g_light_effect; }
+
+esp_err_t app_light_set_daily_timer(const char *timer_str)
+{
+    if (!timer_str) return ESP_ERR_INVALID_ARG;
+
+    char en_str[8] = {0};
+    int on_h = 7, on_m = 0, off_h = 21, off_m = 0;
+    if (sscanf(timer_str, "%7[^|]|%d:%d|%d:%d", en_str, &on_h, &on_m, &off_h, &off_m) == 5) {
+        if (on_h >= 0 && on_h < 24 && on_m >= 0 && on_m < 60 &&
+            off_h >= 0 && off_h < 24 && off_m >= 0 && off_m < 60) {
+            g_timer_enabled = (strcmp(en_str, "ON") == 0);
+            g_timer_on_min = (uint16_t)(on_h * 60 + on_m);
+            g_timer_off_min = (uint16_t)(off_h * 60 + off_m);
+            g_last_timer_minute = -1;
+            aqua_nvs_save();
+
+            char formatted[24];
+            app_light_get_daily_timer(formatted, sizeof(formatted));
+            esp_diag_variable_add_str("daily_timer", formatted);
+            ESP_DIAG_EVENT(TAG, "Daily Timer updated -> %s", formatted);
+            ESP_LOGI(TAG, "Daily Timer set: %s", formatted);
+            return ESP_OK;
+        }
+    }
+    ESP_LOGW(TAG, "Invalid Daily Timer format: %s (expected ON|HH:MM|HH:MM)", timer_str);
+    return ESP_ERR_INVALID_ARG;
+}
+
+void app_light_get_daily_timer(char *buf, size_t buf_len)
+{
+    snprintf(buf, buf_len, "%s|%02d:%02d|%02d:%02d",
+             g_timer_enabled ? "ON" : "OFF",
+             g_timer_on_min / 60, g_timer_on_min % 60,
+             g_timer_off_min / 60, g_timer_off_min % 60);
+}
+
+void app_aquarium_timer_tick(void)
+{
+    if (!g_timer_enabled) return;
+
+    time_t now = 0;
+    struct tm timeinfo = {0};
+    time(&now);
+    localtime_r(&now, &timeinfo);
+
+    if (timeinfo.tm_year < (2020 - 1900)) return; /* SNTP not synced yet */
+
+    int cur_min = timeinfo.tm_hour * 60 + timeinfo.tm_min;
+    if (cur_min == g_last_timer_minute) return;
+
+    if (cur_min == (int)g_timer_on_min) {
+        g_last_timer_minute = cur_min;
+        ESP_LOGI(TAG, "Daily Timer [%02d:%02d] -> Turning Aquarium Light ON", timeinfo.tm_hour, timeinfo.tm_min);
+        ESP_DIAG_EVENT(TAG, "Daily Timer -> Light ON (%02d:%02d)", timeinfo.tm_hour, timeinfo.tm_min);
+        app_light_set_power(true);
+        report_light_params_to_cloud();
+    } else if (cur_min == (int)g_timer_off_min) {
+        g_last_timer_minute = cur_min;
+        ESP_LOGI(TAG, "Daily Timer [%02d:%02d] -> Turning Aquarium Light OFF (Light Sleep)", timeinfo.tm_hour, timeinfo.tm_min);
+        ESP_DIAG_EVENT(TAG, "Daily Timer -> Light OFF (%02d:%02d)", timeinfo.tm_hour, timeinfo.tm_min);
+        app_light_set_power(false);
+        report_light_params_to_cloud();
+    }
+}
 
 esp_err_t app_light_set_auto_cycle(bool enabled)
 {

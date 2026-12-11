@@ -104,6 +104,10 @@ static esp_err_t write_cb(const esp_rmaker_device_t *device, const esp_rmaker_pa
         ESP_LOGI(TAG, "Received value = %s for %s - %s",
                 val.val.s ? val.val.s : "NULL", device_name, param_name);
         app_light_set_effect(val.val.s);
+    } else if (strcmp(param_name, PARAM_DAILY_TIMER) == 0) {
+        ESP_LOGI(TAG, "Received value = %s for %s - %s",
+                val.val.s ? val.val.s : "NULL", device_name, param_name);
+        app_light_set_daily_timer(val.val.s);
     } else if (strcmp(param_name, PARAM_AUTO_CYCLE) == 0) {
         ESP_LOGI(TAG, "Received value = %s for %s - %s",
                 val.val.b ? "true" : "false", device_name, param_name);
@@ -193,6 +197,13 @@ void app_main(void)
     esp_rmaker_param_add_ui_type(cycle_param, ESP_RMAKER_UI_TOGGLE);
     esp_rmaker_device_add_param(light_device, cycle_param);
 
+    /* Per-device Daily ON/OFF Schedule Timer ("ON|07:00|21:00" or "OFF|07:00|21:00") */
+    char init_timer_buf[24];
+    app_light_get_daily_timer(init_timer_buf, sizeof(init_timer_buf));
+    esp_rmaker_param_t *timer_param = esp_rmaker_param_create(PARAM_DAILY_TIMER, NULL,
+            esp_rmaker_str(init_timer_buf), PROP_FLAG_READ | PROP_FLAG_WRITE);
+    esp_rmaker_device_add_param(light_device, timer_param);
+
     /* Daily Photoperiod (Anti-Algae Counter) exposed to Smartphone App */
     esp_rmaker_param_t *photo_param = esp_rmaker_param_create(PARAM_LIGHTING_TODAY, NULL,
             esp_rmaker_str("0h 00m / 8h"), PROP_FLAG_READ);
@@ -232,6 +243,7 @@ void app_main(void)
     esp_diag_variable_add_unit("light_sat", "%");
     esp_diag_variable_register(TAG, "aqua_mode", "Aquarium Mode", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "light_effect", "Light Effect", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
+    esp_diag_variable_register(TAG, "daily_timer", "Daily Timer", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "auto_cycle", "Auto 24h Cycle", "Aquarium", ESP_DIAG_DATA_TYPE_BOOL);
     esp_diag_variable_register(TAG, "hw_ver", "Hardware Version", "Device", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "op_mode", "Operating Mode", "Device", ESP_DIAG_DATA_TYPE_STR);
@@ -249,6 +261,7 @@ void app_main(void)
     esp_diag_variable_add_uint("light_sat", app_light_get_saturation());
     esp_diag_variable_add_str("aqua_mode", app_light_get_mode());
     esp_diag_variable_add_str("light_effect", app_light_get_effect());
+    esp_diag_variable_add_str("daily_timer", init_timer_buf);
     esp_diag_variable_add_bool("auto_cycle", app_light_get_auto_cycle());
     esp_diag_variable_add_str("hw_ver", "ESP32-C3-WS2812B-Strip-v1.0");
     esp_diag_variable_add_str("op_mode", "Smart Aquarium Light");
@@ -270,8 +283,9 @@ void app_main(void)
     ESP_DIAG_EVENT(TAG, "Wi-Fi connected and Smart Aquarium Light ready");
 
     while (1) {
-        /* Update Auto 24h Circadian Cycle & Daily Photoperiod Counter */
+        /* Update Auto 24h Circadian Cycle, Daily ON/OFF Timer & Photoperiod Counter */
         app_aquarium_cycle_tick();
+        app_aquarium_timer_tick();
         app_aquarium_photoperiod_tick(5);
 
         /* Every 30s, report live CPU/Heap/RSSI & Photoperiod to App & ESP Insights */

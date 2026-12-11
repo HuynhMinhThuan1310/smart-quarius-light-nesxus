@@ -39,6 +39,7 @@
 #define PARAM_AUTO_CYCLE       "Auto 24h Cycle"
 #define PARAM_LIGHTING_TODAY   "Lighting Today"
 #define PARAM_LIGHT_EFFECT     "Light Effect"
+#define PARAM_DAILY_TIMER      "Daily Timer"
 
 /* Smart Aquarium Dynamic WS2812B Effects */
 #define AQUA_EFFECT_STATIC     "Static"
@@ -70,6 +71,8 @@ esp_err_t app_light_set_mode(const char *mode_name);
 const char *app_light_get_mode(void);
 esp_err_t app_light_set_effect(const char *effect_name);
 const char *app_light_get_effect(void);
+esp_err_t app_light_set_daily_timer(const char *timer_str);
+void app_light_get_daily_timer(char *buf, size_t buf_len);
 esp_err_t app_light_set_auto_cycle(bool enabled);
 bool app_light_get_auto_cycle(void);
 uint16_t app_light_get_brightness(void);
@@ -78,6 +81,7 @@ uint16_t app_light_get_saturation(void);
 
 void app_light_set_net_indicator(aqua_net_indicator_t state);
 void app_aquarium_cycle_tick(void);
+void app_aquarium_timer_tick(void);
 void app_aquarium_photoperiod_tick(uint32_t elapsed_sec);
 void app_aquarium_get_lighting_str(char *buf, size_t buf_len);
 
