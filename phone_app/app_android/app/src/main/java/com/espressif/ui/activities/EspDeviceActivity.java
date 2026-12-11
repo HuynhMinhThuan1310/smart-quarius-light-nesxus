@@ -136,6 +136,7 @@ public class EspDeviceActivity extends AppCompatActivity {
     private View btnHeroVoice, cardEcoPower, cardOptimizationInsights;
     private View cardMenuOta, cardMenuVoice, cardMenuShare;
     private AnimatorSet haloPulseAnimator;
+    private boolean isDraggingBrightness = false;
 
     private Param powerParam, hueParam, brightnessParam, saturationParam, pmModeParam, insightsParam;
     private Param aquaModeParam, lightEffectParam, dailyTimerParam, autoCycleParam, lightingTodayParam;
@@ -168,6 +169,7 @@ public class EspDeviceActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (powerParam != null && powerParam.getSwitchStatus()) { startHaloPulse(); }
         getNodeDetails();
     }
 
@@ -482,9 +484,14 @@ public class EspDeviceActivity extends AppCompatActivity {
                         tvBrightnessPercent.setText(seekParams.progress + "%");
                     }
                 }
-                @Override public void onStartTrackingTouch(TickSeekBar tickSeekBar) {}
+                @Override
+                public void onStartTrackingTouch(TickSeekBar tickSeekBar) {
+                    isDraggingBrightness = true;
+                    stopUpdateValueTask();
+                }
                 @Override
                 public void onStopTrackingTouch(TickSeekBar tickSeekBar) {
+                    isDraggingBrightness = false;
                     sendParamUpdate("Brightness", tickSeekBar.getProgress());
                 }
             });
