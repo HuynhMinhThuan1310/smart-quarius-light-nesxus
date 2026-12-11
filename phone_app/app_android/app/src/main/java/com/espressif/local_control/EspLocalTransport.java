@@ -14,6 +14,8 @@
 
 package com.espressif.local_control;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -46,6 +48,7 @@ public class EspLocalTransport implements Transport {
     private String baseUrl;
     private ExecutorService workerThreadPool;
     private CookieManager cookieManager;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public EspLocalTransport(String baseUrl) {
         this.baseUrl = baseUrl;
@@ -122,16 +125,28 @@ public class EspLocalTransport implements Transport {
                     @Override
                     public void run() {
                         try {
-                            byte[] returnData = sendPostRequest(path, data);
+                            final byte[] returnData = sendPostRequest(path, data);
 
                             if (returnData == null) {
-                                listener.onFailure(new RuntimeException("Response not received."));
+                                mainHandler.post(() -> {
+                                    if (listener != null) {
+                                        listener.onFailure(new RuntimeException("Response not received."));
+                                    }
+                                });
                             } else {
-                                listener.onSuccess(returnData);
+                                mainHandler.post(() -> {
+                                    if (listener != null) {
+                                        listener.onSuccess(returnData);
+                                    }
+                                });
                             }
-                        } catch (Exception e) {
+                        } catch (final Exception e) {
                             e.printStackTrace();
-                            listener.onFailure(e);
+                            mainHandler.post(() -> {
+                                if (listener != null) {
+                                    listener.onFailure(e);
+                                }
+                            });
                         }
                     }
                 });

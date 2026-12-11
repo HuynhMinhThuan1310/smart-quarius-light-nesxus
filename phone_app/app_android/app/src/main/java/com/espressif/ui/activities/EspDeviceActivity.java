@@ -1117,22 +1117,28 @@ public class EspDeviceActivity extends AppCompatActivity {
         networkApiManager.updateParamValue(device.getNodeId(), body, new ApiResponseListener() {
             @Override
             public void onSuccess(Bundle data) {
-                hideParamUpdateLoading();
-                startUpdateValueTask();
+                runOnUiThread(() -> {
+                    hideParamUpdateLoading();
+                    startUpdateValueTask();
+                });
             }
 
             @Override
             public void onResponseFailure(Exception exception) {
-                hideParamUpdateLoading();
-                startUpdateValueTask();
-                Toast.makeText(EspDeviceActivity.this, "Cập nhật thông số thất bại", Toast.LENGTH_SHORT).show();
+                runOnUiThread(() -> {
+                    hideParamUpdateLoading();
+                    startUpdateValueTask();
+                    Toast.makeText(EspDeviceActivity.this, "Cập nhật thông số thất bại", Toast.LENGTH_SHORT).show();
+                });
             }
 
             @Override
             public void onNetworkFailure(Exception exception) {
-                hideParamUpdateLoading();
-                startUpdateValueTask();
-                Toast.makeText(EspDeviceActivity.this, R.string.msg_no_internet, Toast.LENGTH_SHORT).show();
+                runOnUiThread(() -> {
+                    hideParamUpdateLoading();
+                    startUpdateValueTask();
+                    Toast.makeText(EspDeviceActivity.this, R.string.msg_no_internet, Toast.LENGTH_SHORT).show();
+                });
             }
         });
     }
