@@ -25,7 +25,7 @@
             android:background="@color/color_background"
             android:elevation="0dp"
             app:layout_collapseMode="pin"
-            app:title="Nexus Precision"
+            app:title="Nexus Aquarium"
             app:titleTextColor="@color/color_text" />
     </com.google.android.material.appbar.CollapsingToolbarLayout>
 

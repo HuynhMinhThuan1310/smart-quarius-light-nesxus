@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background">
+    android:background="@drawable/bg_splash_gradient">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -48,7 +48,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:letterSpacing="-0.02"
-                android:text="Nexus IoT"
+                android:text="Nexus Aquarium"
                 android:textColor="@color/on_surface"
                 android:textSize="32sp"
                 android:textStyle="bold" />
@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:letterSpacing="0.12"
-                android:text="PRECISION SMART LIVING"
+                android:text="SMART AQUARIUM LIGHT • WS2812B"
                 android:textColor="@color/primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />

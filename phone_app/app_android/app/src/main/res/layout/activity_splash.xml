@@ -4,40 +4,57 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_background"
+    android:background="@drawable/bg_splash_gradient"
     tools:context="com.espressif.ui.activities.SplashActivity">
 
     <LinearLayout
+        android:id="@+id/ll_splash_content"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
         android:gravity="center_horizontal"
         android:orientation="vertical">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="112dp"
-            android:layout_height="112dp"
-            app:cardBackgroundColor="@color/surface_container"
-            app:cardCornerRadius="30dp"
-            app:cardElevation="10dp"
-            app:strokeColor="@color/color_border"
-            app:strokeWidth="1.5dp">
+        <FrameLayout
+            android:layout_width="156dp"
+            android:layout_height="156dp">
 
-            <ImageView
-                android:layout_width="96dp"
-                android:layout_height="96dp"
+            <!-- Ambient Cyan Photon Halo -->
+            <View
+                android:id="@+id/view_splash_glow"
+                android:layout_width="156dp"
+                android:layout_height="156dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_nexus_logo" />
-        </com.google.android.material.card.MaterialCardView>
+                android:alpha="0.85"
+                android:background="@drawable/bg_halo_glow" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="112dp"
+                android:layout_height="112dp"
+                android:layout_gravity="center"
+                app:cardBackgroundColor="#0C1729"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="12dp"
+                app:strokeColor="#3800F0FF"
+                app:strokeWidth="1.5dp">
+
+                <ImageView
+                    android:id="@+id/iv_splash_logo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_nexus_logo" />
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
+            android:layout_marginTop="16dp"
             android:letterSpacing="-0.02"
-            android:text="Nexus IoT"
+            android:text="Nexus Aquarium"
             android:textColor="@color/on_surface"
-            android:textSize="32sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
         <TextView
@@ -45,22 +62,23 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:letterSpacing="0.14"
-            android:text="PRECISION SMART LIVING"
-            android:textColor="@color/primary"
-            android:textSize="12sp"
+            android:text="SMART AQUARIUM LIGHT • WS2812B"
+            android:textColor="@color/photon_cyan"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="18dp"
             android:background="@drawable/bg_badge_rounded"
+            android:fontFamily="monospace"
             android:paddingStart="14dp"
-            android:paddingTop="5dp"
+            android:paddingTop="6dp"
             android:paddingEnd="14dp"
-            android:paddingBottom="5dp"
-            android:text="● ESP32-C3 RainMaker"
-            android:textColor="@color/primary"
+            android:paddingBottom="6dp"
+            android:text="● ESP32-C3 • RAINMAKER"
+            android:textColor="@color/photon_cyan"
             android:textSize="11sp"
             android:textStyle="bold" />
 

@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#8000F0FF">
-    <item>
-        <shape android:shape="oval">
-            <gradient
-                android:angle="270"
-                android:startColor="#00E5FF"
-                android:endColor="#00838F"
-                android:type="linear" />
-            <stroke
-                android:width="4dp"
-                android:color="#B2EBF2" />
-            <size
-                android:width="96dp"
-                android:height="96dp" />
-        </shape>
-    </item>
-</ripple>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="135"
+        android:startColor="#00F5FF"
+        android:centerColor="#00D4EB"
+        android:endColor="#0284C7"
+        android:type="linear" />
+    <stroke
+        android:width="2dp"
+        android:color="#80FFFFFF" />
+</shape>

@@ -14,6 +14,9 @@
 
 package com.espressif.ui.activities;
 
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -34,6 +37,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -131,6 +135,7 @@ public class EspDeviceActivity extends AppCompatActivity {
     private View btnTopBack, btnTopInfo, haloGlow, viewCenterSwatch;
     private View btnHeroVoice, cardEcoPower, cardOptimizationInsights;
     private View cardMenuOta, cardMenuVoice, cardMenuShare;
+    private AnimatorSet haloPulseAnimator;
 
     private Param powerParam, hueParam, brightnessParam, saturationParam, pmModeParam, insightsParam;
     private Param aquaModeParam, lightEffectParam, dailyTimerParam, autoCycleParam, lightingTodayParam;
@@ -174,6 +179,7 @@ public class EspDeviceActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        stopHaloPulse();
         stopUpdateValueTask();
         super.onDestroy();
     }
@@ -384,6 +390,7 @@ public class EspDeviceActivity extends AppCompatActivity {
             ivHeroPower.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    animateTapPop(v);
                     boolean currentStatus = powerParam != null && powerParam.getSwitchStatus();
                     sendParamUpdate(powerParam != null ? powerParam.getName() : "Power", !currentStatus);
                 }
@@ -512,10 +519,10 @@ public class EspDeviceActivity extends AppCompatActivity {
                     if (tv == null) continue;
                     if (tv == v) {
                         tv.setBackgroundResource(R.drawable.bg_effect_pill_active);
-                        tv.setTextColor(Color.parseColor("#134E4A"));
+                        tv.setTextColor(Color.parseColor("#00F0FF"));
                     } else {
                         tv.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                        tv.setTextColor(Color.parseColor("#334155"));
+                        tv.setTextColor(Color.parseColor("#CBD5E1"));
                     }
                 }
                 if (v instanceof TextView) {
@@ -539,7 +546,7 @@ public class EspDeviceActivity extends AppCompatActivity {
                 if (!buttonView.isPressed()) return;
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText(isChecked ? "Đang bật • Light Sleep (10MHz)" : "Hiệu năng cao • 80MHz");
-                    tvPmModeBadge.setTextColor(Color.parseColor(isChecked ? "#047857" : "#64748B"));
+                    tvPmModeBadge.setTextColor(Color.parseColor(isChecked ? "#34D399" : "#94A3B8"));
                 }
                 recordInsightsEvent(isChecked ? "Bật Eco Mode (Light Sleep 10MHz)" : "Bật Performance Mode (80MHz)");
                 Toast.makeText(EspDeviceActivity.this,
@@ -620,6 +627,7 @@ public class EspDeviceActivity extends AppCompatActivity {
     }
 
     private void selectAquariumMode(String modeName, TextView activeChip) {
+        animateTapPop(activeChip);
         highlightAquariumChip(activeChip);
         sendParamUpdate("Aquarium Mode", modeName);
     }
@@ -633,10 +641,10 @@ public class EspDeviceActivity extends AppCompatActivity {
             if (chip == null) continue;
             if (chip == activeChip) {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_active);
-                chip.setTextColor(Color.parseColor("#134E4A"));
+                chip.setTextColor(Color.parseColor("#00F0FF"));
             } else {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                chip.setTextColor(Color.parseColor("#334155"));
+                chip.setTextColor(Color.parseColor("#CBD5E1"));
             }
         }
     }
@@ -656,6 +664,7 @@ public class EspDeviceActivity extends AppCompatActivity {
     }
 
     private void selectLightEffect(String effectName, TextView activeChip) {
+        animateTapPop(activeChip);
         highlightEffectChip(activeChip);
         sendParamUpdate("Light Effect", effectName);
     }
@@ -666,10 +675,10 @@ public class EspDeviceActivity extends AppCompatActivity {
             if (chip == null) continue;
             if (chip == activeChip) {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_active);
-                chip.setTextColor(Color.parseColor("#134E4A"));
+                chip.setTextColor(Color.parseColor("#00F0FF"));
             } else {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                chip.setTextColor(Color.parseColor("#334155"));
+                chip.setTextColor(Color.parseColor("#CBD5E1"));
             }
         }
     }
@@ -708,21 +717,21 @@ public class EspDeviceActivity extends AppCompatActivity {
         if (tvAquaTimerSummary != null) {
             if (dailyTimerEnabled) {
                 tvAquaTimerSummary.setText("Bật " + onText + " • Tắt " + offText + " (Lặp mỗi ngày)");
-                tvAquaTimerSummary.setTextColor(Color.parseColor("#047857"));
+                tvAquaTimerSummary.setTextColor(Color.parseColor("#34D399"));
             } else {
                 tvAquaTimerSummary.setText("Đang tắt (" + onText + " – " + offText + ") • Chạm để cài giờ");
-                tvAquaTimerSummary.setTextColor(Color.parseColor("#64748B"));
+                tvAquaTimerSummary.setTextColor(Color.parseColor("#94A3B8"));
             }
         }
         if (tvAquaTimerBadge != null) {
             if (dailyTimerEnabled) {
                 tvAquaTimerBadge.setText("ĐANG BẬT");
                 tvAquaTimerBadge.setBackgroundResource(R.drawable.bg_effect_pill_active);
-                tvAquaTimerBadge.setTextColor(Color.parseColor("#047857"));
+                tvAquaTimerBadge.setTextColor(Color.parseColor("#34D399"));
             } else {
                 tvAquaTimerBadge.setText("CÀI GIỜ");
                 tvAquaTimerBadge.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                tvAquaTimerBadge.setTextColor(Color.parseColor("#0F766E"));
+                tvAquaTimerBadge.setTextColor(Color.parseColor("#00E5FF"));
             }
         }
     }
@@ -748,7 +757,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvEn.setText("Bật hẹn giờ hàng ngày");
         tvEn.setTextSize(14);
         tvEn.setTypeface(null, Typeface.BOLD);
-        tvEn.setTextColor(Color.parseColor("#0F172A"));
+        tvEn.setTextColor(Color.parseColor("#F1F5F9"));
         SwitchCompat swEn = new SwitchCompat(this);
         swEn.setChecked(selEnabled[0]);
         swEn.setOnCheckedChangeListener((b, checked) -> selEnabled[0] = checked);
@@ -765,12 +774,12 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvOnLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tvOnLabel.setText("☀️ Giờ tự động BẬT:");
         tvOnLabel.setTextSize(13);
-        tvOnLabel.setTextColor(Color.parseColor("#334155"));
+        tvOnLabel.setTextColor(Color.parseColor("#CBD5E1"));
         TextView tvOnPick = new TextView(this);
         tvOnPick.setText(String.format(Locale.US, "%02d:%02d", selOnH[0], selOnM[0]));
         tvOnPick.setTextSize(15);
         tvOnPick.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        tvOnPick.setTextColor(Color.parseColor("#0F766E"));
+        tvOnPick.setTextColor(Color.parseColor("#00E5FF"));
         tvOnPick.setBackgroundResource(R.drawable.bg_voice_circle_cyan);
         tvOnPick.setPadding(dpToPx(14), dpToPx(7), dpToPx(14), dpToPx(7));
         tvOnPick.setOnClickListener(v -> new TimePickerDialog(this, (view, hourOfDay, minute) -> {
@@ -793,12 +802,12 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvOffLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tvOffLabel.setText("🌙 Giờ tự động TẮT:");
         tvOffLabel.setTextSize(13);
-        tvOffLabel.setTextColor(Color.parseColor("#334155"));
+        tvOffLabel.setTextColor(Color.parseColor("#CBD5E1"));
         TextView tvOffPick = new TextView(this);
         tvOffPick.setText(String.format(Locale.US, "%02d:%02d", selOffH[0], selOffM[0]));
         tvOffPick.setTextSize(15);
         tvOffPick.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        tvOffPick.setTextColor(Color.parseColor("#0F766E"));
+        tvOffPick.setTextColor(Color.parseColor("#00E5FF"));
         tvOffPick.setBackgroundResource(R.drawable.bg_voice_circle_cyan);
         tvOffPick.setPadding(dpToPx(14), dpToPx(7), dpToPx(14), dpToPx(7));
         tvOffPick.setOnClickListener(v -> new TimePickerDialog(this, (view, hourOfDay, minute) -> {
@@ -815,7 +824,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         TextView tvNote = new TextView(this);
         tvNote.setText("Lịch chạy trực tiếp trên ESP32-C3 (múi giờ VN). Đèn tự bật/tắt đúng giờ ngay cả khi tắt điện thoại.");
         tvNote.setTextSize(11);
-        tvNote.setTextColor(Color.parseColor("#64748B"));
+        tvNote.setTextColor(Color.parseColor("#94A3B8"));
         root.addView(tvNote);
 
         new AlertDialog.Builder(this)
@@ -908,7 +917,7 @@ public class EspDeviceActivity extends AppCompatActivity {
                 switchEcoMode.setChecked(true);
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Đang bật • Light Sleep (10MHz)");
-                    tvPmModeBadge.setTextColor(Color.parseColor("#047857"));
+                    tvPmModeBadge.setTextColor(Color.parseColor("#34D399"));
                 }
             }
         } else if (lower.contains("đọc sách") || lower.contains("ấm") || lower.contains("vàng") || lower.contains("warm")) {
@@ -1227,7 +1236,7 @@ public class EspDeviceActivity extends AppCompatActivity {
 
             if (tvOnlineBadge != null) {
                 tvOnlineBadge.setText("NGOẠI TUYẾN");
-                tvOnlineBadge.setTextColor(Color.parseColor("#BA1A1A"));
+                tvOnlineBadge.setTextColor(Color.parseColor("#F87171"));
             }
 
             if (espApp.localDeviceMap.containsKey(device.getNodeId())) {
@@ -1273,7 +1282,7 @@ public class EspDeviceActivity extends AppCompatActivity {
 
             if (tvOnlineBadge != null) {
                 tvOnlineBadge.setText("TRỰC TUYẾN • LAN");
-                tvOnlineBadge.setTextColor(Color.parseColor("#047857"));
+                tvOnlineBadge.setTextColor(Color.parseColor("#34D399"));
             }
             if (espApp.localDeviceMap.containsKey(device.getNodeId())) {
 
@@ -1337,10 +1346,10 @@ public class EspDeviceActivity extends AppCompatActivity {
             if (isOn) {
                 ivHeroPower.setBackgroundResource(R.drawable.bg_hero_power_on);
                 ivHeroPower.setImageResource(R.drawable.ic_switch_on);
-                if (haloGlow != null) haloGlow.setVisibility(View.VISIBLE);
+                startHaloPulse();
                 if (tvHeroPowerStatus != null) {
                     tvHeroPowerStatus.setText("ĐANG BẬT");
-                    tvHeroPowerStatus.setTextColor(Color.parseColor("#115E59"));
+                    tvHeroPowerStatus.setTextColor(Color.parseColor("#00F0FF"));
                 }
                 if (tvHeroPowerSub != null) {
                     int curB = brightnessParam != null ? (int) brightnessParam.getValue() : 85;
@@ -1349,17 +1358,17 @@ public class EspDeviceActivity extends AppCompatActivity {
                 }
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Hiệu năng cao • 80MHz (Đèn bật)");
-                    tvPmModeBadge.setTextColor(Color.parseColor("#64748B"));
+                    tvPmModeBadge.setTextColor(Color.parseColor("#94A3B8"));
                 }
                 if (tvEcoStatePill != null) {
                     tvEcoStatePill.setText("80 MHz");
                     tvEcoStatePill.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                    tvEcoStatePill.setTextColor(Color.parseColor("#334155"));
+                    tvEcoStatePill.setTextColor(Color.parseColor("#CBD5E1"));
                 }
             } else {
                 ivHeroPower.setBackgroundResource(R.drawable.bg_hero_power_off);
                 ivHeroPower.setImageResource(R.drawable.ic_switch_off);
-                if (haloGlow != null) haloGlow.setVisibility(View.INVISIBLE);
+                stopHaloPulse();
                 if (tvHeroPowerStatus != null) {
                     tvHeroPowerStatus.setText("ĐÃ TẮT");
                     tvHeroPowerStatus.setTextColor(Color.parseColor("#94A3B8"));
@@ -1369,12 +1378,12 @@ public class EspDeviceActivity extends AppCompatActivity {
                 }
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Đang tiết kiệm điện • Light Sleep");
-                    tvPmModeBadge.setTextColor(Color.parseColor("#047857"));
+                    tvPmModeBadge.setTextColor(Color.parseColor("#34D399"));
                 }
                 if (tvEcoStatePill != null) {
                     tvEcoStatePill.setText("ECO ON");
                     tvEcoStatePill.setBackgroundResource(R.drawable.bg_effect_pill_active);
-                    tvEcoStatePill.setTextColor(Color.parseColor("#047857"));
+                    tvEcoStatePill.setTextColor(Color.parseColor("#34D399"));
                 }
             }
         }
@@ -1532,13 +1541,13 @@ public class EspDeviceActivity extends AppCompatActivity {
             tvKey.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
             tvKey.setText(rows[i][0]);
             tvKey.setTextSize(12);
-            tvKey.setTextColor(Color.parseColor("#475569"));
+            tvKey.setTextColor(Color.parseColor("#94A3B8"));
 
             TextView tvVal = new TextView(this);
             tvVal.setText(rows[i][1]);
             tvVal.setTextSize(12);
             tvVal.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            tvVal.setTextColor(Color.parseColor("#0F766E"));
+            tvVal.setTextColor(Color.parseColor("#00E5FF"));
 
             row.addView(tvKey);
             row.addView(tvVal);
@@ -1551,7 +1560,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvChartTitle.setText("📈 Đồ thị Công suất & Độ sáng trực tiếp (%)");
         tvChartTitle.setTextSize(12);
         tvChartTitle.setTypeface(null, Typeface.BOLD);
-        tvChartTitle.setTextColor(Color.parseColor("#0F172A"));
+        tvChartTitle.setTextColor(Color.parseColor("#F1F5F9"));
         tvChartTitle.setPadding(0, dpToPx(12), 0, dpToPx(6));
         root.addView(tvChartTitle);
 
@@ -1567,20 +1576,20 @@ public class EspDeviceActivity extends AppCompatActivity {
             private final Path fillPath = new Path();
 
             {
-                gridPaint.setColor(Color.parseColor("#E2E8F0"));
+                gridPaint.setColor(Color.parseColor("#223047"));
                 gridPaint.setStrokeWidth(dpToPx(1));
 
-                linePaint.setColor(Color.parseColor("#00687A"));
+                linePaint.setColor(Color.parseColor("#00E5FF"));
                 linePaint.setStyle(Paint.Style.STROKE);
                 linePaint.setStrokeWidth(dpToPx(2));
 
-                fillPaint.setColor(Color.parseColor("#2200A3BF"));
+                fillPaint.setColor(Color.parseColor("#2800F0FF"));
                 fillPaint.setStyle(Paint.Style.FILL);
 
-                dotPaint.setColor(Color.parseColor("#00A3BF"));
+                dotPaint.setColor(Color.parseColor("#00F0FF"));
                 dotPaint.setStyle(Paint.Style.FILL);
 
-                textPaint.setColor(Color.parseColor("#64748B"));
+                textPaint.setColor(Color.parseColor("#94A3B8"));
                 textPaint.setTextSize(dpToPx(9));
                 textPaint.setTypeface(Typeface.MONOSPACE);
             }
@@ -1646,7 +1655,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvLogTitle.setText("📋 Nhật ký sự kiện gần nhất (Recent Events)");
         tvLogTitle.setTextSize(12);
         tvLogTitle.setTypeface(null, Typeface.BOLD);
-        tvLogTitle.setTextColor(Color.parseColor("#0F172A"));
+        tvLogTitle.setTextColor(Color.parseColor("#F1F5F9"));
         tvLogTitle.setPadding(0, dpToPx(12), 0, dpToPx(4));
         root.addView(tvLogTitle);
 
@@ -1659,7 +1668,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvLogs.setText(sb.toString());
         tvLogs.setTextSize(11);
         tvLogs.setTypeface(Typeface.MONOSPACE);
-        tvLogs.setTextColor(Color.parseColor("#334155"));
+        tvLogs.setTextColor(Color.parseColor("#CBD5E1"));
         tvLogs.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
         tvLogs.setPadding(boxPad, dpToPx(8), boxPad, dpToPx(8));
         root.addView(tvLogs);
@@ -1696,5 +1705,57 @@ public class EspDeviceActivity extends AppCompatActivity {
         rlParam.setAlpha(1);
         rlProgress.setVisibility(View.GONE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+    }
+
+    private void animateTapPop(View v) {
+        if (v == null) return;
+        v.animate().cancel();
+        v.setScaleX(0.92f);
+        v.setScaleY(0.92f);
+        v.animate()
+                .scaleX(1.0f)
+                .scaleY(1.0f)
+                .setDuration(220)
+                .setInterpolator(new OvershootInterpolator(2.0f))
+                .start();
+    }
+
+    private void startHaloPulse() {
+        if (haloGlow == null) return;
+        haloGlow.setVisibility(View.VISIBLE);
+        if (haloPulseAnimator != null && haloPulseAnimator.isRunning()) {
+            return;
+        }
+        ObjectAnimator scaleX = ObjectAnimator.ofFloat(haloGlow, "scaleX", 0.94f, 1.10f);
+        scaleX.setRepeatCount(ValueAnimator.INFINITE);
+        scaleX.setRepeatMode(ValueAnimator.REVERSE);
+        scaleX.setDuration(1800);
+
+        ObjectAnimator scaleY = ObjectAnimator.ofFloat(haloGlow, "scaleY", 0.94f, 1.10f);
+        scaleY.setRepeatCount(ValueAnimator.INFINITE);
+        scaleY.setRepeatMode(ValueAnimator.REVERSE);
+        scaleY.setDuration(1800);
+
+        ObjectAnimator alpha = ObjectAnimator.ofFloat(haloGlow, "alpha", 0.50f, 1.0f);
+        alpha.setRepeatCount(ValueAnimator.INFINITE);
+        alpha.setRepeatMode(ValueAnimator.REVERSE);
+        alpha.setDuration(1800);
+
+        haloPulseAnimator = new AnimatorSet();
+        haloPulseAnimator.playTogether(scaleX, scaleY, alpha);
+        haloPulseAnimator.start();
+    }
+
+    private void stopHaloPulse() {
+        if (haloPulseAnimator != null) {
+            haloPulseAnimator.cancel();
+            haloPulseAnimator = null;
+        }
+        if (haloGlow != null) {
+            haloGlow.setScaleX(1.0f);
+            haloGlow.setScaleY(1.0f);
+            haloGlow.setAlpha(1.0f);
+            haloGlow.setVisibility(View.INVISIBLE);
+        }
     }
 }

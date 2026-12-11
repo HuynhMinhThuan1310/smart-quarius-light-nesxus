@@ -1,12 +1,17 @@
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.MaterialComponents.Light.DarkActionBar">
-
+    <!-- Base application theme: Nexus Smart Aquarium Dark Midnight Abyss -->
+    <style name="AppTheme" parent="Theme.MaterialComponents">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
-
+        <item name="android:windowBackground">@color/color_background</item>
+        <item name="android:statusBarColor">@color/colorPrimaryDark</item>
+        <item name="android:navigationBarColor">@color/colorPrimaryDark</item>
+        <item name="android:textColorPrimary">@color/color_text</item>
+        <item name="android:textColorSecondary">@color/color_text_secondary</item>
+        <item name="colorSurface">@color/surface_container</item>
+        <item name="colorOnSurface">@color/on_surface</item>
     </style>
 
     <style name="AppTheme.NoActionBar">
@@ -21,18 +26,18 @@
 
     <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar" />
 
-    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.MaterialComponents.Light" />
+    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.MaterialComponents.Dark" />
 
     <style name="AppTheme.WhiteAccent">
-        <item name="colorAccent">@android:color/white</item> <!-- Whatever color you want-->
+        <item name="colorAccent">@android:color/white</item>
     </style>
 
     <style name="AppTheme.OrangeAccent">
-        <item name="colorAccent">@color/color_orange</item> <!-- Whatever color you want-->
+        <item name="colorAccent">@color/color_orange</item>
     </style>
 
     <style name="AppTheme.PurpleAccent">
-        <item name="colorAccent">@color/colorPrimary</item> <!-- Whatever color you want-->
+        <item name="colorAccent">@color/colorPrimary</item>
     </style>
 
 </resources>

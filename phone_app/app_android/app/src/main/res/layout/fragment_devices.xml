@@ -61,27 +61,27 @@
                 android:layout_marginBottom="4dp"
                 android:orientation="horizontal">
 
-                <!-- Action Chip 1: Bật tất cả -->
+                <!-- Action Chip 1: Bật tất cả (Vibrant Electric Cyan Pill) -->
                 <LinearLayout
                     android:id="@+id/chip_action_all_on"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_preset_chip"
+                    android:background="@drawable/bg_chip_cyan_solid"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="14dp"
-                    android:paddingTop="7dp"
-                    android:paddingEnd="14dp"
-                    android:paddingBottom="7dp">
+                    android:paddingStart="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="⚡ Bật tất cả"
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="#04151F"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>

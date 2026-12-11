@@ -6,7 +6,7 @@
     android:id="@+id/params_parent_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FF"
+    android:background="#0A0F1A"
     tools:context="com.espressif.ui.activities.EspDeviceActivity"
     tools:showIn="@layout/activity_esp_device">
 
@@ -25,7 +25,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_alignParentTop="true"
-        android:background="#F8F9FF"
+        android:background="#0A0F1A"
         android:paddingStart="14dp"
         android:paddingEnd="14dp">
 
@@ -45,7 +45,7 @@
                 android:layout_height="18dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_arrow_left"
-                app:tint="#334155" />
+                app:tint="#2A3950" />
         </FrameLayout>
 
         <!-- Center Title + LAN Status -->
@@ -69,7 +69,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="Đèn RGB Phòng Khách"
-                    android:textColor="#0F172A"
+                    android:textColor="#1D293E"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -80,7 +80,7 @@
                     android:layout_marginStart="5dp"
                     android:src="@drawable/ic_lock"
                     android:visibility="visible"
-                    app:tint="#0D9488" />
+                    app:tint="#00E5FF" />
             </LinearLayout>
 
             <LinearLayout
@@ -104,7 +104,7 @@
                     android:fontFamily="monospace"
                     android:letterSpacing="0.05"
                     android:text="TRỰC TUYẾN • LAN"
-                    android:textColor="#047857"
+                    android:textColor="#34D399"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -143,7 +143,7 @@
                 android:layout_height="18dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_node_info"
-                app:tint="#334155" />
+                app:tint="#2A3950" />
         </FrameLayout>
 
         <!-- Bottom subtle border line -->
@@ -151,7 +151,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_alignParentBottom="true"
-            android:background="#E2E8F0" />
+            android:background="#223047" />
     </RelativeLayout>
 
     <!-- MAIN SCROLLABLE VIEW (Above Fixed Bottom Dock) -->
@@ -184,16 +184,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    card_view:cardBackgroundColor="#FFFFFF"
-                    card_view:cardCornerRadius="16dp"
+                    card_view:cardBackgroundColor="#141C2B"
+                    card_view:cardCornerRadius="20dp"
                     card_view:cardElevation="1dp"
-                    card_view:strokeColor="#E2E8F0"
+                    card_view:strokeColor="#2B00F0FF"
                     card_view:strokeWidth="1dp">
 
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:padding="14dp">
+                        android:padding="14dp" android:background="@drawable/bg_hero_card_dark">
 
                         <!-- Voice Assistant Button (Top Right 36dp circle) -->
                         <ImageView
@@ -251,7 +251,7 @@
                                 android:fontFamily="monospace"
                                 android:letterSpacing="0.06"
                                 android:text="ĐANG BẬT"
-                                android:textColor="#115E59"
+                                android:textColor="#00F0FF"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -262,7 +262,7 @@
                                 android:layout_marginTop="2dp"
                                 android:fontFamily="monospace"
                                 android:text="9.6W • 12V DC • Hiệu suất: 92%"
-                                android:textColor="#64748B"
+                                android:textColor="#94A3B8"
                                 android:textSize="11sp" />
                         </LinearLayout>
                     </RelativeLayout>
@@ -274,10 +274,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    card_view:cardBackgroundColor="#FFFFFF"
+                    card_view:cardBackgroundColor="#141C2B"
                     card_view:cardCornerRadius="16dp"
                     card_view:cardElevation="1dp"
-                    card_view:strokeColor="#E2E8F0"
+                    card_view:strokeColor="#223047"
                     card_view:strokeWidth="1dp">
 
                     <LinearLayout
@@ -309,7 +309,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Vòng màu RGB"
-                                    android:textColor="#0F172A"
+                                    android:textColor="#1D293E"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -327,7 +327,7 @@
                                 android:paddingEnd="10dp"
                                 android:paddingBottom="3dp"
                                 android:text="#00F0FF"
-                                android:textColor="#115E59"
+                                android:textColor="#00F0FF"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
                         </RelativeLayout>
@@ -372,7 +372,7 @@
                                         android:layout_marginTop="3dp"
                                         android:fontFamily="monospace"
                                         android:text="LIVE PREVIEW"
-                                        android:textColor="#475569"
+                                        android:textColor="#94A3B8"
                                         android:textSize="8sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -393,7 +393,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
                                 android:text="BÃO HÒA"
-                                android:textColor="#64748B"
+                                android:textColor="#94A3B8"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
 
@@ -409,9 +409,9 @@
                                 app:tsb_progress="100"
                                 app:tsb_progress_value_float="false"
                                 app:tsb_show_thumb_text="none"
-                                app:tsb_thumb_color="#00687A"
+                                app:tsb_thumb_color="#00E5FF"
                                 app:tsb_thumb_size="16dp"
-                                app:tsb_track_background_color="#E2E8F0"
+                                app:tsb_track_background_color="#223047"
                                 app:tsb_track_background_size="5dp"
                                 app:tsb_track_progress_color="#00A3BF"
                                 app:tsb_track_progress_size="6dp" />
@@ -422,7 +422,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
                                 android:text="100%"
-                                android:textColor="#334155"
+                                android:textColor="#2A3950"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -436,10 +436,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
                     android:visibility="gone"
-                    card_view:cardBackgroundColor="#FFFFFF"
+                    card_view:cardBackgroundColor="#141C2B"
                     card_view:cardCornerRadius="16dp"
                     card_view:cardElevation="1dp"
-                    card_view:strokeColor="#E2E8F0"
+                    card_view:strokeColor="#223047"
                     card_view:strokeWidth="1dp">
 
                     <LinearLayout
@@ -458,7 +458,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_alignParentStart="true"
                                 android:text="Không gian màu (Presets)"
-                                android:textColor="#1E293B"
+                                android:textColor="#223047"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -509,7 +509,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Daylight"
-                                        android:textColor="#334155"
+                                        android:textColor="#2A3950"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -540,7 +540,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Warm White"
-                                        android:textColor="#334155"
+                                        android:textColor="#2A3950"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -571,7 +571,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Ocean Blue ✓"
-                                        android:textColor="#134E4A"
+                                        android:textColor="#00F0FF"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -602,7 +602,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Sunset"
-                                        android:textColor="#334155"
+                                        android:textColor="#2A3950"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -632,7 +632,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Neon Party"
-                                        android:textColor="#334155"
+                                        android:textColor="#2A3950"
                                         android:textSize="11sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -645,7 +645,7 @@
                             android:layout_height="1dp"
                             android:layout_marginTop="10dp"
                             android:layout_marginBottom="8dp"
-                            android:background="#F1F5F9" />
+                            android:background="#1D293E" />
 
                         <!-- Compact Effect Pills 4-Column Row -->
                         <LinearLayout
@@ -669,7 +669,7 @@
                                 android:paddingTop="7dp"
                                 android:paddingBottom="7dp"
                                 android:text="✨ Thở"
-                                android:textColor="#134E4A"
+                                android:textColor="#00F0FF"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -688,7 +688,7 @@
                                 android:paddingTop="7dp"
                                 android:paddingBottom="7dp"
                                 android:text="⚡ Chớp tắt"
-                                android:textColor="#334155"
+                                android:textColor="#2A3950"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -707,7 +707,7 @@
                                 android:paddingTop="7dp"
                                 android:paddingBottom="7dp"
                                 android:text="🌈 Cầu vồng"
-                                android:textColor="#334155"
+                                android:textColor="#2A3950"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -725,7 +725,7 @@
                                 android:paddingTop="7dp"
                                 android:paddingBottom="7dp"
                                 android:text="💡 Tĩnh"
-                                android:textColor="#334155"
+                                android:textColor="#2A3950"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -738,10 +738,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    card_view:cardBackgroundColor="#FFFFFF"
+                    card_view:cardBackgroundColor="#141C2B"
                     card_view:cardCornerRadius="16dp"
                     card_view:cardElevation="1dp"
-                    card_view:strokeColor="#E2E8F0"
+                    card_view:strokeColor="#223047"
                     card_view:strokeWidth="1dp">
 
                     <LinearLayout
@@ -768,13 +768,13 @@
                                     android:layout_height="16dp"
                                     android:layout_marginEnd="6dp"
                                     android:src="@drawable/ic_brightness_high"
-                                    app:tint="#0F766E" />
+                                    app:tint="#00E5FF" />
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Độ sáng đèn"
-                                    android:textColor="#0F172A"
+                                    android:textColor="#1D293E"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -787,7 +787,7 @@
                                 android:layout_centerVertical="true"
                                 android:fontFamily="monospace"
                                 android:text="85%"
-                                android:textColor="#115E59"
+                                android:textColor="#00F0FF"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </RelativeLayout>
@@ -820,11 +820,11 @@
                                 app:tsb_progress="85"
                                 app:tsb_progress_value_float="false"
                                 app:tsb_show_thumb_text="none"
-                                app:tsb_thumb_color="#00687A"
+                                app:tsb_thumb_color="#00E5FF"
                                 app:tsb_thumb_size="18dp"
-                                app:tsb_track_background_color="#E2E8F0"
+                                app:tsb_track_background_color="#223047"
                                 app:tsb_track_background_size="5dp"
-                                app:tsb_track_progress_color="#00687A"
+                                app:tsb_track_progress_color="#00E5FF"
                                 app:tsb_track_progress_size="6dp" />
 
                             <ImageView
@@ -834,7 +834,7 @@
                                 android:layout_alignParentEnd="true"
                                 android:layout_centerVertical="true"
                                 android:src="@drawable/ic_brightness_high"
-                                app:tint="#0F766E" />
+                                app:tint="#00E5FF" />
                         </RelativeLayout>
 
                         <!-- Hidden CCT Kelvin Temperature Section (WS2812 RGB only) -->
@@ -849,7 +849,7 @@
                                 android:layout_height="1dp"
                                 android:layout_marginTop="8dp"
                                 android:layout_marginBottom="10dp"
-                                android:background="#F1F5F9" />
+                                android:background="#1D293E" />
 
                             <RelativeLayout
                                 android:layout_width="match_parent"
@@ -873,7 +873,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Nhiệt độ màu (CCT)"
-                                        android:textColor="#0F172A"
+                                        android:textColor="#1D293E"
                                         android:textSize="12sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
@@ -886,7 +886,7 @@
                                     android:layout_centerVertical="true"
                                     android:fontFamily="monospace"
                                     android:text="4500K • Trung tính"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </RelativeLayout>
@@ -911,7 +911,7 @@
                                     app:tsb_progress="50"
                                     app:tsb_progress_value_float="false"
                                     app:tsb_show_thumb_text="none"
-                                    app:tsb_thumb_color="#0F172A"
+                                    app:tsb_thumb_color="#1D293E"
                                     app:tsb_thumb_size="18dp"
                                     app:tsb_track_background_color="@android:color/transparent"
                                     app:tsb_track_background_size="4dp"
@@ -952,10 +952,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    card_view:cardBackgroundColor="#FFFFFF"
+                    card_view:cardBackgroundColor="#141C2B"
                     card_view:cardCornerRadius="16dp"
                     card_view:cardElevation="1dp"
-                    card_view:strokeColor="#E2E8F0"
+                    card_view:strokeColor="#223047"
                     card_view:strokeWidth="1dp">
 
                     <LinearLayout
@@ -976,7 +976,7 @@
                                 android:layout_alignParentStart="true"
                                 android:layout_centerVertical="true"
                                 android:text="Chế độ Đèn Hồ Cá"
-                                android:textColor="#0F172A"
+                                android:textColor="#1D293E"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -993,7 +993,7 @@
                                 android:paddingEnd="9dp"
                                 android:paddingBottom="3dp"
                                 android:text="☀️ 0h 00m / 8h"
-                                android:textColor="#115E59"
+                                android:textColor="#00F0FF"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </RelativeLayout>
@@ -1022,7 +1022,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="☀️ Daylight"
-                                    android:textColor="#134E4A"
+                                    android:textColor="#00F0FF"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1039,7 +1039,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="🌿 Thủy sinh"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1056,7 +1056,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="🌅 Bình minh"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1073,7 +1073,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="🌙 Ánh trăng"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1090,7 +1090,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="🐟 Cho ăn"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1107,7 +1107,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="🔧 Vệ sinh"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1123,7 +1123,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="💧 Thích nghi"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -1135,7 +1135,7 @@
                             android:layout_height="1dp"
                             android:layout_marginTop="12dp"
                             android:layout_marginBottom="10dp"
-                            android:background="#F1F5F9" />
+                            android:background="#1D293E" />
 
                         <!-- WS2812B Natural Aquarium Effects Row -->
                         <TextView
@@ -1143,7 +1143,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="7dp"
                             android:text="Hiệu ứng tự nhiên (WS2812B)"
-                            android:textColor="#0F172A"
+                            android:textColor="#1D293E"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
@@ -1170,7 +1170,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="💡 Tĩnh"
-                                    android:textColor="#134E4A"
+                                    android:textColor="#00F0FF"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1187,7 +1187,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="🌊 Sóng nước"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1204,7 +1204,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="☁️ Mây trôi"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -1220,7 +1220,7 @@
                                     android:paddingEnd="11dp"
                                     android:paddingBottom="7dp"
                                     android:text="⛈️ Mưa giông"
-                                    android:textColor="#334155"
+                                    android:textColor="#2A3950"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -1232,7 +1232,7 @@
                             android:layout_height="1dp"
                             android:layout_marginTop="12dp"
                             android:layout_marginBottom="10dp"
-                            android:background="#F1F5F9" />
+                            android:background="#1D293E" />
 
                         <!-- Auto 24h Circadian Cycle Row -->
                         <RelativeLayout
@@ -1252,7 +1252,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Chu kỳ Mặt trời 24h tự động"
-                                    android:textColor="#0F172A"
+                                    android:textColor="#1D293E"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
@@ -1261,7 +1261,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
                                     android:text="06h Bình minh • 08h Thủy sinh • 19h Trăng • 22h Ngủ"
-                                    android:textColor="#64748B"
+                                    android:textColor="#94A3B8"
                                     android:textSize="10sp" />
                             </LinearLayout>
 
@@ -1271,8 +1271,8 @@
                                 android:layout_height="wrap_content"
                                 android:layout_alignParentEnd="true"
                                 android:layout_centerVertical="true"
-                                app:thumbTint="#00687A"
-                                app:trackTint="#CBD5E1" />
+                                app:thumbTint="#00E5FF"
+                                app:trackTint="#2A3950" />
                         </RelativeLayout>
 
                         <!-- Divider -->
@@ -1281,7 +1281,7 @@
                             android:layout_height="1dp"
                             android:layout_marginTop="12dp"
                             android:layout_marginBottom="10dp"
-                            android:background="#F1F5F9" />
+                            android:background="#1D293E" />
 
                         <!-- Per-Device Daily ON/OFF Schedule Timer Row -->
                         <RelativeLayout
@@ -1304,7 +1304,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="⏰ Hẹn giờ Bật / Tắt hàng ngày"
-                                    android:textColor="#0F172A"
+                                    android:textColor="#1D293E"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
@@ -1314,7 +1314,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
                                     android:text="Đang tắt • Chạm để cài giờ (VD: 07:00 – 21:00)"
-                                    android:textColor="#64748B"
+                                    android:textColor="#94A3B8"
                                     android:textSize="10sp" />
                             </LinearLayout>
 
@@ -1331,7 +1331,7 @@
                                 android:paddingEnd="10dp"
                                 android:paddingBottom="5dp"
                                 android:text="CÀI GIỜ"
-                                android:textColor="#0F766E"
+                                android:textColor="#00E5FF"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </RelativeLayout>
@@ -1344,10 +1344,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    card_view:cardBackgroundColor="#FFFFFF"
+                    card_view:cardBackgroundColor="#141C2B"
                     card_view:cardCornerRadius="16dp"
                     card_view:cardElevation="1dp"
-                    card_view:strokeColor="#E2E8F0"
+                    card_view:strokeColor="#223047"
                     card_view:strokeWidth="1dp">
 
                     <LinearLayout
@@ -1402,7 +1402,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Tiết kiệm năng lượng tự động"
-                                    android:textColor="#0F172A"
+                                    android:textColor="#1D293E"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
@@ -1413,7 +1413,7 @@
                                     android:layout_marginTop="2dp"
                                     android:fontFamily="monospace"
                                     android:text="Hiệu năng cao • 80MHz"
-                                    android:textColor="#64748B"
+                                    android:textColor="#94A3B8"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -1431,7 +1431,7 @@
                                 android:paddingEnd="10dp"
                                 android:paddingBottom="4dp"
                                 android:text="80 MHz"
-                                android:textColor="#334155"
+                                android:textColor="#2A3950"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </RelativeLayout>
@@ -1473,7 +1473,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:background="#F8F9FF"
+        android:background="#0A0F1A"
         android:orientation="vertical"
         android:paddingStart="14dp"
         android:paddingTop="6dp"
@@ -1483,10 +1483,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            card_view:cardBackgroundColor="#FFFFFF"
+            card_view:cardBackgroundColor="#141C2B"
             card_view:cardCornerRadius="16dp"
             card_view:cardElevation="3dp"
-            card_view:strokeColor="#E2E8F0"
+            card_view:strokeColor="#223047"
             card_view:strokeWidth="1dp">
 
             <LinearLayout
@@ -1520,7 +1520,7 @@
                             android:layout_height="20dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_mic_voice"
-                            app:tint="#115E59" />
+                            app:tint="#00F0FF" />
                     </FrameLayout>
 
                     <TextView
@@ -1528,7 +1528,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Giọng nói"
-                        android:textColor="#1E293B"
+                        android:textColor="#223047"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -1554,7 +1554,7 @@
                             android:layout_height="20dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_insights_pulse"
-                            app:tint="#334155" />
+                            app:tint="#2A3950" />
                     </FrameLayout>
 
                     <TextView
@@ -1562,7 +1562,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Insights"
-                        android:textColor="#1E293B"
+                        android:textColor="#223047"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -1592,7 +1592,7 @@
                                 android:layout_height="20dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_ota_cloud"
-                                app:tint="#334155" />
+                                app:tint="#2A3950" />
                         </FrameLayout>
 
                         <View
@@ -1607,7 +1607,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="OTA"
-                        android:textColor="#1E293B"
+                        android:textColor="#223047"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -1633,7 +1633,7 @@
                             android:layout_height="20dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_share_nodes"
-                            app:tint="#334155" />
+                            app:tint="#2A3950" />
                     </FrameLayout>
 
                     <TextView
@@ -1641,7 +1641,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Chia sẻ"
-                        android:textColor="#1E293B"
+                        android:textColor="#223047"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>

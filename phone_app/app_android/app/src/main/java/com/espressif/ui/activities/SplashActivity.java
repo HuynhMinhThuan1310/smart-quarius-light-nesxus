@@ -19,8 +19,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.View;
 
 import com.espressif.AppConstants;
 import com.espressif.EspApplication;
@@ -35,16 +38,34 @@ public class SplashActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
+        View splashContent = findViewById(R.id.ll_splash_content);
+        if (splashContent != null) {
+            splashContent.setAlpha(0f);
+            splashContent.setScaleX(0.92f);
+            splashContent.setScaleY(0.92f);
+            splashContent.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(380)
+                    .start();
+        }
+
         SharedPreferences sharedPreferences = getSharedPreferences(AppConstants.ESP_PREFERENCES, Context.MODE_PRIVATE);
         String email = sharedPreferences.getString(AppConstants.KEY_EMAIL, "");
         String accessToken = sharedPreferences.getString(AppConstants.KEY_ACCESS_TOKEN, "");
         Log.d(TAG, "Email : " + email);
 
-        if (TextUtils.isEmpty(email) || TextUtils.isEmpty(accessToken)) {
-            launchStartupScreen();
-        } else {
-            launchHomeScreen();
-        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            if (TextUtils.isEmpty(email) || TextUtils.isEmpty(accessToken)) {
+                launchStartupScreen();
+            } else {
+                launchHomeScreen();
+            }
+        }, 420);
     }
 
     private void launchHomeScreen() {
