@@ -161,7 +161,7 @@
     <!--Button text-->
     <string name="btn_register">Register</string>
     <string name="btn_registering">Registering&#8230;</string>
-    <string name="btn_login">Sign in</string>
+    <string name="btn_login">Đăng nhập</string>
     <string name="btn_signing_in">Signing in&#8230;</string>
     <string name="btn_confirm">Confirm</string>
     <string name="btn_confirming">Confirming&#8230;</string>
@@ -304,7 +304,7 @@
 
     <!--Other Strings-->
     <string name="read_terms_condition">Tôi đã đọc và đồng ý với Chính sách bảo mật và Điều khoản sử dụng.</string>
-    <string name="user_agreement">Khi tiếp tục, tôi xác nhận đã đọc và đồng ý với Chính sách bảo mật và Điều khoản sử dụng của Nexus Aquarium.</string>
+    <string name="user_agreement">Khi tiếp tục, tôi xác nhận đã đọc và đồng ý với Chính sách bảo mật và Điều khoản sử dụng của Nexus Aquarium Light.</string>
     <string name="login_with">Login with</string>
     <string name="use_email_id">or use your email id</string>
     <string name="forgot_password">Forgot password?</string>

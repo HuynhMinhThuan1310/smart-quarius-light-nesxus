@@ -16,7 +16,7 @@ def getGitHash = { ->
     }
 }
 
-def defaultAppName = "ESP RainMaker"
+def defaultAppName = "Nexus Aquarium Light"
 def defaultTransport = "Both"
 def defaultSecurity = "Sec1"
 def defaultPoP = ""

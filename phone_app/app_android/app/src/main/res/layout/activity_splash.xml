@@ -52,9 +52,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:letterSpacing="-0.02"
-            android:text="Nexus Aquarium"
+            android:text="Nexus Aquarium Light"
             android:textColor="@color/on_surface"
-            android:textSize="30sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
