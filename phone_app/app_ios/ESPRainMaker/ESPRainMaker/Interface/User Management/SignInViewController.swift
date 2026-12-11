@@ -734,7 +734,7 @@ extension SignInViewController: ESPLoginPresentationLogic {
                     }
                     message = desc
                 default:
-                    message = error?.description ?? "Đăng nhập thất bại. Vui lòng kiểm tra lại email/mật khẩu hoặc kết nối mạng."
+                    message = error?.localizedDescription ?? "Đăng nhập thất bại. Vui lòng kiểm tra lại email/mật khẩu hoặc kết nối mạng."
                 }
                 let alertController = UIAlertController(title: title,
                                                         message: message,

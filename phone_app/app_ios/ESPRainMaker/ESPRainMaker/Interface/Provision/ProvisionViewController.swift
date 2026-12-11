@@ -274,18 +274,30 @@ extension ProvisionViewController: UITableViewDataSource {
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "wifiListCell", for: indexPath) as! WifiListTableViewCell
+        let cellCardBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
+        let cellSelectedBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#103647") : UIColor(hexString: "#E0F2FE")
+        }
+        let cellText = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
         if indexPath.row == 0 {
-            cell.ssidLabel.text = "Select Wi-Fi Network"
+            cell.backgroundColor = cellCardBg
+            cell.ssidLabel.text = "Chọn mạng Wi-Fi"
+            cell.ssidLabel.textColor = cellText
             cell.signalImageView.isHidden = true
             cell.authenticationImageView.isHidden = true
         } else {
             let wifiNetwork = wifiDetailList[indexPath.row - 1]
             if wifiNetwork.ssid == currentSSIDLabel.text {
-                cell.backgroundColor = UIColor(hexString: "#8265E3").withAlphaComponent(0.6)
+                cell.backgroundColor = cellSelectedBg
             } else {
-                cell.backgroundColor = .white
+                cell.backgroundColor = cellCardBg
             }
             cell.ssidLabel.text = wifiDetailList[indexPath.row - 1].ssid
+            cell.ssidLabel.textColor = cellText
             setWifiIconImageFor(wifiSignalImageView: cell.signalImageView, wifiSecurityImageView: cell.authenticationImageView, network: wifiNetwork)
         }
         return cell

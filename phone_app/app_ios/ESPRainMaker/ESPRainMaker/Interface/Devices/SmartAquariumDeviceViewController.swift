@@ -1686,6 +1686,9 @@ class SmartAquariumDeviceViewController: UIViewController {
     }
 
     @objc private func appEnterForeground() {
+        if Configuration.shared.appConfiguration.supportLocalControl {
+            User.shared.startServiceDiscovery()
+        }
         startPolling()
         viewModel.refreshNodeInfo()
     }

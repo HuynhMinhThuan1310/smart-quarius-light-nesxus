@@ -25,20 +25,23 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         if window == nil {
             let newWindow = UIWindow(windowScene: windowScene)
-            let isDark = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
-            newWindow.overrideUserInterfaceStyle = isDark ? .dark : .light
             let storyboard = UIStoryboard(name: "Main", bundle: nil)
-            let rootVC = storyboard.instantiateInitialViewController()
-            if let tabVC = rootVC as? UITabBarController {
-                configureNexusTabBar(tabVC)
-            }
-            newWindow.rootViewController = rootVC
+            newWindow.rootViewController = storyboard.instantiateInitialViewController()
             window = newWindow
             newWindow.makeKeyAndVisible()
+        }
+        applySavedAppearance()
+        if let tabVC = window?.rootViewController as? UITabBarController {
+            configureNexusTabBar(tabVC)
         }
         if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
             appDelegate.window = window
         }
+    }
+
+    private func applySavedAppearance() {
+        let isDark = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
+        window?.overrideUserInterfaceStyle = isDark ? .dark : .light
     }
 
     /// Replace oversized legacy RainMaker tab PNGs with crisp SF Symbols & Vietnamese titles synced with Android (2 tabs: Thiết bị & Cài đặt)
@@ -70,6 +73,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
+        applySavedAppearance()
         if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
             appDelegate.window = window
         }

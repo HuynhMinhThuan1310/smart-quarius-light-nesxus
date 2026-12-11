@@ -60,6 +60,43 @@ class NodeDetailsViewController: UIViewController {
         let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(hideKeyboard))
         tapGestureRecognizer.cancelsTouchesInView = false
         view.addGestureRecognizer(tapGestureRecognizer)
+        applyNexusNodeDetailsTheme()
+    }
+
+    private func applyNexusNodeDetailsTheme() {
+        let bg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let dangerRed = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#FF6B7F") : UIColor(hexString: "#DC2626")
+        }
+        view.backgroundColor = bg
+        tableView?.backgroundColor = bg
+        loadingLabel?.textColor = textPrimary
+
+        func styleTopChrome(_ root: UIView) {
+            for sub in root.subviews {
+                if sub === tableView { continue }
+                if let lbl = sub as? UILabel {
+                    let low = (lbl.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if low == "node details" {
+                        lbl.text = "Thông tin thiết bị"
+                    }
+                    lbl.textColor = textPrimary
+                } else if let btn = sub as? UIButton {
+                    let low = (btn.title(for: .normal) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if low.contains("remove") || low.contains("delete") {
+                        btn.setTitle("Xóa thiết bị", for: .normal)
+                        btn.setTitleColor(dangerRed, for: .normal)
+                    }
+                }
+                styleTopChrome(sub)
+            }
+        }
+        styleTopChrome(view)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -389,6 +426,48 @@ extension NodeDetailsViewController: UITableViewDelegate {
 
     func tableView(_: UITableView, willDisplayFooterView view: UIView, forSection _: Int) {
         view.tintColor = .clear
+    }
+
+    func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
+        let cardBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        if let header = view as? NodeDetailsHeaderView {
+            header.contentView.backgroundColor = cardBg
+            header.headerLabel?.textColor = textPrimary
+            let raw = (header.headerLabel?.text ?? "").lowercased()
+            if raw == "node information" { header.headerLabel?.text = "Thông tin mạch" }
+            else if raw == "shared with" { header.headerLabel?.text = "Chia sẻ với" }
+            else if raw == "shared by" { header.headerLabel?.text = "Được chia sẻ bởi" }
+        }
+    }
+
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        let cardBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let textMuted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        cell.backgroundColor = cardBg
+        cell.contentView.backgroundColor = cardBg
+        func tintLabels(_ root: UIView) {
+            for sub in root.subviews {
+                if let lbl = sub as? UILabel {
+                    lbl.textColor = (lbl.font.pointSize <= 13) ? textMuted : textPrimary
+                } else if let tf = sub as? UITextField {
+                    tf.textColor = textPrimary
+                }
+                tintLabels(sub)
+            }
+        }
+        tintLabels(cell.contentView)
     }
 }
 
