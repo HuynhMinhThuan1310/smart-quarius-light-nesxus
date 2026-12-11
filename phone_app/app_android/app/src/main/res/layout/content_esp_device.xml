@@ -1069,6 +1069,12 @@
                                 android:textStyle="bold" />
                         </RelativeLayout>
 
+                        <LinearLayout
+                            android:id="@+id/ll_aqua_modes_block"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
                         <!-- Aquarium Spectrum Mode Chips -->
                         <HorizontalScrollView
                             android:layout_width="match_parent"
@@ -1306,13 +1312,13 @@
                             </LinearLayout>
                         </HorizontalScrollView>
 
-                        <!-- Divider -->
-                        <View
+                                                </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/ll_aqua_schedule_block"
                             android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="12dp"
-                            android:layout_marginBottom="10dp"
-                            android:background="@color/color_border" />
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
 
                         <!-- Auto 24h Circadian Cycle Row -->
                         <RelativeLayout
@@ -1415,6 +1421,7 @@
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
                         </RelativeLayout>
+                                            </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

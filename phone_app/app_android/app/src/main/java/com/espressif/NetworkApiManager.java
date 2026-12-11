@@ -64,18 +64,14 @@ public class NetworkApiManager {
 
                 @Override
                 public void onResponseFailure(Exception exception) {
-                    Log.e(TAG, "Error : " + exception.getMessage());
-                    Log.e(TAG, "Removing Node id : " + nodeId);
-                    espApp.localDeviceMap.remove(nodeId);
-                    updateParamValue(nodeId, body, listener);
+                    Log.e(TAG, "Local updateParamValue failed, falling back to Cloud once (keeping local entry): " + exception.getMessage());
+                    apiManager.updateParamValue(nodeId, body, listener);
                 }
 
                 @Override
                 public void onNetworkFailure(Exception exception) {
-                    Log.e(TAG, "Error : " + exception.getMessage());
-                    Log.e(TAG, "Removing Node id : " + nodeId);
-                    espApp.localDeviceMap.remove(nodeId);
-                    updateParamValue(nodeId, body, listener);
+                    Log.e(TAG, "Local updateParamValue network failure, falling back to Cloud once: " + exception.getMessage());
+                    apiManager.updateParamValue(nodeId, body, listener);
                 }
             });
 
@@ -103,18 +99,14 @@ public class NetworkApiManager {
 
                 @Override
                 public void onResponseFailure(Exception exception) {
-                    Log.e(TAG, "Error : " + exception.getMessage());
-                    Log.e(TAG, "Removing Node id : " + nodeId);
-                    espApp.localDeviceMap.remove(nodeId);
-                    getParamsValues(nodeId, listener);
+                    Log.e(TAG, "Local getParamsValues failed, falling back to Cloud once: " + exception.getMessage());
+                    apiManager.getParamsValues(nodeId, listener);
                 }
 
                 @Override
                 public void onNetworkFailure(Exception exception) {
-                    Log.e(TAG, "Error : " + exception.getMessage());
-                    Log.e(TAG, "Removing Node id : " + nodeId);
-                    espApp.localDeviceMap.remove(nodeId);
-                    getParamsValues(nodeId, listener);
+                    Log.e(TAG, "Local getParamsValues network failure, falling back to Cloud once: " + exception.getMessage());
+                    apiManager.getParamsValues(nodeId, listener);
                 }
             });
 
@@ -142,18 +134,14 @@ public class NetworkApiManager {
 
                 @Override
                 public void onResponseFailure(Exception exception) {
-                    Log.e(TAG, "Error : " + exception.getMessage());
-                    Log.e(TAG, "Removing Node id : " + nodeId);
-                    espApp.localDeviceMap.remove(nodeId);
-                    getParamsValues(nodeId, listener);
+                    Log.e(TAG, "Local getParamsValues failed, falling back to Cloud once: " + exception.getMessage());
+                    apiManager.getParamsValues(nodeId, listener);
                 }
 
                 @Override
                 public void onNetworkFailure(Exception exception) {
-                    Log.e(TAG, "Error : " + exception.getMessage());
-                    Log.e(TAG, "Removing Node id : " + nodeId);
-                    espApp.localDeviceMap.remove(nodeId);
-                    getParamsValues(nodeId, listener);
+                    Log.e(TAG, "Local getParamsValues network failure, falling back to Cloud once: " + exception.getMessage());
+                    apiManager.getParamsValues(nodeId, listener);
                 }
             });
 

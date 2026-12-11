@@ -132,6 +132,7 @@ public class EspDeviceActivity extends AppCompatActivity {
     private TextView chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm;
     private TextView tabCtrlColor, tabCtrlAqua, tabCtrlSchedule, tvAquaModeDesc;
     private View cardColorWheel, cardBrightness, cardAquariumControls;
+    private View llAquaModesBlock, llAquaScheduleBlock;
     private View rowAquaDailyTimer;
     private TextView tvAquaTimerSummary, tvAquaTimerBadge;
     private View btnTopBack, btnTopInfo, haloGlow, viewCenterSwatch;
@@ -378,6 +379,8 @@ public class EspDeviceActivity extends AppCompatActivity {
         cardColorWheel = findViewById(R.id.card_color_wheel);
         cardBrightness = findViewById(R.id.card_brightness);
         cardAquariumControls = findViewById(R.id.card_aquarium_controls);
+        llAquaModesBlock = findViewById(R.id.ll_aqua_modes_block);
+        llAquaScheduleBlock = findViewById(R.id.ll_aqua_schedule_block);
 
         setupAquariumControls();
         setupDeviceControlTabs();
@@ -680,6 +683,8 @@ public class EspDeviceActivity extends AppCompatActivity {
         if (cardColorWheel != null) cardColorWheel.setVisibility(tabIndex == 0 ? View.VISIBLE : View.GONE);
         if (cardBrightness != null) cardBrightness.setVisibility(tabIndex == 0 ? View.VISIBLE : View.GONE);
         if (cardAquariumControls != null) cardAquariumControls.setVisibility((tabIndex == 1 || tabIndex == 2) ? View.VISIBLE : View.GONE);
+        if (llAquaModesBlock != null) llAquaModesBlock.setVisibility(tabIndex == 1 ? View.VISIBLE : View.GONE);
+        if (llAquaScheduleBlock != null) llAquaScheduleBlock.setVisibility(tabIndex == 2 ? View.VISIBLE : View.GONE);
         if (cardEcoPower != null) cardEcoPower.setVisibility(tabIndex == 2 ? View.VISIBLE : View.GONE);
     }
 
