@@ -16,6 +16,7 @@
 #include <time.h>
 #include "esp_log.h"
 #include "esp_random.h"
+#include "esp_timer.h"
 #include "nvs.h"
 
 #include "freertos/FreeRTOS.h"
@@ -48,8 +49,9 @@
 #define AQUA_BTN_MODE_GPIO      5    /* External Button 1: 1-click=Cycle Mode, 2-click=Cycle Effect */
 #endif
 #ifndef AQUA_BTN_BRIGHT_GPIO
-#define AQUA_BTN_BRIGHT_GPIO    6    /* External Button 2: 1-click=Cycle Brightness, 2-click=Power ON/OFF */
+#define AQUA_BTN_BRIGHT_GPIO    6    /* External Button 2: 1-click=Cycle Brightness, Long-press=Power ON/OFF */
 #endif
+#define AQUA_BTN_DEBOUNCE_US    250000LL /* 250ms extra software debounce on top of iot_button timer debounce */
 
 static bool g_output_state = DEFAULT_POWER;
 static uint16_t g_hue = DEFAULT_HUE;
@@ -514,8 +516,21 @@ static void report_light_params_to_cloud(void)
     esp_rmaker_report_updated_params();
 }
 
+static bool aqua_btn_debounce_ok(int64_t *last_us)
+{
+    int64_t now = esp_timer_get_time();
+    if (now - *last_us < AQUA_BTN_DEBOUNCE_US) {
+        return false;
+    }
+    *last_us = now;
+    return true;
+}
+
 static void push_btn_cb(void *arg)
 {
+    static int64_t s_last_power_us = 0;
+    if (!aqua_btn_debounce_ok(&s_last_power_us)) return;
+
     bool next_state = !g_output_state;
     ESP_DIAG_EVENT(TAG, "Button pressed -> Aquarium Light %s", next_state ? "ON" : "OFF");
     app_driver_set_state(next_state);
@@ -536,6 +551,9 @@ static void factory_reset_trigger(void *arg)
 /* External Button 1 (GPIO 5) Single Click: Cycle 7 Aquarium Modes */
 static void ext_btn_mode_single_cb(void *arg)
 {
+    static int64_t s_last_mode_us = 0;
+    if (!aqua_btn_debounce_ok(&s_last_mode_us)) return;
+
     static const char *modes[] = {
         AQUA_MODE_DAYLIGHT,
         AQUA_MODE_PLANT,
@@ -560,6 +578,9 @@ static void ext_btn_mode_single_cb(void *arg)
 /* External Button 1 (GPIO 5) Double Click: Cycle 4 WS2812B Natural Effects */
 static void ext_btn_mode_double_cb(void *arg)
 {
+    static int64_t s_last_fx_us = 0;
+    if (!aqua_btn_debounce_ok(&s_last_fx_us)) return;
+
     static const char *effects[] = {
         AQUA_EFFECT_STATIC,
         AQUA_EFFECT_SHIMMER,
@@ -585,6 +606,9 @@ static void ext_btn_mode_double_cb(void *arg)
 /* External Button 2 (GPIO 6) Single Click: Step Brightness 25% -> 50% -> 75% -> 100% */
 static void ext_btn_bright_single_cb(void *arg)
 {
+    static int64_t s_last_bright_us = 0;
+    if (!aqua_btn_debounce_ok(&s_last_bright_us)) return;
+
     static const uint16_t levels[] = { 25, 50, 75, 100 };
     uint16_t next_b = 25;
     for (int i = 0; i < 4; i++) {
@@ -638,7 +662,7 @@ void app_driver_init(void)
         iot_button_register_cb(btn_mode_handle, BUTTON_DOUBLE_CLICK, ext_btn_mode_double_cb);
     }
 
-    /* 3. External Button 2 (GPIO 6 -> GND): 1-click Step Brightness, 2-click Power ON/OFF */
+    /* 3. External Button 2 (GPIO 6 -> GND): 1-click Step Brightness, Long-press Power ON/OFF */
     button_config_t btn_bright_cfg = {
         .type = BUTTON_TYPE_GPIO,
         .gpio_button_config = {
@@ -649,10 +673,10 @@ void app_driver_init(void)
     button_handle_t btn_bright_handle = iot_button_create(&btn_bright_cfg);
     if (btn_bright_handle) {
         iot_button_register_cb(btn_bright_handle, BUTTON_SINGLE_CLICK, ext_btn_bright_single_cb);
-        iot_button_register_cb(btn_bright_handle, BUTTON_DOUBLE_CLICK, push_btn_cb);
+        iot_button_register_cb(btn_bright_handle, BUTTON_LONG_PRESS_START, push_btn_cb);
     }
 
-    ESP_LOGI(TAG, "Physical buttons ready: BOOT=GPIO%d (Power/Reset), Ext1=GPIO%d (Mode/Effect), Ext2=GPIO%d (Bright/Power)",
+    ESP_LOGI(TAG, "Physical buttons ready (debounced): BOOT=GPIO%d (Power/Reset), Ext1=GPIO%d (Mode/Effect), Ext2=GPIO%d (Bright/Long-Press Power)",
              LIGHT_BUTTON_GPIO, AQUA_BTN_MODE_GPIO, AQUA_BTN_BRIGHT_GPIO);
 
     /* Initialize External WS2812B 5V Strip (GPIO 4) + Onboard WS2812 Mirror (GPIO 8) */
