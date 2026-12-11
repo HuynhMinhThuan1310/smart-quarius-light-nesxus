@@ -43,6 +43,14 @@
 #define AQUA_NVS_NAMESPACE      "aqua_cfg"
 #define AQUA_ALGAE_LIMIT_MIN    480  /* 8 hours/day algae bloom alert threshold */
 
+/* 2 External Offline Control Buttons (Active LOW -> connect button between GPIO and GND) */
+#ifndef AQUA_BTN_MODE_GPIO
+#define AQUA_BTN_MODE_GPIO      5    /* External Button 1: 1-click=Cycle Mode, 2-click=Cycle Effect */
+#endif
+#ifndef AQUA_BTN_BRIGHT_GPIO
+#define AQUA_BTN_BRIGHT_GPIO    6    /* External Button 2: 1-click=Cycle Brightness, 2-click=Power ON/OFF */
+#endif
+
 static bool g_output_state = DEFAULT_POWER;
 static uint16_t g_hue = DEFAULT_HUE;
 static uint16_t g_saturation = DEFAULT_SATURATION;
@@ -218,14 +226,28 @@ static void ws2812_write_instant(uint8_t r, uint8_t g, uint8_t b)
         }
     }
 
-    /* 2. Mirror same color to onboard WS2812 on GPIO 8 */
-    if (s_board_chan && s_board_encoder) {
+    /* 2. Mirror same color to onboard WS2812 on GPIO 8 ONLY when network indicator is idle */
+    if (g_net_ind_state == AQUA_NET_IND_NONE && s_board_chan && s_board_encoder) {
         uint8_t grb[3] = { g, r, b };
         if (rmt_transmit(s_board_chan, s_board_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
             rmt_tx_wait_all_done(s_board_chan, 100);
         }
     }
 
+    if (s_led_mutex) xSemaphoreGive(s_led_mutex);
+}
+
+/* Drive ONLY the onboard status LED (GPIO 8) without disturbing the main aquarium strip (GPIO 4) */
+static void ws2812_board_write(uint8_t r, uint8_t g, uint8_t b)
+{
+    if (s_led_mutex) xSemaphoreTake(s_led_mutex, portMAX_DELAY);
+    if (s_board_chan && s_board_encoder) {
+        rmt_transmit_config_t tx_cfg = { .loop_count = 0 };
+        uint8_t grb[3] = { g, r, b };
+        if (rmt_transmit(s_board_chan, s_board_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
+            rmt_tx_wait_all_done(s_board_chan, 100);
+        }
+    }
     if (s_led_mutex) xSemaphoreGive(s_led_mutex);
 }
 
@@ -247,7 +269,7 @@ static void ws2812_flush_frame(uint8_t mirror_r, uint8_t mirror_g, uint8_t mirro
         }
     }
 
-    if (s_board_chan && s_board_encoder) {
+    if (g_net_ind_state == AQUA_NET_IND_NONE && s_board_chan && s_board_encoder) {
         uint8_t grb[3] = { mirror_g, mirror_r, mirror_b };
         if (rmt_transmit(s_board_chan, s_board_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
             rmt_tx_wait_all_done(s_board_chan, 100);
@@ -268,11 +290,6 @@ static void aquarium_effect_task(void *arg)
     int storm_width = 5;
 
     while (g_output_state && strcmp(g_light_effect, AQUA_EFFECT_STATIC) != 0) {
-        if (g_net_ind_state != AQUA_NET_IND_NONE) {
-            vTaskDelay(pdMS_TO_TICKS(100));
-            continue;
-        }
-
         uint8_t base_r = 0, base_g = 0, base_b = 0;
         hsv_to_rgb(g_hue, g_saturation, g_brightness, &base_r, &base_g, &base_b);
 
@@ -420,10 +437,6 @@ static void ws2812_fade_to(uint8_t target_r, uint8_t target_g, uint8_t target_b,
 
 static esp_err_t aquarium_led_apply(int fade_ms)
 {
-    if (g_net_ind_state != AQUA_NET_IND_NONE) {
-        return ESP_OK;
-    }
-
     uint8_t r = 0, g = 0, b = 0;
     if (g_output_state) {
         hsv_to_rgb(g_hue, g_saturation, g_brightness, &r, &g, &b);
@@ -436,31 +449,32 @@ static esp_err_t aquarium_led_apply(int fade_ms)
     return ESP_OK;
 }
 
-/* ==================== Slow Breathing Network Indicator ==================== */
+/* ==================== Onboard-Only Network Indicator (GPIO 8) ====================
+ * Never interrupts or blinks the main WS2812B Aquarium Strip (GPIO 4) when Wi-Fi drops! */
 static void net_indicator_task(void *arg)
 {
     bool pulse_high = true;
     while (g_net_ind_state == AQUA_NET_IND_PROVISIONING || g_net_ind_state == AQUA_NET_IND_CONNECTING) {
         uint16_t ind_hue = (g_net_ind_state == AQUA_NET_IND_PROVISIONING) ? 230 : 185; /* Blue=BLE Prov, Cyan=Wi-Fi */
-        uint16_t ind_bright = pulse_high ? 45 : 6;
+        uint16_t ind_bright = pulse_high ? 45 : 4;
         uint8_t r = 0, g = 0, b = 0;
         hsv_to_rgb(ind_hue, 100, ind_bright, &r, &g, &b);
-        ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 600);
+        ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
         pulse_high = !pulse_high;
-        vTaskDelay(pdMS_TO_TICKS(150));
+        vTaskDelay(pdMS_TO_TICKS(450));
     }
 
     if (g_net_ind_state == AQUA_NET_IND_CONNECTED_FLASH) {
-        /* Gentle Emerald Green confirmation pulse when Wi-Fi / Phone connected */
+        /* Gentle Emerald Green confirmation pulse on onboard GPIO 8 only */
         uint8_t r = 0, g = 0, b = 0;
         hsv_to_rgb(145, 100, 60, &r, &g, &b);
-        ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 350);
-        vTaskDelay(pdMS_TO_TICKS(400));
+        ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
+        vTaskDelay(pdMS_TO_TICKS(600));
         g_net_ind_state = AQUA_NET_IND_NONE;
     }
 
-    /* Smoothly restore user's saved aquarium lighting state */
-    aquarium_led_apply(800);
+    /* Restore onboard GPIO 8 mirror to match current aquarium strip color */
+    ws2812_board_write(s_cur_r, s_cur_g, s_cur_b);
     s_net_ind_task = NULL;
     vTaskDelete(NULL);
 }
@@ -473,7 +487,7 @@ void app_light_set_net_indicator(aqua_net_indicator_t state)
             xTaskCreate(net_indicator_task, "net_ind", 2560, NULL, 3, &s_net_ind_task);
         }
     } else {
-        aquarium_led_apply(600);
+        ws2812_board_write(s_cur_r, s_cur_g, s_cur_b);
     }
 }
 
@@ -519,6 +533,74 @@ static void factory_reset_trigger(void *arg)
     esp_rmaker_factory_reset(0, REBOOT_DELAY);
 }
 
+/* External Button 1 (GPIO 5) Single Click: Cycle 7 Aquarium Modes */
+static void ext_btn_mode_single_cb(void *arg)
+{
+    static const char *modes[] = {
+        AQUA_MODE_DAYLIGHT,
+        AQUA_MODE_PLANT,
+        AQUA_MODE_SUNRISE,
+        AQUA_MODE_MOONLIGHT,
+        AQUA_MODE_FEEDING,
+        AQUA_MODE_MAINTENANCE,
+        AQUA_MODE_ACCLIMATION
+    };
+    const int count = sizeof(modes) / sizeof(modes[0]);
+    int next_idx = 0;
+    for (int i = 0; i < count; i++) {
+        if (strcmp(g_aqua_mode, modes[i]) == 0) {
+            next_idx = (i + 1) % count;
+            break;
+        }
+    }
+    ESP_LOGI(TAG, "Ext Button 1 (GPIO %d) -> Mode: %s", AQUA_BTN_MODE_GPIO, modes[next_idx]);
+    app_light_set_mode(modes[next_idx]);
+}
+
+/* External Button 1 (GPIO 5) Double Click: Cycle 4 WS2812B Natural Effects */
+static void ext_btn_mode_double_cb(void *arg)
+{
+    static const char *effects[] = {
+        AQUA_EFFECT_STATIC,
+        AQUA_EFFECT_SHIMMER,
+        AQUA_EFFECT_CLOUD,
+        AQUA_EFFECT_STORM
+    };
+    const int count = sizeof(effects) / sizeof(effects[0]);
+    int next_idx = 0;
+    for (int i = 0; i < count; i++) {
+        if (strcmp(g_light_effect, effects[i]) == 0) {
+            next_idx = (i + 1) % count;
+            break;
+        }
+    }
+    ESP_LOGI(TAG, "Ext Button 1 (GPIO %d) Double-Click -> Effect: %s", AQUA_BTN_MODE_GPIO, effects[next_idx]);
+    app_light_set_effect(effects[next_idx]);
+    if (light_device) {
+        esp_rmaker_param_t *p = esp_rmaker_device_get_param_by_name(light_device, PARAM_LIGHT_EFFECT);
+        if (p) esp_rmaker_param_update_and_report(p, esp_rmaker_str(effects[next_idx]));
+    }
+}
+
+/* External Button 2 (GPIO 6) Single Click: Step Brightness 25% -> 50% -> 75% -> 100% */
+static void ext_btn_bright_single_cb(void *arg)
+{
+    static const uint16_t levels[] = { 25, 50, 75, 100 };
+    uint16_t next_b = 25;
+    for (int i = 0; i < 4; i++) {
+        if (g_brightness < levels[i]) {
+            next_b = levels[i];
+            break;
+        }
+    }
+    ESP_LOGI(TAG, "Ext Button 2 (GPIO %d) -> Brightness: %d%%", AQUA_BTN_BRIGHT_GPIO, next_b);
+    if (!g_output_state) {
+        app_light_set_power(true);
+    }
+    app_light_set_brightness(next_b);
+    report_light_params_to_cloud();
+}
+
 void app_driver_init(void)
 {
     /* Default timezone to Vietnam (UTC+7) so Daily Timer & 24h Cycle work immediately after SNTP */
@@ -528,7 +610,7 @@ void app_driver_init(void)
     s_led_mutex = xSemaphoreCreateMutex();
     aqua_nvs_load();
 
-    /* Configure push button (GPIO 9) */
+    /* 1. Configure Onboard BOOT button (GPIO 9): 1-click Power, Long-press Factory Reset */
     button_config_t btn_cfg = {
         .type = BUTTON_TYPE_GPIO,
         .gpio_button_config = {
@@ -541,6 +623,37 @@ void app_driver_init(void)
         iot_button_register_cb(btn_handle, BUTTON_SINGLE_CLICK, push_btn_cb);
         iot_button_register_cb(btn_handle, BUTTON_LONG_PRESS_START, factory_reset_trigger);
     }
+
+    /* 2. External Button 1 (GPIO 5 -> GND): 1-click Cycle Mode, 2-click Cycle Effect */
+    button_config_t btn_mode_cfg = {
+        .type = BUTTON_TYPE_GPIO,
+        .gpio_button_config = {
+            .gpio_num     = AQUA_BTN_MODE_GPIO,
+            .active_level = 0,
+        },
+    };
+    button_handle_t btn_mode_handle = iot_button_create(&btn_mode_cfg);
+    if (btn_mode_handle) {
+        iot_button_register_cb(btn_mode_handle, BUTTON_SINGLE_CLICK, ext_btn_mode_single_cb);
+        iot_button_register_cb(btn_mode_handle, BUTTON_DOUBLE_CLICK, ext_btn_mode_double_cb);
+    }
+
+    /* 3. External Button 2 (GPIO 6 -> GND): 1-click Step Brightness, 2-click Power ON/OFF */
+    button_config_t btn_bright_cfg = {
+        .type = BUTTON_TYPE_GPIO,
+        .gpio_button_config = {
+            .gpio_num     = AQUA_BTN_BRIGHT_GPIO,
+            .active_level = 0,
+        },
+    };
+    button_handle_t btn_bright_handle = iot_button_create(&btn_bright_cfg);
+    if (btn_bright_handle) {
+        iot_button_register_cb(btn_bright_handle, BUTTON_SINGLE_CLICK, ext_btn_bright_single_cb);
+        iot_button_register_cb(btn_bright_handle, BUTTON_DOUBLE_CLICK, push_btn_cb);
+    }
+
+    ESP_LOGI(TAG, "Physical buttons ready: BOOT=GPIO%d (Power/Reset), Ext1=GPIO%d (Mode/Effect), Ext2=GPIO%d (Bright/Power)",
+             LIGHT_BUTTON_GPIO, AQUA_BTN_MODE_GPIO, AQUA_BTN_BRIGHT_GPIO);
 
     /* Initialize External WS2812B 5V Strip (GPIO 4) + Onboard WS2812 Mirror (GPIO 8) */
     ESP_ERROR_CHECK(ws2812_channel_init(AQUA_WS2812_STRIP_GPIO, &s_strip_chan, &s_strip_encoder));
@@ -860,7 +973,7 @@ void app_aquarium_photoperiod_tick(uint32_t elapsed_sec)
         g_last_day_of_year = timeinfo.tm_yday;
     }
 
-    if (g_output_state && g_net_ind_state == AQUA_NET_IND_NONE) {
+    if (g_output_state) {
         g_on_seconds_today += elapsed_sec;
     }
 

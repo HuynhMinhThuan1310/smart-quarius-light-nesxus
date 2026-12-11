@@ -12,6 +12,7 @@
 
 #include "esp_system.h"
 #include "esp_wifi.h"
+#include "esp_netif.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
@@ -43,25 +44,60 @@ static const char *TAG = "smart_aquarium";
 
 esp_rmaker_device_t *light_device;
 
-/* Network & Provisioning event handler -> triggers slow breathing LED indicator */
+/* 24/7 Network Self-Healing State (Backup DNS + Wi-Fi Watchdog) */
+static bool s_wifi_has_ip = false;
+static bool s_mqtt_connected = false;
+static int s_mqtt_down_sec = 0;
+
+/* Configure backup public DNS (8.8.8.8 & 1.1.1.1) so router DNS stalls never block AWS MQTT */
+static void aqua_apply_backup_dns(void)
+{
+    esp_netif_t *sta_netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (!sta_netif) return;
+
+    esp_netif_dns_info_t dns_backup = {0};
+    dns_backup.ip.type = ESP_IPADDR_TYPE_V4;
+    dns_backup.ip.u_addr.ip4.addr = ESP_IP4TOADDR(8, 8, 8, 8);
+    esp_netif_set_dns_info(sta_netif, ESP_NETIF_DNS_BACKUP, &dns_backup);
+
+    esp_netif_dns_info_t dns_fallback = {0};
+    dns_fallback.ip.type = ESP_IPADDR_TYPE_V4;
+    dns_fallback.ip.u_addr.ip4.addr = ESP_IP4TOADDR(1, 1, 1, 1);
+    esp_netif_set_dns_info(sta_netif, ESP_NETIF_DNS_FALLBACK, &dns_fallback);
+    ESP_LOGI(TAG, "24/7 DNS resilience enabled: Backup=8.8.8.8, Fallback=1.1.1.1");
+}
+
+/* Network, Provisioning & MQTT event handler -> drives ONLY onboard GPIO 8 indicator */
 static void aqua_net_event_handler(void *arg, esp_event_base_t event_base,
                                    int32_t event_id, void *event_data)
 {
     if (event_base == NETWORK_PROV_EVENT) {
         if (event_id == NETWORK_PROV_START) {
-            ESP_LOGI(TAG, "BLE Provisioning active -> Slow Blue breathing indicator");
+            ESP_LOGI(TAG, "BLE Provisioning active -> Onboard GPIO 8 Blue indicator");
             app_light_set_net_indicator(AQUA_NET_IND_PROVISIONING);
         } else if (event_id == NETWORK_PROV_WIFI_CRED_RECV) {
-            ESP_LOGI(TAG, "Wi-Fi credentials received -> Slow Cyan breathing indicator");
+            ESP_LOGI(TAG, "Wi-Fi credentials received -> Onboard GPIO 8 Cyan indicator");
             app_light_set_net_indicator(AQUA_NET_IND_CONNECTING);
         }
     } else if (event_base == WIFI_EVENT) {
         if (event_id == WIFI_EVENT_STA_START || event_id == WIFI_EVENT_STA_DISCONNECTED) {
+            s_wifi_has_ip = false;
+            s_mqtt_connected = false;
             app_light_set_net_indicator(AQUA_NET_IND_CONNECTING);
         }
     } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
-        ESP_LOGI(TAG, "Wi-Fi connected -> Emerald Green confirmation pulse");
+        s_wifi_has_ip = true;
+        s_mqtt_down_sec = 0;
+        aqua_apply_backup_dns();
+        ESP_LOGI(TAG, "Wi-Fi connected -> Onboard GPIO 8 Emerald confirmation pulse");
         app_light_set_net_indicator(AQUA_NET_IND_CONNECTED_FLASH);
+    } else if (event_base == RMAKER_COMMON_EVENT) {
+        if (event_id == RMAKER_MQTT_EVENT_CONNECTED) {
+            s_mqtt_connected = true;
+            s_mqtt_down_sec = 0;
+        } else if (event_id == RMAKER_MQTT_EVENT_DISCONNECTED) {
+            s_mqtt_connected = false;
+        }
     }
 }
 
@@ -138,10 +174,11 @@ void app_main(void)
     /* 4. Initialize Wi-Fi before esp_rmaker_init() */
     app_wifi_init();
 
-    /* Register slow breathing LED status indicator for Provisioning & Wi-Fi events */
+    /* Register onboard GPIO 8 status indicator & 24/7 MQTT watchdog event listeners */
     esp_event_handler_register(NETWORK_PROV_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
     esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
     esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &aqua_net_event_handler, NULL);
+    esp_event_handler_register(RMAKER_COMMON_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
 
     /* 5. Initialize ESP RainMaker Agent */
     esp_rmaker_config_t rainmaker_cfg = {
@@ -289,6 +326,21 @@ void app_main(void)
         app_aquarium_cycle_tick();
         app_aquarium_timer_tick();
         app_aquarium_photoperiod_tick(5);
+
+        /* 24/7 Network Self-Healing Watchdog:
+         * If Wi-Fi says connected but Cloud MQTT/DNS is stuck down for >= 180s,
+         * silently refresh Wi-Fi DHCP/ARP session without disturbing the LED strip. */
+        if (s_wifi_has_ip && !s_mqtt_connected) {
+            s_mqtt_down_sec += 5;
+            if (s_mqtt_down_sec >= 180) {
+                ESP_LOGW(TAG, "Wi-Fi Watchdog: Cloud MQTT down %ds -> refreshing Wi-Fi session (LED strip unaffected)", s_mqtt_down_sec);
+                s_mqtt_down_sec = 0;
+                s_wifi_has_ip = false;
+                esp_wifi_disconnect();
+            }
+        } else {
+            s_mqtt_down_sec = 0;
+        }
 
         /* Update telemetry locally every 30s (0 MQTT budget for Local LAN),
          * and only publish to Cloud MQTT every 120s or when photoperiod text changes */
