@@ -130,6 +130,8 @@ public class EspDeviceActivity extends AppCompatActivity {
     private TextView chipAquaDaylight, chipAquaPlant, chipAquaSunrise, chipAquaMoonlight;
     private TextView chipAquaFeeding, chipAquaMaintenance, chipAquaAcclimation;
     private TextView chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm;
+    private TextView tabCtrlColor, tabCtrlAqua, tabCtrlSchedule, tvAquaModeDesc;
+    private View cardColorWheel, cardBrightness, cardAquariumControls;
     private View rowAquaDailyTimer;
     private TextView tvAquaTimerSummary, tvAquaTimerBadge;
     private View btnTopBack, btnTopInfo, haloGlow, viewCenterSwatch;
@@ -369,7 +371,16 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvAquaTimerSummary = findViewById(R.id.tv_aqua_timer_summary);
         tvAquaTimerBadge = findViewById(R.id.tv_aqua_timer_badge);
 
+        tabCtrlColor = findViewById(R.id.tab_ctrl_color);
+        tabCtrlAqua = findViewById(R.id.tab_ctrl_aqua);
+        tabCtrlSchedule = findViewById(R.id.tab_ctrl_schedule);
+        tvAquaModeDesc = findViewById(R.id.tv_aqua_mode_desc);
+        cardColorWheel = findViewById(R.id.card_color_wheel);
+        cardBrightness = findViewById(R.id.card_brightness);
+        cardAquariumControls = findViewById(R.id.card_aquarium_controls);
+
         setupAquariumControls();
+        setupDeviceControlTabs();
         btnTopBack = findViewById(R.id.btn_top_back);
         btnTopInfo = findViewById(R.id.btn_top_info);
         haloGlow = findViewById(R.id.halo_glow);
@@ -642,9 +653,66 @@ public class EspDeviceActivity extends AppCompatActivity {
         }
     }
 
+    private void setupDeviceControlTabs() {
+        if (tabCtrlColor != null) tabCtrlColor.setOnClickListener(v -> { animateTapPop(v); selectDeviceTab(0); });
+        if (tabCtrlAqua != null) tabCtrlAqua.setOnClickListener(v -> { animateTapPop(v); selectDeviceTab(1); });
+        if (tabCtrlSchedule != null) tabCtrlSchedule.setOnClickListener(v -> { animateTapPop(v); selectDeviceTab(2); });
+        selectDeviceTab(0);
+    }
+
+    private void selectDeviceTab(int tabIndex) {
+        TextView[] tabs = new TextView[]{tabCtrlColor, tabCtrlAqua, tabCtrlSchedule};
+        int cActive = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary);
+        int cInactive = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_dark_gray);
+        for (int i = 0; i < tabs.length; i++) {
+            if (tabs[i] == null) continue;
+            if (i == tabIndex) {
+                tabs[i].setBackgroundResource(R.drawable.bg_preset_chip_active);
+                tabs[i].setTextColor(cActive);
+            } else {
+                tabs[i].setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+                tabs[i].setTextColor(cInactive);
+            }
+        }
+        if (cardColorWheel != null) cardColorWheel.setVisibility(tabIndex == 0 ? View.VISIBLE : View.GONE);
+        if (cardBrightness != null) cardBrightness.setVisibility(tabIndex == 0 ? View.VISIBLE : View.GONE);
+        if (cardAquariumControls != null) cardAquariumControls.setVisibility((tabIndex == 1 || tabIndex == 2) ? View.VISIBLE : View.GONE);
+        if (cardEcoPower != null) cardEcoPower.setVisibility(tabIndex == 2 ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateAquariumModeDescription(String modeName) {
+        if (tvAquaModeDesc == null || modeName == null) return;
+        String desc;
+        switch (modeName) {
+            case "Plant Growth":
+                desc = "🌿 Thủy sinh: Phổ xanh–đỏ kích thích cây quang hợp tốt và lên màu rực rỡ.";
+                break;
+            case "Sunrise/Sunset":
+                desc = "🌅 Bình minh/Hoàng hôn: Ánh vàng cam dịu nhẹ, giúp cá không bị giật mình.";
+                break;
+            case "Moonlight":
+                desc = "🌙 Ánh trăng: Xanh lam dịu buổi tối, ngắm cá đẹp mà không gây rêu hại.";
+                break;
+            case "Feeding":
+                desc = "🐟 Cho ăn: Ánh sáng ấm thu hút cá ngoi lên mặt nước, tạo thói quen ăn đúng giờ.";
+                break;
+            case "Maintenance":
+                desc = "🔧 Vệ sinh: Sáng trắng 100% giúp nhìn rõ cặn bẩn khi cắt tỉa và thay nước.";
+                break;
+            case "Acclimation":
+                desc = "💧 Thích nghi: Giảm sáng dịu (~35%) cho cá/cây mới thả đỡ bị sốc môi trường.";
+                break;
+            default:
+                desc = "☀️ Ánh sáng ngày: Trắng sáng tự nhiên, ngắm cá rõ nét ban ngày.";
+                break;
+        }
+        tvAquaModeDesc.setText(desc);
+    }
+
     private void selectAquariumMode(String modeName, TextView activeChip) {
         animateTapPop(activeChip);
         highlightAquariumChip(activeChip);
+        updateAquariumModeDescription(modeName);
         if (aquaModeParam != null) {
             aquaModeParam.setLabelValue(modeName);
         }
@@ -671,6 +739,7 @@ public class EspDeviceActivity extends AppCompatActivity {
 
     private void syncAquariumModeChip(String modeName) {
         if (modeName == null) return;
+        updateAquariumModeDescription(modeName);
         switch (modeName) {
             case "Daylight": highlightAquariumChip(chipAquaDaylight); break;
             case "Plant Growth": highlightAquariumChip(chipAquaPlant); break;
