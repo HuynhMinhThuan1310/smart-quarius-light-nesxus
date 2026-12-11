@@ -74,8 +74,12 @@ public class EspLocalDevice {
     }
 
     public void sendData(final String path, final byte[] data, final ResponseListener listener) {
+        sendData(path, data, listener, true);
+    }
 
-        Log.d(TAG, "Send data to device on path : " + path);
+    private void sendData(final String path, final byte[] data, final ResponseListener listener, final boolean allowRetry) {
+
+        Log.d(TAG, "Send data to device on path : " + path + " (allowRetry=" + allowRetry + ")");
 
         if (session == null || !session.isEstablished()) {
 
@@ -83,7 +87,7 @@ public class EspLocalDevice {
 
                 @Override
                 public void onSuccess(byte[] returnData) {
-                    sendData(path, data, listener);
+                    sendData(path, data, listener, false);
                 }
 
                 @Override
@@ -104,17 +108,26 @@ public class EspLocalDevice {
 
                 @Override
                 public void onFailure(Exception e) {
+                    if (!allowRetry) {
+                        Log.e(TAG, "Local sendData failed after retry, aborting to allow Cloud fallback: " + e.getMessage());
+                        session = null;
+                        if (listener != null) {
+                            listener.onFailure(e);
+                        }
+                        return;
+                    }
                     initSession(new ResponseListener() {
 
                         @Override
                         public void onSuccess(byte[] returnData) {
-                            Log.d(TAG, "======== Session established again");
-                            sendData(path, data, listener);
+                            Log.d(TAG, "======== Session established again (final retry)");
+                            sendData(path, data, listener, false);
                         }
 
                         @Override
                         public void onFailure(Exception e) {
                             e.printStackTrace();
+                            session = null;
                             if (listener != null) {
                                 listener.onFailure(new RuntimeException("Failed to create session."));
                             }
