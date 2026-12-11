@@ -57,40 +57,30 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
     // Method to set appearance of Tab Bar
     private func setTabBarAttribute() {
-        var currentBGColor = UIColor(hexString: "#8265E3")
-        if let color = AppConstants.shared.appThemeColor {
-            currentBGColor = color
-        }
-        UITabBarItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: UIColor.gray], for: .normal)
-        if currentBGColor == #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1) {
-            UITabBarItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: UIColor(hexString: "#8265E3")], for: .selected)
-        } else {
-            UITabBarItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: currentBGColor], for: .selected)
-        }
+        let activeCyan = UIColor(hexString: "#00E5FF")
+        let inactiveSlate = UIColor(hexString: "#94A3B8")
+        let dockDark = UIColor(hexString: "#121A2B")
+
+        UITabBar.appearance().barTintColor = dockDark
+        UITabBar.appearance().backgroundColor = dockDark
+        UITabBar.appearance().tintColor = activeCyan
+        UITabBar.appearance().unselectedItemTintColor = inactiveSlate
+
+        UITabBarItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: inactiveSlate], for: .normal)
+        UITabBarItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: activeCyan], for: .selected)
     }
     
     // Method to set background color of UI components according to App Theme.
     private func updateUIViewAppearance() {
         NotificationCenter.default.post(Notification(name: Notification.Name(Constants.uiViewUpdateNotification)))
-        var currentBGColor = UIColor(hexString: "#8265E3")
-        if let color = AppConstants.shared.appThemeColor {
-            PrimaryButton.appearance().backgroundColor = color
-            TopBarView.appearance().backgroundColor = color
-            currentBGColor = color
-        } else {
-            if let bgColor = Constants.backgroundColor {
-                PrimaryButton.appearance().backgroundColor = UIColor(hexString: bgColor)
-                TopBarView.appearance().backgroundColor = UIColor(hexString: bgColor)
-                currentBGColor = UIColor(hexString: bgColor)
-            }
-        }
-        if currentBGColor == #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1) {
-            PrimaryButton.appearance().setTitleColor(UIColor(hexString: "#8265E3"), for: .normal)
-            BarButton.appearance().setTitleColor(UIColor(hexString: "#8265E3"), for: .normal)
-        } else {
-            PrimaryButton.appearance().setTitleColor(UIColor.white, for: .normal)
-            BarButton.appearance().setTitleColor(#colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1), for: .normal)
-        }
+        let darkSurface = UIColor(hexString: "#0B101B")
+        let primaryCyan = UIColor(hexString: "#00E5FF")
+        let onPrimaryDark = UIColor(hexString: "#041B24")
+
+        PrimaryButton.appearance().backgroundColor = primaryCyan
+        PrimaryButton.appearance().setTitleColor(onPrimaryDark, for: .normal)
+        TopBarView.appearance().backgroundColor = darkSurface
+        BarButton.appearance().setTitleColor(primaryCyan, for: .normal)
     }
 
     func applicationWillResignActive(_: UIApplication) {

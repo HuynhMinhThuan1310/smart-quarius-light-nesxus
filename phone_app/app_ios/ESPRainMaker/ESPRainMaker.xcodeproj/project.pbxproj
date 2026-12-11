@@ -61,6 +61,7 @@
 		0CF69240270A308B0098F515 /* ESPAlexaAPIWorker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF69234270A308B0098F515 /* ESPAlexaAPIWorker.swift */; };
 		0CF69242270A34140098F515 /* AppDelegate+ESPAlexa.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CF69241270A34140098F515 /* AppDelegate+ESPAlexa.swift */; };
 		1431462720DE994B0017E119 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1431462620DE994B0017E119 /* AppDelegate.swift */; };
+		A1B2C3D42600000400000001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42600000300000001 /* SceneDelegate.swift */; };
 		1431462C20DE994B0017E119 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 1431462A20DE994B0017E119 /* Main.storyboard */; };
 		1431462E20DE994C0017E119 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1431462D20DE994C0017E119 /* Assets.xcassets */; };
 		1431463120DE994C0017E119 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 1431462F20DE994C0017E119 /* LaunchScreen.storyboard */; };
@@ -298,6 +299,8 @@
 		F1F4514B232B74510009DCE0 /* SwitchTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F45149232B74510009DCE0 /* SwitchTableViewCell.swift */; };
 		F1F4514C232B74510009DCE0 /* SwitchTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = F1F4514A232B74510009DCE0 /* SwitchTableViewCell.xib */; };
 		F1F45150232B7A780009DCE0 /* DeviceTraitListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F4514F232B7A780009DCE0 /* DeviceTraitListViewController.swift */; };
+		A1B2C3D42600000200000001 /* SmartAquariumDeviceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42600000100000001 /* SmartAquariumDeviceViewController.swift */; };
+		A1B2C3D42600000600000001 /* NexusHomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42600000500000001 /* NexusHomeDashboardView.swift */; };
 		F1F45152232B7ECB0009DCE0 /* Attribute.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F45151232B7ECB0009DCE0 /* Attribute.swift */; };
 		F1FA24A7275F358900447050 /* ESPXAxisNameFormater.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA24A6275F358900447050 /* ESPXAxisNameFormater.swift */; };
 		F1FA24AF276F51BB00447050 /* ESPChartDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FA24AE276F51BB00447050 /* ESPChartDataProvider.swift */; };
@@ -411,6 +414,7 @@
 		0E78E823824B7739458B5136 /* Pods_ESPRainMaker.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ESPRainMaker.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		1431462320DE994B0017E119 /* ESP RainMaker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ESP RainMaker.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1431462620DE994B0017E119 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A1B2C3D42600000300000001 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		1431462B20DE994B0017E119 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		1431462D20DE994C0017E119 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1431463020DE994C0017E119 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -600,7 +604,7 @@
 		F1C76D682688A8D8009E217D /* Int+ShortDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Int+ShortDate.swift"; sourceTree = "<group>"; };
 		F1C76D6A2688AAB2009E217D /* ESPLocalStorageNodes+DeviceList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ESPLocalStorageNodes+DeviceList.swift"; sourceTree = "<group>"; };
 		F1C76D7B2688D742009E217D /* ESPSilentNotificationHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ESPSilentNotificationHandler.swift; sourceTree = "<group>"; };
-		F1C76D7D2689848A009E217D /* Array<String>+CombinedString.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Array<String>+CombinedString.swift"; sourceTree = "<group>"; };
+		F1C76D7D2689848A009E217D /* ArrayString+CombinedString.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArrayString+CombinedString.swift"; sourceTree = "<group>"; };
 		F1C77F1124911FD4000CE2FE /* GitVersion.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GitVersion.h; sourceTree = "<group>"; };
 		F1C8082B22CA17790098F3B4 /* NetworkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkManager.swift; sourceTree = "<group>"; };
 		F1C8F405260CDA3800A79767 /* ESPCustomJsonEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ESPCustomJsonEncoder.swift; sourceTree = "<group>"; };
@@ -641,6 +645,8 @@
 		F1F45149232B74510009DCE0 /* SwitchTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchTableViewCell.swift; sourceTree = "<group>"; };
 		F1F4514A232B74510009DCE0 /* SwitchTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SwitchTableViewCell.xib; sourceTree = "<group>"; };
 		F1F4514F232B7A780009DCE0 /* DeviceTraitListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceTraitListViewController.swift; sourceTree = "<group>"; };
+		A1B2C3D42600000100000001 /* SmartAquariumDeviceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartAquariumDeviceViewController.swift; sourceTree = "<group>"; };
+		A1B2C3D42600000500000001 /* NexusHomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NexusHomeDashboardView.swift; sourceTree = "<group>"; };
 		F1F45151232B7ECB0009DCE0 /* Attribute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Attribute.swift; sourceTree = "<group>"; };
 		F1FA24A6275F358900447050 /* ESPXAxisNameFormater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ESPXAxisNameFormater.swift; sourceTree = "<group>"; };
 		F1FA24AE276F51BB00447050 /* ESPChartDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ESPChartDataProvider.swift; sourceTree = "<group>"; };
@@ -873,6 +879,7 @@
 				1431468F20E387C60017E119 /* proto */,
 				143146B120EB221E0017E119 /* Interface */,
 				1431462620DE994B0017E119 /* AppDelegate.swift */,
+				A1B2C3D42600000300000001 /* SceneDelegate.swift */,
 				0CF69241270A34140098F515 /* AppDelegate+ESPAlexa.swift */,
 				0CB234E82705751A000D0663 /* AppDelegate+UserManagement.swift */,
 				F10C2B2925EB82D800B60696 /* User.storyboard */,
@@ -1415,6 +1422,8 @@
 				F1F45142232A424C0009DCE0 /* Params */,
 				F1F451392328C5D40009DCE0 /* DevicesViewController.swift */,
 				F1F4514F232B7A780009DCE0 /* DeviceTraitListViewController.swift */,
+				A1B2C3D42600000100000001 /* SmartAquariumDeviceViewController.swift */,
+				A1B2C3D42600000500000001 /* NexusHomeDashboardView.swift */,
 				F1DB6F61232FA6CB004B1FA1 /* DevicesCollectionViewCell.swift */,
 				F176A41523C3B17D00F2FCBC /* DeviceListCollectionReusableView.swift */,
 				F176A41723C4669300F2FCBC /* DeviceCollectionViewLayout.swift */,
@@ -1726,6 +1735,8 @@
 				F17CEBE8263B23E800BA9E0C /* NotificationsViewController.swift in Sources */,
 				F1A057B82797BF0900485C23 /* ESPTimeInterval+StringInfo.swift in Sources */,
 				F1F45150232B7A780009DCE0 /* DeviceTraitListViewController.swift in Sources */,
+				A1B2C3D42600000200000001 /* SmartAquariumDeviceViewController.swift in Sources */,
+				A1B2C3D42600000600000001 /* NexusHomeDashboardView.swift in Sources */,
 				F19A9D1822C0ED4C00A450C3 /* ForgotPasswordViewController.swift in Sources */,
 				0CF69236270A308B0098F515 /* ESPAlexaConnectViewController.swift in Sources */,
 				F1FBF05625EED1D200627C07 /* RadialHueColorPaletteDelegate.swift in Sources */,
@@ -1951,6 +1962,7 @@
 				F1072BC5256F9BD400D7CE2C /* BLELandingViewController.swift in Sources */,
 				0CB234E92705751A000D0663 /* AppDelegate+UserManagement.swift in Sources */,
 				1431462720DE994B0017E119 /* AppDelegate.swift in Sources */,
+				A1B2C3D42600000400000001 /* SceneDelegate.swift in Sources */,
 				F194B60A22CDD83200417347 /* DeviceListTableViewCell.swift in Sources */,
 				0C80AA3A26FDBEF200480C53 /* ESPKeychainWrappers.swift in Sources */,
 				F11DC9D72578D5D100603BF5 /* DeviceControlHelper.swift in Sources */,
@@ -2114,7 +2126,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = NO;
 				SDKROOT = iphoneos;
@@ -2143,7 +2155,7 @@
 				);
 				GCC_PREPROCESSOR_DEFINITIONS = "$(inherited)";
 				INFOPLIST_FILE = ESPRainMaker/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_MAP_FILE_PATH = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -2223,7 +2235,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = ESPRainMakerPushNotificationExtension/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2298,7 +2310,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = "ESP ScheduleTests/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

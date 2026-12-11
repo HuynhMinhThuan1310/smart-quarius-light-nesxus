@@ -95,21 +95,16 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
 
-        var currentBGColor: UIColor!
-        if let color = AppConstants.shared.appThemeColor {
-            currentBGColor = color
-        } else {
-            if let bgColor = Constants.backgroundColor {
-                currentBGColor = UIColor(hexString: bgColor)
-            }
-        }
-        if currentBGColor == #colorLiteral(red: 1.0, green: 1.0, blue: 1.0, alpha: 1) {
-            currentBGColor = UIColor(hexString: "#8265E3")
-        }
-        segmentControl.setTitleTextAttributes([NSAttributedString.Key.foregroundColor: currentBGColor as Any], for: .normal)
-        segmentControl.setTitleTextAttributes([NSAttributedString.Key.foregroundColor: currentBGColor as Any], for: .selected)
-        segmentControl.changeUnderlineColor(color: currentBGColor)
-        agreementView.isHidden = false
+        let accentCyan = UIColor(hexString: "#00E5FF")
+        let mutedSlate = UIColor(hexString: "#94A3B8")
+        segmentControl?.setTitle("Đăng nhập", forSegmentAt: 0)
+        segmentControl?.setTitle("Đăng ký", forSegmentAt: 1)
+        segmentControl?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor: mutedSlate], for: .normal)
+        segmentControl?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor: accentCyan], for: .selected)
+        segmentControl?.changeUnderlineColor(color: accentCyan)
+        signInButton?.setTitle("Đăng nhập", for: .normal)
+        signUpButton?.setTitle("Đăng ký", for: .normal)
+        agreementView?.isHidden = false
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -151,22 +146,77 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
         agreementTextView.delegate = self
         signupTextView.delegate = self
 
-        let regularText = NSMutableAttributedString(string: "By proceeding, I confirm that I have read and agree to the ", attributes: [ NSAttributedString.Key.foregroundColor: UIColor.black, NSAttributedString.Key.font: UIFont.systemFont(ofSize: 17)])
+        let textLight = UIColor(hexString: "#CBD5E1")
+        let linkCyan = UIColor(hexString: "#00E5FF")
+        let regularText = NSMutableAttributedString(string: "Khi tiếp tục, tôi xác nhận đã đọc và đồng ý với ", attributes: [NSAttributedString.Key.foregroundColor: textLight, NSAttributedString.Key.font: UIFont.systemFont(ofSize: 15)])
 
-        // Sets attributes for clickable text in the UITextView string.
-        let attributes:[NSAttributedString.Key : Any] = [NSAttributedString.Key.underlineStyle: 1, NSAttributedString.Key.underlineColor: UIColor.blue, NSAttributedString.Key.foregroundColor: UIColor.blue, NSAttributedString.Key.font: UIFont.systemFont(ofSize: 17)]
-        let privacyText = NSMutableAttributedString(string: "Privacy Policy")
+        let attributes: [NSAttributedString.Key: Any] = [NSAttributedString.Key.underlineStyle: 1, NSAttributedString.Key.underlineColor: linkCyan, NSAttributedString.Key.foregroundColor: linkCyan, NSAttributedString.Key.font: UIFont.systemFont(ofSize: 15, weight: .semibold)]
+        let privacyText = NSMutableAttributedString(string: "Chính sách bảo mật")
         privacyText.addAttributes(attributes, range: NSMakeRange(0, privacyText.length))
         privacyText.addAttributes([NSAttributedString.Key.link: privacyLink], range: NSMakeRange(0, privacyText.length))
         regularText.append(privacyText)
-        regularText.append(NSMutableAttributedString(string: " and ", attributes: [ NSAttributedString.Key.foregroundColor: UIColor.black, NSAttributedString.Key.font: UIFont.systemFont(ofSize: 17)]))
-        let termsOfUseText = NSMutableAttributedString(string: "Terms of Use.")
+        regularText.append(NSMutableAttributedString(string: " và ", attributes: [NSAttributedString.Key.foregroundColor: textLight, NSAttributedString.Key.font: UIFont.systemFont(ofSize: 15)]))
+        let termsOfUseText = NSMutableAttributedString(string: "Điều khoản sử dụng")
         termsOfUseText.addAttributes(attributes, range: NSMakeRange(0, termsOfUseText.length))
         termsOfUseText.addAttributes([NSAttributedString.Key.link: termsOfUseLink], range: NSMakeRange(0, termsOfUseText.length))
         regularText.append(termsOfUseText)
-        
+        regularText.append(NSMutableAttributedString(string: " của Nexus Aquarium Light.", attributes: [NSAttributedString.Key.foregroundColor: textLight, NSAttributedString.Key.font: UIFont.systemFont(ofSize: 15)]))
+
         signupTextView.attributedText = regularText
         agreementTextView.attributedText = regularText
+        signupTextView.backgroundColor = .clear
+        agreementTextView.backgroundColor = .clear
+        signupTextView.linkTextAttributes = [.foregroundColor: linkCyan]
+        agreementTextView.linkTextAttributes = [.foregroundColor: linkCyan]
+
+        let darkBg = UIColor(hexString: "#0B101B")
+        view.backgroundColor = darkBg
+        topView?.backgroundColor = darkBg
+        signInView?.backgroundColor = darkBg
+        signUpView?.backgroundColor = darkBg
+        agreementView?.backgroundColor = darkBg
+        appVersionLabel?.textColor = UIColor(hexString: "#64748B")
+        addNexusConsentBranding()
+    }
+
+    private func addNexusConsentBranding() {
+        guard let container = agreementView, container.viewWithTag(9901) == nil else { return }
+        let stack = UIStackView()
+        stack.tag = 9901
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 6
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        let titleLabel = UILabel()
+        titleLabel.text = "Nexus Aquarium Light"
+        titleLabel.font = UIFont.systemFont(ofSize: 28, weight: .bold)
+        titleLabel.textColor = UIColor(hexString: "#F1F5F9")
+
+        let subLabel = UILabel()
+        subLabel.text = "SMART AQUARIUM LIGHT • WS2812B"
+        subLabel.font = UIFont.systemFont(ofSize: 11, weight: .bold)
+        subLabel.textColor = UIColor(hexString: "#00E5FF")
+
+        let badgeLabel = UILabel()
+        badgeLabel.text = "  ● ESP32-C3 RainMaker Platform  "
+        badgeLabel.font = UIFont.systemFont(ofSize: 11, weight: .bold)
+        badgeLabel.textColor = UIColor(hexString: "#00E5FF")
+        badgeLabel.backgroundColor = UIColor(hexString: "#103647")
+        badgeLabel.layer.cornerRadius = 11
+        badgeLabel.layer.masksToBounds = true
+        badgeLabel.heightAnchor.constraint(equalToConstant: 24).isActive = true
+
+        stack.addArrangedSubview(titleLabel)
+        stack.addArrangedSubview(subLabel)
+        stack.addArrangedSubview(badgeLabel)
+        stack.setCustomSpacing(12, after: subLabel)
+
+        container.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: container.centerYAnchor, constant: 100)
+        ])
     }
 
     override func viewDidLayoutSubviews() {

@@ -20,6 +20,7 @@ import Alamofire
 import Foundation
 import JWTDecode
 import MBProgressHUD
+import SwiftUI
 import UIKit
 
 class DevicesViewController: UIViewController {
@@ -41,6 +42,12 @@ class DevicesViewController: UIViewController {
     var checkDeviceAssociation = false
     private var currentPage = 0
     private var absoluteSegmentPosition: [CGFloat] = []
+    private let nexusHomeVM = NexusHomeViewModel()
+    private var nexusHomeHost: UIHostingController<NexusHomeDashboardView>?
+
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        return .lightContent
+    }
     
     // MARK: - Overriden Methods
 
@@ -94,6 +101,41 @@ class DevicesViewController: UIViewController {
         if !Configuration.shared.appConfiguration.supportScene {
             tabBarController?.viewControllers?.remove(at: 2)
         }
+        setupNexusHomeDashboard()
+    }
+
+    private func setupNexusHomeDashboard() {
+        view.backgroundColor = UIColor(red: 11 / 255, green: 16 / 255, blue: 27 / 255, alpha: 1)
+        let dashboard = NexusHomeDashboardView(
+            vm: nexusHomeVM,
+            onSelectDevice: { [weak self] device in
+                self?.didSelectDevice(device: device)
+            },
+            onAddDevice: { [weak self] in
+                guard let self = self else { return }
+                self.addDeviceClicked(self)
+            },
+            onRefresh: { [weak self] in
+                self?.refreshDeviceList()
+            },
+            onManageGroups: { [weak self] in
+                guard let self = self else { return }
+                self.goToNodeGroups(self)
+            }
+        )
+        let host = UIHostingController(rootView: dashboard)
+        addChild(host)
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+        host.didMove(toParent: self)
+        nexusHomeHost = host
+        nexusHomeVM.syncFromUser()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -128,6 +170,7 @@ class DevicesViewController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(reloadCollectionView), name: Notification.Name(Constants.reloadCollectionView), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(refreshDeviceList), name: Notification.Name(Constants.refreshDeviceList), object: nil)
         tabBarController?.tabBar.isHidden = false
+        nexusHomeVM.syncFromUser()
     }
 
     // MARK: - Observer functions
@@ -138,6 +181,7 @@ class DevicesViewController: UIViewController {
 
     @objc func reloadCollectionView() {
         collectionView.reloadData()
+        nexusHomeVM.syncFromUser()
     }
 
     @objc func appEnterForeground() {
@@ -156,6 +200,7 @@ class DevicesViewController: UIViewController {
 
     @objc func localNetworkUpdate() {
         collectionView.reloadData()
+        nexusHomeVM.syncFromUser()
     }
 
     @objc func updateUIView() {
@@ -166,17 +211,20 @@ class DevicesViewController: UIViewController {
 
     @objc func refreshDeviceList() {
         showLoader()
+        nexusHomeVM.isLoading = true
         collectionView.isUserInteractionEnabled = false
         User.shared.updateDeviceList = false
 
         NetworkManager.shared.getNodes { nodes, error in
             DispatchQueue.main.async {
                 self.loadingIndicator.isHidden = true
+                self.nexusHomeVM.isLoading = false
                 User.shared.associatedNodeList = nil
                 if error != nil {
                     self.searchForDevicesOnWLAN()
                     self.unhideInitialView(error: error)
                     self.collectionView.isUserInteractionEnabled = true
+                    self.nexusHomeVM.syncFromUser()
                     return
                 }
                 User.shared.associatedNodeList = nodes
@@ -189,10 +237,12 @@ class DevicesViewController: UIViewController {
                         }
                         self.setupSegmentControl()
                         self.prepareView()
+                        self.nexusHomeVM.syncFromUser()
                     }
                 } else {
                     self.searchForDevicesOnWLAN()
                     self.prepareView()
+                    self.nexusHomeVM.syncFromUser()
                 }
             }
         }
@@ -557,10 +607,14 @@ extension DevicesViewController: UIPopoverPresentationControllerDelegate {
 
 extension DevicesViewController: DeviceGroupCollectionViewCellDelegate {
     func didSelectDevice(device: Device) {
+        Utility.hideLoader(view: view)
+        if SmartAquariumDeviceViewController.shouldHandle(device: device) {
+            let aquariumVC = SmartAquariumDeviceViewController(device: device)
+            navigationController?.pushViewController(aquariumVC, animated: true)
+            return
+        }
         let deviceTraitsVC = controlStoryBoard.instantiateViewController(withIdentifier: Constants.deviceTraitListVCIdentifier) as! DeviceTraitListViewController
         deviceTraitsVC.device = device
-
-        Utility.hideLoader(view: view)
         navigationController?.pushViewController(deviceTraitsVC, animated: true)
     }
 

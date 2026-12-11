@@ -53,7 +53,7 @@
 	<key>App Group</key>
 	<string>group.com.espressif.rainmaker.softap</string>
 	<key>App Theme Color</key>
-	<string>#FFFFFF</string>
+	<string>#0B101B</string>
 	<key>ESP Alexa Configuration</key>
 	<dict>
 		<key>Alexa Client Id</key>
