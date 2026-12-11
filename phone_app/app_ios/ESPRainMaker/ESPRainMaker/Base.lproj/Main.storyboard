@@ -24,11 +24,11 @@
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Provisioning" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="p9t-i1-0NK" customClass="BarTitle" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="160.5" y="62.5" width="93.5" height="19.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="16"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                 </subviews>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="p9t-i1-0NK" firstAttribute="centerX" secondItem="L77-Ja-ZBH" secondAttribute="centerX" id="PTg-ej-DOQ"/>
                                     <constraint firstAttribute="bottom" secondItem="p9t-i1-0NK" secondAttribute="bottom" constant="14" id="Qex-uX-I77"/>
@@ -108,7 +108,7 @@
                                             </imageView>
                                             <button opaque="NO" alpha="0.60000002384185791" contentMode="scaleToFill" semanticContentAttribute="forceRightToLeft" enabled="NO" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="5pa-S1-Dd3" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                                 <rect key="frame" x="32" y="589" width="350" height="50"/>
-                                                <color key="backgroundColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <constraints>
                                                     <constraint firstAttribute="height" constant="50" id="QWI-Ah-ha6"/>
                                                 </constraints>
@@ -175,7 +175,7 @@
                                             <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" verticalCompressionResistancePriority="749" text="Reset your board to factory defaults and retry" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="hUf-VB-g8K">
                                                 <rect key="frame" x="32" y="548" width="350" height="17"/>
                                                 <fontDescription key="fontDescription" type="system" pointSize="14"/>
-                                                <color key="textColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                                <color key="textColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                             <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="252" text="Passphrase Invalid" textAlignment="natural" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="2Cz-Pn-fIY">
@@ -185,7 +185,7 @@
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
-                                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstItem="ri2-4E-4J7" firstAttribute="centerY" secondItem="itM-5Y-dWt" secondAttribute="centerY" id="0WN-I7-ppz"/>
                                             <constraint firstItem="5pa-S1-Dd3" firstAttribute="leading" secondItem="hUf-VB-g8K" secondAttribute="leading" id="12d-zb-I2a"/>
@@ -271,7 +271,7 @@
                             </scrollView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="k5F-pP-pmt"/>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="i9d-fe-MQe" firstAttribute="height" secondItem="Cg9-vu-1LI" secondAttribute="height" multiplier="0.893" priority="1" id="4Pg-di-dRj"/>
                             <constraint firstItem="L77-Ja-ZBH" firstAttribute="height" secondItem="Cg9-vu-1LI" secondAttribute="height" multiplier="0.107" priority="999" id="IQZ-nr-1Iz"/>
@@ -326,7 +326,7 @@
                         <color key="barTintColor" red="0.94901960780000005" green="0.94509803920000002" blue="0.98823529409999999" alpha="1" colorSpace="calibratedRGB"/>
                         <textAttributes key="titleTextAttributes">
                             <fontDescription key="fontDescription" type="system" pointSize="18"/>
-                            <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                            <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         </textAttributes>
                         <textAttributes key="largeTitleTextAttributes">
                             <color key="textColor" red="0.91764705882352937" green="0.36078431372549019" blue="0.30196078431372547" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
@@ -355,7 +355,7 @@
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Select Wi-Fi Network" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="8cR-TX-8uW" customClass="BarTitle" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="127" y="62.5" width="160" height="19.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="16"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="right" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="lW2-FA-tWT" customClass="BarButton" customModule="ESP_RainMaker" customModuleProvider="target">
@@ -366,7 +366,7 @@
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Cancel">
-                                            <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="cancelClicked:" destination="mnI-as-oAA" eventType="touchUpInside" id="2sb-eR-eMo"/>
@@ -374,7 +374,7 @@
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="8cR-TX-8uW" firstAttribute="centerX" secondItem="BWq-JL-gi6" secondAttribute="centerX" id="6uh-ii-xb7"/>
                                     <constraint firstAttribute="bottom" secondItem="8cR-TX-8uW" secondAttribute="bottom" constant="14" id="EjW-Jc-Ej6"/>
@@ -399,7 +399,7 @@
                                 </constraints>
                                 <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                 <state key="normal" title="Rescan">
-                                    <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                    <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 </state>
                                 <connections>
                                     <action selector="rescanWiFiList:" destination="mnI-as-oAA" eventType="touchUpInside" id="MPT-zo-vdy"/>
@@ -410,7 +410,7 @@
                                 <subviews>
                                     <button hidden="YES" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Nct-ov-xQJ" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="32" y="174" width="350" height="45"/>
-                                        <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="45" id="Rpa-Mh-XwD"/>
                                         </constraints>
@@ -435,7 +435,7 @@
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Join Other Network">
-                                            <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <segue destination="xks-hY-Ir4" kind="show" identifier="joinNetwork" id="yGf-GQ-RJH"/>
@@ -472,7 +472,7 @@
                                                 </constraints>
                                             </imageView>
                                         </subviews>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="trailing" secondItem="HCr-6v-1rl" secondAttribute="trailing" constant="16" id="3dr-v3-PzM"/>
                                             <constraint firstItem="HCr-6v-1rl" firstAttribute="leading" secondItem="yXs-QK-qey" secondAttribute="trailing" constant="8" symbolic="YES" id="CQk-bn-MWQ"/>
@@ -525,7 +525,7 @@
                                                 </connections>
                                             </button>
                                         </subviews>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstItem="k88-xs-pna" firstAttribute="leading" secondItem="iIY-JG-6vK" secondAttribute="leading" constant="8" id="KBb-vb-GDF"/>
                                             <constraint firstItem="k88-xs-pna" firstAttribute="centerY" secondItem="iIY-JG-6vK" secondAttribute="centerY" id="a3O-Yd-XDd"/>
@@ -557,7 +557,7 @@
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="13"/>
                                         <state key="normal" title="Save Password" image="selected">
-                                            <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="savePasswordClicked:" destination="mnI-as-oAA" eventType="touchUpInside" id="K2R-NX-JIm"/>
@@ -565,7 +565,7 @@
                                     </button>
                                     <tableView hidden="YES" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="default" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="28" sectionFooterHeight="28" translatesAutoresizingMaskIntoConstraints="NO" id="UmN-Yd-sXq">
                                         <rect key="frame" x="32" y="60" width="350" height="303"/>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <prototypes>
                                             <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="default" indentationWidth="10" reuseIdentifier="wifiListCell" id="cHM-rp-6Qs" customClass="WifiListTableViewCell" customModule="ESP_RainMaker" customModuleProvider="target">
                                                 <rect key="frame" x="0.0" y="44.5" width="350" height="43.5"/>
@@ -650,7 +650,7 @@
                             </view>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="aio-1h-Srm"/>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="B4Y-5F-715" firstAttribute="top" secondItem="r0y-UW-dTK" secondAttribute="bottom" constant="10" id="0n5-ET-pmi"/>
                             <constraint firstItem="cPJ-bF-bbJ" firstAttribute="trailing" secondItem="aio-1h-Srm" secondAttribute="trailing" id="8rn-aA-XzL"/>
@@ -710,7 +710,7 @@
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Back">
-                                            <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="backClicked:" destination="Mpb-P7-MIc" eventType="touchUpInside" id="05E-FB-YWl"/>
@@ -719,7 +719,7 @@
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Connect to Device" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="3mQ-5Z-4P4" customClass="BarTitle" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="138" y="62.5" width="138.5" height="19.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="16"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="gDL-Sb-XKI" customClass="BarButton" customModule="ESP_RainMaker" customModuleProvider="target">
@@ -730,14 +730,14 @@
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Cancel">
-                                            <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="cancelClicked:" destination="Mpb-P7-MIc" eventType="touchUpInside" id="zM0-eX-6FP"/>
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="3mQ-5Z-4P4" firstAttribute="centerX" secondItem="IGX-M0-fFn" secondAttribute="centerX" id="0m0-5w-NYr"/>
                                     <constraint firstItem="3mQ-5Z-4P4" firstAttribute="centerY" secondItem="MyZ-fO-szp" secondAttribute="centerY" id="BYz-eJ-wCS"/>
@@ -771,7 +771,7 @@ Connect your mobile phone to the Wi-Fi network with a name like PROV_XXXXXX</str
                             </label>
                             <button opaque="NO" alpha="0.5" contentMode="scaleToFill" semanticContentAttribute="forceRightToLeft" enabled="NO" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="5RK-YN-Cai" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                 <rect key="frame" x="32" y="540" width="350" height="56"/>
-                                <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="width" relation="lessThanOrEqual" constant="350" id="umg-wP-hz2"/>
                                     <constraint firstAttribute="height" constant="56" id="v3t-A5-pQR"/>
@@ -792,7 +792,7 @@ Connect your mobile phone to the Wi-Fi network with a name like PROV_XXXXXX</str
                             </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="wD8-iT-4Ms"/>
-                        <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="IGX-M0-fFn" firstAttribute="leading" secondItem="wD8-iT-4Ms" secondAttribute="leading" id="0gd-Ix-tlI"/>
                             <constraint firstItem="5RK-YN-Cai" firstAttribute="top" secondItem="Ngp-U3-nxr" secondAttribute="bottom" constant="35" id="93m-lA-oUu"/>
@@ -853,7 +853,7 @@ Connect your mobile phone to the Wi-Fi network with a name like PROV_XXXXXX</str
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="trailing" secondItem="FE8-lw-FvL" secondAttribute="trailing" constant="16" id="CcQ-W9-Gm6"/>
                                     <constraint firstItem="FE8-lw-FvL" firstAttribute="centerY" secondItem="olS-t6-0xF" secondAttribute="centerY" id="U8o-Nk-sLe"/>
@@ -865,7 +865,7 @@ Connect your mobile phone to the Wi-Fi network with a name like PROV_XXXXXX</str
                             </view>
                             <textField opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="center" borderStyle="roundedRect" textAlignment="natural" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="Abk-rH-ckO">
                                 <rect key="frame" x="32" y="177.5" width="350" height="60"/>
-                                <color key="backgroundColor" red="0.96470588239999999" green="0.96470588239999999" blue="0.98431372549999996" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="width" relation="lessThanOrEqual" constant="350" id="6Ag-Kc-2lb"/>
                                     <constraint firstAttribute="height" constant="60" id="uoC-in-hXu"/>
@@ -883,7 +883,7 @@ PROV_XXXX</string>
                             </label>
                             <button hidden="YES" opaque="NO" contentMode="scaleToFill" semanticContentAttribute="forceRightToLeft" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="3wc-0X-oGh" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                 <rect key="frame" x="32" y="253.5" width="350" height="56"/>
-                                <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="width" relation="lessThanOrEqual" constant="350" id="BNN-rF-no7"/>
                                     <constraint firstAttribute="height" constant="56" id="Pmu-zb-urj"/>
@@ -912,7 +912,7 @@ PROV_XXXX</string>
                             </view>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="BOm-hu-uU4">
                                 <rect key="frame" x="87" y="828" width="48" height="4"/>
-                                <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="4" id="OdQ-tL-9hf"/>
                                     <constraint firstAttribute="width" constant="48" id="asY-0G-Eti"/>
@@ -920,7 +920,7 @@ PROV_XXXX</string>
                             </view>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="ecW-Nl-83r">
                                 <rect key="frame" x="151" y="828" width="48" height="4"/>
-                                <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="48" id="Vb1-Ql-2MP"/>
                                     <constraint firstAttribute="height" constant="4" id="WvV-Nf-GEi"/>
@@ -936,7 +936,7 @@ PROV_XXXX</string>
                             </view>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="JMF-Wp-qEr"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="CWo-mN-XQe" firstAttribute="centerY" secondItem="ecW-Nl-83r" secondAttribute="centerY" id="2DG-ze-oNR"/>
                             <constraint firstItem="Abk-rH-ckO" firstAttribute="leading" secondItem="wtp-X4-sgV" secondAttribute="leading" id="5PP-kR-5BX"/>
@@ -1017,7 +1017,7 @@ PROV_XXXX</string>
                                         </constraints>
                                         <inset key="imageEdgeInsets" minX="10" minY="13" maxX="0.0" maxY="0.0"/>
                                         <state key="normal" image="add_icon">
-                                            <color key="titleColor" red="0.32549019607843138" green="0.18823529411764706" blue="0.72549019607843135" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <state key="selected" image="cross_icon"/>
                                         <userDefinedRuntimeAttributes>
@@ -1031,7 +1031,7 @@ PROV_XXXX</string>
                                     </button>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="MiU-uw-iDj">
                                         <rect key="frame" x="0.0" y="95.5" width="414" height="0.5"/>
-                                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="0.59999999999999998" id="DLV-VG-FAJ"/>
                                         </constraints>
@@ -1306,7 +1306,7 @@ PROV_XXXX</string>
                                     </button>
                                     <button opaque="NO" contentMode="scaleToFill" semanticContentAttribute="forceRightToLeft" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="a4G-TT-dZn" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="32" y="581" width="350" height="56"/>
-                                        <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="56" id="B9d-3i-xGG"/>
                                         </constraints>
@@ -1403,7 +1403,7 @@ PROV_XXXX</string>
                             </view>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="o3o-9N-VMW" customClass="SpinnerView" customModule="ESP_RainMaker" customModuleProvider="target">
                                 <rect key="frame" x="187" y="166" width="40" height="40"/>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="40" id="1H4-R8-xTg"/>
                                     <constraint firstAttribute="height" constant="40" id="6vd-v9-SnI"/>
@@ -1430,7 +1430,7 @@ PROV_XXXX</string>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="16"/>
                                         <state key="normal" title="Manage Groups">
-                                            <color key="titleColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="goToNodeGroups:" destination="aZq-BT-0rQ" eventType="touchUpInside" id="mcO-KY-iEJ"/>
@@ -1450,14 +1450,14 @@ PROV_XXXX</string>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="16"/>
                                         <state key="normal" title="Create Group">
-                                            <color key="titleColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="addNodeGroup:" destination="aZq-BT-0rQ" eventType="touchUpInside" id="3Ae-wb-tW2"/>
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="TXP-WM-7dG" firstAttribute="top" secondItem="scs-QJ-uai" secondAttribute="top" id="C1z-ay-CMy"/>
                                     <constraint firstItem="T6r-w7-s3M" firstAttribute="top" secondItem="y0F-Ex-bN0" secondAttribute="bottom" id="DX9-sQ-FwL"/>
@@ -1479,7 +1479,7 @@ PROV_XXXX</string>
                             </view>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="CLX-bB-em2"/>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="CLX-bB-em2" firstAttribute="trailing" secondItem="SRj-Vf-zHE" secondAttribute="trailing" id="22P-Qg-ndc"/>
                             <constraint firstItem="81E-8x-QX0" firstAttribute="leading" secondItem="CLX-bB-em2" secondAttribute="leading" id="2kl-gZ-L72"/>
@@ -1552,7 +1552,7 @@ PROV_XXXX</string>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Add Device" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="yul-if-35c" customClass="BarTitle" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="164" y="62.5" width="86" height="19.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="16"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="right" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="3cD-K3-EGJ" customClass="BarButton" customModule="ESP_RainMaker" customModuleProvider="target">
@@ -1563,14 +1563,14 @@ PROV_XXXX</string>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Cancel">
-                                            <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="cancelClickecd:" destination="w6s-C3-JJh" eventType="touchUpInside" id="PQR-Tf-c9G"/>
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="bottom" secondItem="yul-if-35c" secondAttribute="bottom" constant="14" id="7lN-Uf-hGq"/>
                                     <constraint firstItem="3cD-K3-EGJ" firstAttribute="centerY" secondItem="yul-if-35c" secondAttribute="centerY" id="QCd-vW-tMg"/>
@@ -1581,11 +1581,11 @@ PROV_XXXX</string>
                             </view>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="u9q-nq-nBJ">
                                 <rect key="frame" x="0.0" y="96" width="414" height="448"/>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                             </view>
                             <button opaque="NO" contentMode="scaleToFill" semanticContentAttribute="forceRightToLeft" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="qgB-dE-ozw" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                 <rect key="frame" x="32" y="756" width="350" height="56"/>
-                                <color key="backgroundColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="56" id="mlI-WU-vDj"/>
                                 </constraints>
@@ -1637,7 +1637,7 @@ Unable to add device</string>
                                     </label>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="cdd-ub-1xG" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="32" y="566" width="350" height="56"/>
-                                        <color key="backgroundColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <fontDescription key="fontDescription" type="system" pointSize="16"/>
                                         <state key="normal" title="Allow camera access">
                                             <color key="titleColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
@@ -1652,7 +1652,7 @@ Unable to add device</string>
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="geO-j2-uGk" firstAttribute="centerX" secondItem="9Mm-zA-GSN" secondAttribute="centerX" id="5TT-1t-OKm"/>
                                     <constraint firstItem="Lg6-Qn-0cf" firstAttribute="trailing" secondItem="geO-j2-uGk" secondAttribute="trailing" constant="30" id="D3l-3o-Sk8"/>
@@ -1665,7 +1665,7 @@ Unable to add device</string>
                             </view>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="vnq-XQ-wKc"/>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="qgB-dE-ozw" firstAttribute="top" secondItem="9Mm-zA-GSN" secondAttribute="bottom" id="0FA-lt-vIl"/>
                             <constraint firstItem="u9q-nq-nBJ" firstAttribute="height" secondItem="DuR-Jp-w12" secondAttribute="height" multiplier="0.5" id="6TM-To-YjT"/>
@@ -1712,7 +1712,7 @@ Unable to add device</string>
                     <tabBar key="tabBar" hidden="YES" contentMode="scaleToFill" insetsLayoutMarginsFromSafeArea="NO" id="djK-iE-0fU">
                         <rect key="frame" x="0.0" y="0.0" width="1000" height="1000"/>
                         <autoresizingMask key="autoresizingMask"/>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     </tabBar>
                     <connections>
                         <segue destination="mgC-Sj-4EB" kind="relationship" relationship="viewControllers" id="CUe-vv-Lux"/>
@@ -1763,7 +1763,7 @@ Unable to add device</string>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Claiming" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="88F-zr-Hur" customClass="BarTitle" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="174" y="62.5" width="66.5" height="19.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="16"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <button hidden="YES" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Ohf-KQ-bfd" customClass="BarButton" customModule="ESP_RainMaker" customModuleProvider="target">
@@ -1774,14 +1774,14 @@ Unable to add device</string>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Cancel">
-                                            <color key="titleColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="cancelPressed:" destination="jk0-xP-WYz" eventType="touchUpInside" id="XtR-3M-6g1"/>
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="trailing" secondItem="Ohf-KQ-bfd" secondAttribute="trailing" constant="6" id="2kI-eV-qwb"/>
                                     <constraint firstAttribute="bottom" secondItem="88F-zr-Hur" secondAttribute="bottom" constant="14" id="6Fb-bi-Eth"/>
@@ -1792,7 +1792,7 @@ Unable to add device</string>
                             </view>
                             <button hidden="YES" opaque="NO" contentMode="scaleToFill" semanticContentAttribute="forceRightToLeft" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="GFp-l2-qO0" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                 <rect key="frame" x="32" y="716" width="350" height="56"/>
-                                <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="56" id="5Eh-6m-JiH"/>
                                     <constraint firstAttribute="width" relation="lessThanOrEqual" constant="350" id="I5v-wI-aOV"/>
@@ -1838,7 +1838,7 @@ Unable to add device</string>
                             </imageView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="rgy-ed-nmm"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="Y6j-Zi-fq6" firstAttribute="leading" secondItem="rgy-ed-nmm" secondAttribute="leading" id="4pd-re-ObZ"/>
                             <constraint firstItem="rgy-ed-nmm" firstAttribute="trailing" secondItem="NW0-Pv-MX0" secondAttribute="trailing" constant="32" id="7ma-hj-xA4"/>
@@ -1892,7 +1892,7 @@ Unable to add device</string>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Back">
-                                            <color key="titleColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="backButtonPressed:" destination="Pzp-Ex-MJ5" eventType="touchUpInside" id="7bC-hL-frt"/>
@@ -1901,7 +1901,7 @@ Unable to add device</string>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="BLE Devices" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="y6E-76-2Tx">
                                         <rect key="frame" x="160.5" y="62.5" width="93" height="19.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="16"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="zV4-zS-0Hz">
@@ -1912,14 +1912,14 @@ Unable to add device</string>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Cancel">
-                                            <color key="titleColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="cancelPressed:" destination="Pzp-Ex-MJ5" eventType="touchUpInside" id="ubT-LX-Co2"/>
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="trailing" secondItem="zV4-zS-0Hz" secondAttribute="trailing" constant="16" id="19O-dD-f87"/>
                                     <constraint firstAttribute="bottom" secondItem="y6E-76-2Tx" secondAttribute="bottom" constant="14" id="3KC-nd-2jg"/>
@@ -1944,8 +1944,8 @@ Unable to add device</string>
                                 <subviews>
                                     <textField opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="left" contentVerticalAlignment="center" borderStyle="roundedRect" textAlignment="natural" minimumFontSize="17" translatesAutoresizingMaskIntoConstraints="NO" id="oSO-dA-cOe">
                                         <rect key="frame" x="84" y="2" width="330" height="36"/>
-                                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <fontDescription key="fontDescription" type="system" pointSize="14"/>
                                         <textInputTraits key="textInputTraits"/>
                                         <connections>
@@ -1959,7 +1959,7 @@ Unable to add device</string>
                                             <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="80" id="fk1-Z1-XQQ"/>
                                         </constraints>
                                         <fontDescription key="fontDescription" name="Copperplate" family="Copperplate" pointSize="17"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                         <userDefinedRuntimeAttributes>
                                             <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
@@ -1968,7 +1968,7 @@ Unable to add device</string>
                                         </userDefinedRuntimeAttributes>
                                     </label>
                                 </subviews>
-                                <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="oSO-dA-cOe" firstAttribute="leading" secondItem="Xld-sF-wJz" secondAttribute="trailing" constant="4" id="02F-Je-2RZ"/>
                                     <constraint firstAttribute="bottom" secondItem="Xld-sF-wJz" secondAttribute="bottom" constant="2" id="3AG-Ef-8wP"/>
@@ -2009,11 +2009,11 @@ Unable to add device</string>
                                                 <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Ffh-Cp-8kA">
                                                     <rect key="frame" x="72" y="24.5" width="44" height="21"/>
                                                     <fontDescription key="fontDescription" type="system" pointSize="18"/>
-                                                    <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                    <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                     <nil key="highlightedColor"/>
                                                 </label>
                                             </subviews>
-                                            <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                            <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                             <constraints>
                                                 <constraint firstItem="lES-Zt-vm7" firstAttribute="centerY" secondItem="tEp-Iw-EPl" secondAttribute="centerY" id="1GF-Li-YyB"/>
                                                 <constraint firstItem="Ffh-Cp-8kA" firstAttribute="leading" secondItem="lES-Zt-vm7" secondAttribute="trailing" constant="16" id="d8m-jw-Hmf"/>
@@ -2046,7 +2046,7 @@ Unable to add device</string>
                                 </constraints>
                                 <inset key="imageEdgeInsets" minX="10" minY="10" maxX="10" maxY="10"/>
                                 <state key="normal" title="Rescan">
-                                    <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                    <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 </state>
                                 <connections>
                                     <action selector="rescanBLEDevices:" destination="Pzp-Ex-MJ5" eventType="touchUpInside" id="ing-0l-TfH"/>
@@ -2054,7 +2054,7 @@ Unable to add device</string>
                             </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="OHa-wS-ddF"/>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="ucZ-Zo-Ots" firstAttribute="leading" secondItem="OHa-wS-ddF" secondAttribute="leading" id="384-R0-K67"/>
                             <constraint firstItem="OHa-wS-ddF" firstAttribute="trailing" secondItem="Zbg-2g-4c7" secondAttribute="trailing" constant="16" id="9ev-w5-O22"/>
@@ -2103,7 +2103,7 @@ Unable to add device</string>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Join Network" textAlignment="justified" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="47v-Q7-y1t" customClass="BarTitle" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="157" y="62.5" width="100" height="19.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="16"/>
-                                        <color key="textColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <color key="textColor" red="0.9450980392" green="0.9607843137" blue="0.9764705882" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="right" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="AEV-hV-RMv" customClass="BarButton" customModule="ESP_RainMaker" customModuleProvider="target">
@@ -2114,7 +2114,7 @@ Unable to add device</string>
                                         </constraints>
                                         <fontDescription key="fontDescription" type="system" pointSize="17"/>
                                         <state key="normal" title="Cancel">
-                                            <color key="titleColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="calibratedRGB"/>
+                                            <color key="titleColor" red="0.0" green="0.8980392157" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </state>
                                         <connections>
                                             <action selector="cancelClicked:" destination="xks-hY-Ir4" eventType="touchUpInside" id="4QP-HV-VjI"/>
@@ -2122,7 +2122,7 @@ Unable to add device</string>
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="trailing" secondItem="AEV-hV-RMv" secondAttribute="trailing" constant="16" id="L5w-df-Zyo"/>
                                     <constraint firstItem="47v-Q7-y1t" firstAttribute="centerX" secondItem="wUZ-ok-Hd1" secondAttribute="centerX" id="Q93-rN-2i5"/>
@@ -2143,7 +2143,7 @@ Unable to add device</string>
                                 <subviews>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="XI9-Tz-zdc" customClass="PrimaryButton" customModule="ESP_RainMaker" customModuleProvider="target">
                                         <rect key="frame" x="32" y="160" width="350" height="45"/>
-                                        <color key="backgroundColor" red="0.32549019610000002" green="0.18823529410000001" blue="0.72549019609999998" alpha="1" colorSpace="calibratedRGB"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="45" id="02l-9W-oeV"/>
                                         </constraints>
@@ -2177,7 +2177,7 @@ Unable to add device</string>
                                                 <textInputTraits key="textInputTraits"/>
                                             </textField>
                                         </subviews>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="40" id="2g8-ga-ob4"/>
                                             <constraint firstItem="yyG-dC-1Iz" firstAttribute="leading" secondItem="g0S-12-E4D" secondAttribute="leading" constant="8" id="IeM-Jh-kal"/>
@@ -2226,7 +2226,7 @@ Unable to add device</string>
                                                 </connections>
                                             </button>
                                         </subviews>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstItem="8T0-DR-IgT" firstAttribute="centerY" secondItem="vvo-A0-KX0" secondAttribute="centerY" id="AlI-9Q-FY7"/>
                                             <constraint firstItem="JFZ-5t-kS9" firstAttribute="leading" secondItem="8T0-DR-IgT" secondAttribute="trailing" constant="8" symbolic="YES" id="JPQ-Ud-Vs1"/>
@@ -2265,7 +2265,7 @@ Unable to add device</string>
                             </view>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="2Fl-bj-BDQ"/>
-                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                        <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="wUZ-ok-Hd1" firstAttribute="top" secondItem="A5A-1M-dyu" secondAttribute="top" id="87J-2D-KS7"/>
                             <constraint firstItem="QmQ-sl-HXy" firstAttribute="top" secondItem="wUZ-ok-Hd1" secondAttribute="bottom" constant="80" id="8X7-s0-W9o"/>

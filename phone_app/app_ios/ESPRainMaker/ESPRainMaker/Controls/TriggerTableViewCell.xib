@@ -28,7 +28,7 @@
                             </label>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="X1s-rY-o7R">
                                 <rect key="frame" x="246" y="12" width="36" height="36"/>
-                                <color key="backgroundColor" red="0.50980392159999999" green="0.39607843139999999" blue="0.89019607840000003" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="36" id="5l6-AQ-25M"/>
                                     <constraint firstAttribute="width" constant="36" id="DeO-n4-GTE"/>
@@ -50,7 +50,7 @@
                                 </connections>
                             </button>
                         </subviews>
-                        <color key="backgroundColor" red="0.96470588239999999" green="0.96470588239999999" blue="0.98431372549999996" alpha="1" colorSpace="calibratedRGB"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="X1s-rY-o7R" firstAttribute="leading" secondItem="rJv-1z-jSH" secondAttribute="trailing" constant="16" id="0nA-qd-WL5"/>
                             <constraint firstItem="rJv-1z-jSH" firstAttribute="leading" secondItem="Je9-Bs-MyP" secondAttribute="leading" constant="16" id="Frz-h3-nLl"/>

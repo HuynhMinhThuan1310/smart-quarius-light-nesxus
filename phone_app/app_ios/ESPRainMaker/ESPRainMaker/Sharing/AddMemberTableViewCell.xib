@@ -31,7 +31,7 @@
                         <nil key="highlightedColor"/>
                     </label>
                 </subviews>
-                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                 <constraints>
                     <constraint firstItem="g9B-PS-HnG" firstAttribute="leading" secondItem="H2p-sc-9uM" secondAttribute="leading" id="6V7-bR-ahF"/>
                     <constraint firstItem="g9B-PS-HnG" firstAttribute="top" secondItem="H2p-sc-9uM" secondAttribute="top" id="8by-wa-Ap5"/>

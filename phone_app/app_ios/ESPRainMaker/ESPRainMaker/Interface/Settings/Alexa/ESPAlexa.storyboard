@@ -48,7 +48,7 @@
                             </wkWebView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="vDu-zF-Fre"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="SfD-PU-5hC" firstAttribute="top" secondItem="pyW-qy-a74" secondAttribute="bottom" id="0Qn-3Z-2lc"/>
                             <constraint firstItem="pyW-qy-a74" firstAttribute="leading" secondItem="vDu-zF-Fre" secondAttribute="leading" constant="10" id="Fw6-En-hFa"/>
@@ -97,7 +97,7 @@
                                         <nil key="highlightedColor"/>
                                     </label>
                                 </subviews>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="w5M-Qe-3M9" firstAttribute="centerY" secondItem="VCk-RD-BIz" secondAttribute="centerY" id="867-YK-bVs"/>
                                     <constraint firstAttribute="height" relation="lessThanOrEqual" constant="96" id="BKe-xu-aA8"/>
@@ -116,7 +116,7 @@
                                                 <rect key="frame" x="0.0" y="0.0" width="237" height="35"/>
                                             </imageView>
                                         </subviews>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <constraints>
                                             <constraint firstAttribute="width" secondItem="EmC-gF-S42" secondAttribute="height" multiplier="6.76" id="2CO-tG-kQA"/>
                                             <constraint firstItem="Bb8-w6-6mn" firstAttribute="leading" secondItem="EmC-gF-S42" secondAttribute="leading" id="90C-ib-YhP"/>
@@ -156,7 +156,7 @@
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="EmC-gF-S42" firstAttribute="top" secondItem="9ol-pi-hl2" secondAttribute="top" constant="70" id="P4M-L1-7Je"/>
                                     <constraint firstAttribute="trailing" secondItem="uDD-NO-wpO" secondAttribute="trailing" constant="50" id="Pik-NC-jrx"/>
@@ -227,7 +227,7 @@
                                         </connections>
                                     </button>
                                 </subviews>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="bottom" secondItem="Uw5-Fc-qeI" secondAttribute="bottom" constant="120" id="0Rj-fU-sgH"/>
                                     <constraint firstItem="P5G-dS-jYO" firstAttribute="centerX" secondItem="cUl-7u-Nvw" secondAttribute="centerX" id="1t1-RO-GZ5"/>
@@ -243,7 +243,7 @@
                             </view>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="iTV-Gj-ZE7"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstAttribute="trailingMargin" secondItem="cUl-7u-Nvw" secondAttribute="trailing" id="7M7-XT-iPu"/>
                             <constraint firstItem="cYE-Aj-WkN" firstAttribute="top" secondItem="xgN-sn-AwZ" secondAttribute="top" id="7oe-J3-z59"/>

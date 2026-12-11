@@ -52,7 +52,7 @@
                         <nil key="highlightedColor"/>
                     </label>
                 </subviews>
-                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                 <constraints>
                     <constraint firstItem="DKz-A5-ACk" firstAttribute="centerY" secondItem="H2p-sc-9uM" secondAttribute="centerY" id="60L-gd-SAr"/>
                     <constraint firstItem="DKz-A5-ACk" firstAttribute="leading" secondItem="Xgu-eE-lQN" secondAttribute="trailing" constant="16" id="CLc-Zt-ggD"/>

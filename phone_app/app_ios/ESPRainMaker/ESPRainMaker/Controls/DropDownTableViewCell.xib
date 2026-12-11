@@ -41,7 +41,7 @@
                                 </connections>
                             </button>
                         </subviews>
-                        <color key="backgroundColor" red="0.96470588239999999" green="0.96470588239999999" blue="0.98431372549999996" alpha="1" colorSpace="calibratedRGB"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstAttribute="trailing" secondItem="usy-Ub-uOC" secondAttribute="trailing" id="3Jd-xR-RA1"/>
                             <constraint firstItem="gvP-jP-QFa" firstAttribute="leading" secondItem="rYM-co-SZV" secondAttribute="leading" constant="16" id="3j6-0Y-Z5H"/>

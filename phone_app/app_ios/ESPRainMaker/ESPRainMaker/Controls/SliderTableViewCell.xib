@@ -76,7 +76,7 @@
                                 </constraints>
                             </imageView>
                         </subviews>
-                        <color key="backgroundColor" red="0.96470588235294119" green="0.96470588235294119" blue="0.98431372549019602" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="fv6-kj-hye" firstAttribute="leading" secondItem="gau-RP-e10" secondAttribute="leading" id="2bg-2G-fSD"/>
                             <constraint firstItem="G14-oz-y4f" firstAttribute="trailing" secondItem="gau-RP-e10" secondAttribute="trailing" id="7Lc-Y0-Il3"/>

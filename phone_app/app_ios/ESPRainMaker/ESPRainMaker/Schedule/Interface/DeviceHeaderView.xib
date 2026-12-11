@@ -55,7 +55,7 @@
                             </connections>
                         </button>
                     </subviews>
-                    <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                    <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     <constraints>
                         <constraint firstAttribute="bottom" secondItem="1m5-br-yB4" secondAttribute="bottom" id="7KK-fH-Ehv"/>
                         <constraint firstItem="7FO-Vv-VzQ" firstAttribute="leading" secondItem="1mG-2U-Tdy" secondAttribute="leading" constant="40" id="8CK-XC-ZNq"/>

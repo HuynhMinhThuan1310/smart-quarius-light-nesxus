@@ -38,7 +38,7 @@
                             </view>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="md0-ge-riU" customClass="ColorPreviewWithHex" customModule="FlexColorPicker">
                                 <rect key="frame" x="183" y="186.5" width="60" height="60"/>
-                                <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                <color key="backgroundColor" red="0.0823529412" green="0.1137254902" blue="0.1803921569" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="60" id="0Ph-Xp-0nE"/>
                                     <constraint firstAttribute="width" constant="60" id="Fue-6B-Pzi"/>
@@ -54,7 +54,7 @@
                                 </userDefinedRuntimeAttributes>
                             </view>
                         </subviews>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="Gg3-V5-cNX" firstAttribute="centerX" secondItem="eXc-Ma-vtN" secondAttribute="centerX" id="0pk-vu-aOr"/>
                             <constraint firstItem="md0-ge-riU" firstAttribute="centerX" secondItem="eXc-Ma-vtN" secondAttribute="centerX" id="DZc-3G-lC4"/>

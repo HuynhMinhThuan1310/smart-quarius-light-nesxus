@@ -66,6 +66,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         UITabBar.appearance().tintColor = activeCyan
         UITabBar.appearance().unselectedItemTintColor = inactiveSlate
 
+        if #available(iOS 15.0, *) {
+            let tabAppearance = UITabBarAppearance()
+            tabAppearance.configureWithOpaqueBackground()
+            tabAppearance.backgroundColor = dockDark
+            tabAppearance.shadowColor = UIColor(hexString: "#223047")
+            tabAppearance.stackedLayoutAppearance.normal.iconColor = inactiveSlate
+            tabAppearance.stackedLayoutAppearance.normal.titleTextAttributes = [.foregroundColor: inactiveSlate]
+            tabAppearance.stackedLayoutAppearance.selected.iconColor = activeCyan
+            tabAppearance.stackedLayoutAppearance.selected.titleTextAttributes = [.foregroundColor: activeCyan]
+            UITabBar.appearance().standardAppearance = tabAppearance
+            UITabBar.appearance().scrollEdgeAppearance = tabAppearance
+
+            let navAppearance = UINavigationBarAppearance()
+            navAppearance.configureWithOpaqueBackground()
+            navAppearance.backgroundColor = UIColor(hexString: "#0B101B")
+            navAppearance.titleTextAttributes = [.foregroundColor: UIColor(hexString: "#F1F5F9")]
+            navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor(hexString: "#F1F5F9")]
+            navAppearance.shadowColor = UIColor(hexString: "#223047")
+            UINavigationBar.appearance().standardAppearance = navAppearance
+            UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
+            UINavigationBar.appearance().tintColor = activeCyan
+        }
+
         UITabBarItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: inactiveSlate], for: .normal)
         UITabBarItem.appearance().setTitleTextAttributes([NSAttributedString.Key.foregroundColor: activeCyan], for: .selected)
     }

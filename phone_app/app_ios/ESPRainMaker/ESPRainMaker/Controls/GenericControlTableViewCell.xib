@@ -52,7 +52,7 @@
                                 </connections>
                             </button>
                         </subviews>
-                        <color key="backgroundColor" red="0.96470588235294119" green="0.96470588235294119" blue="0.98431372549019602" alpha="1" colorSpace="calibratedRGB"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="MDY-dV-8Ts" firstAttribute="leading" secondItem="uIA-4d-qmP" secondAttribute="leading" constant="16" id="Ntk-xU-73d"/>
                             <constraint firstItem="DJP-Qv-1T8" firstAttribute="leading" secondItem="MDY-dV-8Ts" secondAttribute="leading" id="TuR-5Z-kSL"/>

@@ -33,7 +33,7 @@
                                 </connections>
                             </button>
                         </subviews>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" red="0.0431372549" green="0.0627450980" blue="0.1058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="0TL-Tc-RJ9" firstAttribute="centerX" secondItem="wfp-qk-yrg" secondAttribute="centerX" id="fiO-Pc-lDO"/>
                             <constraint firstAttribute="height" constant="280" id="r0F-5d-Lzu"/>
