@@ -18,6 +18,7 @@
 
 import Foundation
 import Alamofire
+import AuthenticationServices
 import SafariServices
 
 protocol ESPIdProviderLoginLogic {
@@ -33,16 +34,18 @@ class ESPIdProviderLoginService: ESPIdProviderLoginLogic {
     var apiWorker: ESPAPIWorker
     var apiParser: ESPAPIParser
     var presenter: ESPIdProviderLoginPresenter?
+    weak var presentationContextProvider: ASWebAuthenticationPresentationContextProviding?
     
-    var session: SFAuthenticationSession!
+    var webAuthSession: ASWebAuthenticationSession?
     
-    convenience init(presenter: ESPIdProviderLoginPresenter?) {
+    convenience init(presenter: ESPIdProviderLoginPresenter?, presentationContextProvider: ASWebAuthenticationPresentationContextProviding? = nil) {
         self.init(authURL: ESPURLParams.shared.authURL,
                   redirectURL: ESPURLParams.shared.redirectURL,
                   appClientID: ESPURLParams.shared.appClientID,
                   apiWorker: ESPAPIWorker(),
                   apiParser: ESPAPIParser(),
-                  presenter: presenter)
+                  presenter: presenter,
+                  presentationContextProvider: presentationContextProvider)
     }
     
     private init(authURL: String,
@@ -50,47 +53,77 @@ class ESPIdProviderLoginService: ESPIdProviderLoginLogic {
                  appClientID: String?,
                  apiWorker: ESPAPIWorker,
                  apiParser: ESPAPIParser,
-                 presenter: ESPIdProviderLoginPresenter?) {
+                 presenter: ESPIdProviderLoginPresenter?,
+                 presentationContextProvider: ASWebAuthenticationPresentationContextProviding? = nil) {
         self.authURL = authURL
         self.redirectURL = redirectURL
         self.appClientID = appClientID
         self.apiWorker = apiWorker
         self.apiParser = apiParser
         self.presenter = presenter
+        self.presentationContextProvider = presentationContextProvider
     }
     
     
-    /// Login with third party login
-    /// - Parameter idProvider: thrid party login provider
+    /// Login with third party login (modern ASWebAuthenticationSession for iOS 13+)
+    /// - Parameter idProvider: third party login provider
     func loginWith(idProvider: String) {
-        var url = self.authURL+"/authorize?identity_provider="+idProvider+"&redirect_uri="+self.redirectURL+"&response_type=CODE&client_id="
+        let encodedRedirect = self.redirectURL.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? self.redirectURL
+        var urlString = self.authURL + "/authorize?identity_provider=" + idProvider + "&redirect_uri=" + encodedRedirect + "&response_type=CODE&client_id="
         if let clientId = self.appClientID {
-            url+=clientId
+            urlString += clientId
         }
-        session = SFAuthenticationSession(url: URL(string: url)!, callbackURLScheme: self.redirectURL) { url, error in
-            if error != nil {
+        guard let authEndpointURL = URL(string: urlString) else {
+            DispatchQueue.main.async { self.presenter?.loginFailed() }
+            return
+        }
+        // ASWebAuthenticationSession requires ONLY the scheme (e.g. "com.espressif.rainmaker.softap")
+        let callbackScheme = URL(string: self.redirectURL)?.scheme ?? self.redirectURL.components(separatedBy: "://").first ?? self.redirectURL
+
+        let authSession = ASWebAuthenticationSession(url: authEndpointURL, callbackURLScheme: callbackScheme) { [weak self] callbackURL, error in
+            guard let self = self else { return }
+            self.webAuthSession = nil
+            if let error = error {
+                let nsErr = error as NSError
+                // User cancelled browser sheet — do not show error alert
+                if nsErr.domain == ASWebAuthenticationSessionErrorDomain && nsErr.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                    return
+                }
+                DispatchQueue.main.async { self.presenter?.loginFailed() }
                 return
             }
-            if let code = self.apiParser.parseRequestToken(url: url) {
+            if let code = self.apiParser.parseRequestToken(url: callbackURL) {
                 self.requestToken(code: code)
                 return
             }
-            self.presenter?.loginFailed()
+            DispatchQueue.main.async { self.presenter?.loginFailed() }
         }
-        session.start()
+        if #available(iOS 13.0, *) {
+            authSession.presentationContextProvider = self.presentationContextProvider
+            authSession.prefersEphemeralWebBrowserSession = false
+        }
+        self.webAuthSession = authSession
+        DispatchQueue.main.async {
+            authSession.start()
+        }
     }
     
     /// Request access token
     /// - Parameter code: code to retrieve access token
     func requestToken(code: String) {
-        apiWorker.callAPI(endPoint: .requestToken(authURL: self.authURL, redirectURL: self.redirectURL, code: code, appClientId: self.appClientID), encoding: URLEncoding.default) { data, error in
-            if error == nil {
-                if let jsonData = data {
-                    let decoder = JSONDecoder()
-                    if let requestToken = try? decoder.decode(RequestToken.self, from: jsonData) {
+        apiWorker.callAPI(endPoint: .requestToken(authURL: self.authURL, redirectURL: self.redirectURL, code: code, appClientId: self.appClientID), encoding: URLEncoding.default) { [weak self] data, error in
+            guard let self = self else { return }
+            if error == nil, let jsonData = data {
+                let decoder = JSONDecoder()
+                if let requestToken = try? decoder.decode(RequestToken.self, from: jsonData), requestToken.accessToken != nil {
+                    DispatchQueue.main.async {
                         self.presenter?.loginSuccess(requestToken: requestToken)
                     }
+                    return
                 }
+            }
+            DispatchQueue.main.async {
+                self.presenter?.loginFailed()
             }
         }
     }

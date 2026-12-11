@@ -50,6 +50,8 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
 
     var usernameText: String?
     var session: SFAuthenticationSession!
+    private var idProviderService: ESPIdProviderLoginService?
+    private var loginService: ESPLoginService?
     var checked = false
     var agreementChecked = false
     
@@ -450,8 +452,8 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
     }
 
     func loginWith(idProvider: String) {
-        
-        let service = ESPIdProviderLoginService(presenter: self)
+        let service = ESPIdProviderLoginService(presenter: self, presentationContextProvider: self)
+        self.idProviderService = service
         service.loginWith(idProvider: idProvider)
     }
 
@@ -505,6 +507,7 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
         Utility.showLoader(message: "Signing in", view: view)
         User.shared.username = username
         let service = ESPLoginService(presenter: self)
+        self.loginService = service
         service.loginUser(name: username, password: password)
     }
 
@@ -721,6 +724,8 @@ extension SignInViewController: ESPLoginPresentationLogic {
                     }
                     if let text = (serverError as NSError).userInfo["message"] as? String {
                         message = text
+                    } else {
+                        message = serverError.localizedDescription
                     }
                 case .errorCode(let errorCode, let desc):
                     if errorCode == ESPErrorCodeDescription.emailNotVerifiedKey {
@@ -729,7 +734,7 @@ extension SignInViewController: ESPLoginPresentationLogic {
                     }
                     message = desc
                 default:
-                    break
+                    message = error?.description ?? "Đăng nhập thất bại. Vui lòng kiểm tra lại email/mật khẩu hoặc kết nối mạng."
                 }
                 let alertController = UIAlertController(title: title,
                                                         message: message,
@@ -774,7 +779,9 @@ extension SignInViewController: ESPCreateUserPresentationLogic {
 extension SignInViewController: ESPIdProviderLoginPresenter {
     
     func loginFailed() {
-        self.showAlert()
+        DispatchQueue.main.async {
+            self.showAlert()
+        }
     }
     
     func loginSuccess(requestToken: RequestToken) {

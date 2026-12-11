@@ -125,21 +125,18 @@ class ESPAPIParser {
     /// - Parameter url: redirect url from thrid party login
     /// - Returns: thrid party code
     func parseRequestToken(url: URL?) -> String? {
-        if let responseURL = url?.absoluteString {
-            let components = responseURL.components(separatedBy: "#")
-            for item in components {
-                if item.contains("code") {
-                    let tokens = item.components(separatedBy: "&")
-                    for token in tokens {
-                        if token.contains("code") {
-                            let idTokenInfo = token.components(separatedBy: "=")
-                            if idTokenInfo.count > 1 {
-                                let code = idTokenInfo[1]
-                                return code
-                            }
-                        }
-                    }
-                }
+        guard let url = url else { return nil }
+        if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           let queryItems = components.queryItems,
+           let code = queryItems.first(where: { $0.name == "code" })?.value, !code.isEmpty {
+            return code
+        }
+        let responseURL = url.absoluteString
+        let parts = responseURL.components(separatedBy: CharacterSet(charactersIn: "?&#"))
+        for part in parts {
+            let kv = part.components(separatedBy: "=")
+            if kv.count == 2 && kv[0] == "code" && !kv[1].isEmpty {
+                return kv[1]
             }
         }
         return nil

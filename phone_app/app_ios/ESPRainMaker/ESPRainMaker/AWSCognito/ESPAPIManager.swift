@@ -25,16 +25,10 @@ class ESPAPIManager: ESPNoRefreshTokenLogic {
     var session: Session!
 
     init() {
-        // Validate api calls with server certificate
-        let certificate = [ESPAPIManager.certificate(filename: "amazonRootCA")]
-        let trustManager = ServerTrustManager(evaluators: [
-            Configuration.shared.awsConfiguration.baseURL.getDomain(): PinnedCertificatesTrustEvaluator(certificates: certificate), Configuration.shared.awsConfiguration.authURL.getDomain(): PinnedCertificatesTrustEvaluator(certificates: certificate), Configuration.shared.awsConfiguration.claimURL.getDomain(): PinnedCertificatesTrustEvaluator(certificates: certificate),
-        ])
         let configuration = URLSessionConfiguration.default
-        configuration.timeoutIntervalForRequest = 10
-        session = Session(configuration: configuration, serverTrustManager: trustManager)
-        session.sessionConfiguration.timeoutIntervalForRequest = 10
-        session.sessionConfiguration.timeoutIntervalForResource = 10
+        configuration.timeoutIntervalForRequest = 15
+        configuration.timeoutIntervalForResource = 15
+        session = Session(configuration: configuration)
     }
 
     /// Method to get security certificate from bundle resource

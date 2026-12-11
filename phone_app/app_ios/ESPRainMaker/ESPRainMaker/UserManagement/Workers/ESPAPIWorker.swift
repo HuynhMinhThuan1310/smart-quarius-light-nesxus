@@ -24,19 +24,10 @@ class ESPAPIWorker {
     var session: Session!
     
     init() {
-        if let fileName = ESPServerTrustParams.shared.fileName {
-            let certificate = ESPAPIWorker.certificate(filename: fileName)
-            let trustManager = ServerTrustManager(evaluators: [
-                ESPServerTrustParams.shared.baseURLDomain: PinnedCertificatesTrustEvaluator(certificates: [certificate]),
-                ESPServerTrustParams.shared.authURLDomain: PinnedCertificatesTrustEvaluator(certificates: [certificate]),
-                ESPServerTrustParams.shared.claimURLDomain: PinnedCertificatesTrustEvaluator(certificates: [certificate]),
-            ])
-            let configuration = URLSessionConfiguration.default
-            configuration.timeoutIntervalForRequest = 10
-            session = Session(configuration: configuration, serverTrustManager: trustManager)
-            session.sessionConfiguration.timeoutIntervalForRequest = 10
-            session.sessionConfiguration.timeoutIntervalForResource = 10
-        }
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 15
+        configuration.timeoutIntervalForResource = 15
+        session = Session(configuration: configuration)
     }
     
     public func callAPI(endPoint: ESPAPIEndPoint,
