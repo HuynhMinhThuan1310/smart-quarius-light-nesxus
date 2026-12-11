@@ -59,3 +59,6 @@ CONFIG_ESP_RMAKER_LOCAL_CTRL_SECURITY=0
 # Keep cloud_user_assoc endpoint enabled for Nexus IoT Android App (v2.5.0)
 CONFIG_ESP_RMAKER_ENABLE_CHALLENGE_RESPONSE=n
 
+# Keep WS2812B RMT ISR in IRAM so flash/NVS writes never glitch LEDs #4+
+CONFIG_RMT_ISR_IRAM_SAFE=y
+

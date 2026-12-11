@@ -180,12 +180,14 @@ static esp_err_t ws2812_channel_init(int gpio_num, rmt_channel_handle_t *out_cha
         .mem_block_symbols = 48, /* ESP32-C3 hardware block size = 48 symbols/channel (allows 2 TX channels: GPIO 4 + GPIO 8) */
         .resolution_hz = WS2812_RMT_RES_HZ,
         .trans_queue_depth = 4,
+        .intr_priority = 3,      /* High priority so Wi-Fi ISR cannot underflow WS2812B RMT stream mid-strip */
     };
     ESP_ERROR_CHECK(rmt_new_tx_channel(&tx_chan_cfg, out_chan));
 
+    /* Standard WS2812B datasheet timing at 10 MHz (100ns/tick): T0H=400ns, T0L=800ns, T1H=800ns, T1L=400ns */
     rmt_bytes_encoder_config_t bytes_enc_cfg = {
-        .bit0 = { .level0 = 1, .duration0 = 3, .level1 = 0, .duration1 = 9 },
-        .bit1 = { .level0 = 1, .duration0 = 9, .level1 = 0, .duration1 = 3 },
+        .bit0 = { .level0 = 1, .duration0 = 4, .level1 = 0, .duration1 = 8 },
+        .bit1 = { .level0 = 1, .duration0 = 8, .level1 = 0, .duration1 = 4 },
         .flags.msb_first = 1,
     };
     ESP_ERROR_CHECK(rmt_new_bytes_encoder(&bytes_enc_cfg, out_enc));
@@ -212,6 +214,7 @@ static void ws2812_write_instant(uint8_t r, uint8_t g, uint8_t b)
         }
         if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
             rmt_tx_wait_all_done(s_strip_chan, 100);
+            esp_rom_delay_us(80); /* Clean WS2812B reset/latch pulse (>50us) */
         }
     }
 
@@ -240,6 +243,7 @@ static void ws2812_flush_frame(uint8_t mirror_r, uint8_t mirror_g, uint8_t mirro
     if (s_strip_chan && s_strip_encoder) {
         if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
             rmt_tx_wait_all_done(s_strip_chan, 100);
+            esp_rom_delay_us(80); /* Clean WS2812B reset/latch pulse (>50us) */
         }
     }
 
