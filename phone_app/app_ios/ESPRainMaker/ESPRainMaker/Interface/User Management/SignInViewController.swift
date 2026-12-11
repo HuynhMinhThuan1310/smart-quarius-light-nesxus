@@ -72,25 +72,9 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
         checked = false
         checkBox.setImage(UIImage(named: "checkbox_unchecked"), for: .normal)
 
-        githubLoginButton.layer.backgroundColor = UIColor.white.cgColor
-        githubLoginButton.layer.shadowColor = UIColor.lightGray.cgColor
-        githubLoginButton.layer.shadowOffset = CGSize(width: 0.5, height: 1.0)
-        githubLoginButton.layer.shadowRadius = 0.5
-        githubLoginButton.layer.shadowOpacity = 0.5
-        githubLoginButton.layer.masksToBounds = false
-
-        googleLoginButton.layer.backgroundColor = UIColor.white.cgColor
-        googleLoginButton.layer.shadowColor = UIColor.lightGray.cgColor
-        googleLoginButton.layer.shadowOffset = CGSize(width: 0.5, height: 1.0)
-        googleLoginButton.layer.shadowRadius = 0.5
-        googleLoginButton.layer.shadowOpacity = 0.5
-        googleLoginButton.layer.masksToBounds = false
-
-        appleLoginButton.layer.shadowColor = UIColor.lightGray.cgColor
-        appleLoginButton.layer.shadowOffset = CGSize(width: 0.5, height: 1.0)
-        appleLoginButton.layer.shadowRadius = 0.5
-        appleLoginButton.layer.shadowOpacity = 0.5
-        appleLoginButton.layer.masksToBounds = false
+        styleOAuthButton(githubLoginButton, title: "Tiếp tục với GitHub", tintIconWhite: true)
+        styleOAuthButton(googleLoginButton, title: "Tiếp tục với Google", tintIconWhite: false)
+        styleOAuthButton(appleLoginButton, title: "Tiếp tục với Apple", tintIconWhite: true)
 
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
@@ -102,8 +86,12 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
         segmentControl?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor: mutedSlate], for: .normal)
         segmentControl?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor: accentCyan], for: .selected)
         segmentControl?.changeUnderlineColor(color: accentCyan)
-        signInButton?.setTitle("Đăng nhập", for: .normal)
-        signUpButton?.setTitle("Đăng ký", for: .normal)
+        signInButton?.setTitle("Đăng nhập  →", for: .normal)
+        signUpButton?.setTitle("Đăng ký  →", for: .normal)
+        signInButton?.setTitleColor(.white, for: .normal)
+        signUpButton?.setTitleColor(.white, for: .normal)
+        applyPrimaryGradient(to: signInButton)
+        applyPrimaryGradient(to: signUpButton)
         agreementView?.isHidden = false
     }
 
@@ -177,6 +165,136 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
         agreementView?.backgroundColor = darkBg
         appVersionLabel?.textColor = UIColor(hexString: "#64748B")
         addNexusConsentBranding()
+        styleNexusLoginHeaderAndInputs()
+    }
+
+    private func styleOAuthButton(_ button: UIButton?, title: String, tintIconWhite: Bool) {
+        guard let btn = button else { return }
+        btn.backgroundColor = UIColor(hexString: "#1B2538")
+        btn.layer.backgroundColor = UIColor(hexString: "#1B2538").cgColor
+        btn.layer.cornerRadius = 14
+        btn.layer.borderWidth = 1
+        btn.layer.borderColor = UIColor(hexString: "#26354D").cgColor
+        btn.layer.shadowOpacity = 0
+        btn.layer.masksToBounds = true
+        btn.setTitle(title, for: .normal)
+        btn.setTitleColor(UIColor(hexString: "#F1F5F9"), for: .normal)
+        btn.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        if tintIconWhite, let img = btn.image(for: .normal) {
+            btn.setImage(img.withRenderingMode(.alwaysTemplate), for: .normal)
+            btn.tintColor = UIColor(hexString: "#F1F5F9")
+        }
+        btn.imageView?.backgroundColor = .clear
+    }
+
+    private func styleDarkTextField(_ tf: UITextField?) {
+        guard let tf = tf else { return }
+        tf.backgroundColor = UIColor(hexString: "#131B2B")
+        tf.layer.cornerRadius = 14
+        tf.layer.borderWidth = 1
+        tf.layer.borderColor = UIColor(hexString: "#26354D").cgColor
+        tf.layer.masksToBounds = true
+        tf.textColor = UIColor(hexString: "#F1F5F9")
+        tf.tintColor = UIColor(hexString: "#00E5FF")
+        if let ph = tf.placeholder {
+            tf.attributedPlaceholder = NSAttributedString(
+                string: ph,
+                attributes: [.foregroundColor: UIColor(hexString: "#94A3B8")]
+            )
+        }
+        let pad = UIView(frame: CGRect(x: 0, y: 0, width: 14, height: 1))
+        tf.leftView = pad
+        tf.leftViewMode = .always
+    }
+
+    private func applyPrimaryGradient(to button: UIButton?) {
+        guard let btn = button else { return }
+        btn.layer.cornerRadius = 14
+        btn.layer.masksToBounds = true
+        btn.setTitleColor(.white, for: .normal)
+        btn.titleLabel?.font = UIFont.systemFont(ofSize: 17, weight: .bold)
+        let gradName = "NexusPrimaryGradient"
+        let grad: CAGradientLayer
+        if let existing = btn.layer.sublayers?.first(where: { $0.name == gradName }) as? CAGradientLayer {
+            grad = existing
+        } else {
+            grad = CAGradientLayer()
+            grad.name = gradName
+            grad.colors = [
+                UIColor(hexString: "#00F0FF").cgColor,
+                UIColor(hexString: "#0EA5E9").cgColor,
+                UIColor(hexString: "#3B5BDB").cgColor
+            ]
+            grad.startPoint = CGPoint(x: 0, y: 0.5)
+            grad.endPoint = CGPoint(x: 1, y: 0.5)
+            btn.layer.insertSublayer(grad, at: 0)
+        }
+        grad.frame = btn.bounds
+        grad.cornerRadius = 14
+    }
+
+    private func styleNexusLoginHeaderAndInputs() {
+        // Replace old ESP RainMaker banner image in topView with Nexus Aquarium Light brand header
+        if let header = topView, header.viewWithTag(9902) == nil {
+            for sub in header.subviews {
+                if sub is UIImageView {
+                    sub.isHidden = true
+                }
+            }
+            let stack = UIStackView()
+            stack.tag = 9902
+            stack.axis = .vertical
+            stack.alignment = .center
+            stack.spacing = 4
+            stack.translatesAutoresizingMaskIntoConstraints = false
+
+            let logoWrap = UIView()
+            logoWrap.backgroundColor = UIColor(hexString: "#0C1729")
+            logoWrap.layer.cornerRadius = 16
+            logoWrap.layer.borderWidth = 1.2
+            logoWrap.layer.borderColor = UIColor(hexString: "#00F0FF").withAlphaComponent(0.28).cgColor
+            logoWrap.layer.masksToBounds = true
+            logoWrap.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                logoWrap.widthAnchor.constraint(equalToConstant: 56),
+                logoWrap.heightAnchor.constraint(equalToConstant: 56)
+            ])
+
+            let logoImg = UIImageView(image: UIImage(named: "brand_icon"))
+            logoImg.contentMode = .scaleAspectFill
+            logoImg.translatesAutoresizingMaskIntoConstraints = false
+            logoWrap.addSubview(logoImg)
+            NSLayoutConstraint.activate([
+                logoImg.topAnchor.constraint(equalTo: logoWrap.topAnchor),
+                logoImg.bottomAnchor.constraint(equalTo: logoWrap.bottomAnchor),
+                logoImg.leadingAnchor.constraint(equalTo: logoWrap.leadingAnchor),
+                logoImg.trailingAnchor.constraint(equalTo: logoWrap.trailingAnchor)
+            ])
+
+            let title = UILabel()
+            title.text = "Nexus Aquarium Light"
+            title.font = UIFont.systemFont(ofSize: 21, weight: .bold)
+            title.textColor = UIColor(hexString: "#F1F5F9")
+
+            let sub = UILabel()
+            sub.text = "SMART AQUARIUM LIGHT • WS2812B"
+            sub.font = UIFont.systemFont(ofSize: 10, weight: .bold)
+            sub.textColor = UIColor(hexString: "#00E5FF")
+
+            stack.addArrangedSubview(logoWrap)
+            stack.addArrangedSubview(title)
+            stack.addArrangedSubview(sub)
+            stack.setCustomSpacing(8, after: logoWrap)
+
+            header.addSubview(stack)
+            NSLayoutConstraint.activate([
+                stack.centerXAnchor.constraint(equalTo: header.centerXAnchor),
+                stack.centerYAnchor.constraint(equalTo: header.centerYAnchor, constant: 6)
+            ])
+        }
+
+        // Style all auth text fields to match Android dark rounded inputs
+        [username, password, email, registerPassword, confirmPassword].forEach { styleDarkTextField($0) }
     }
 
     private func addNexusConsentBranding() {
@@ -221,6 +339,8 @@ class SignInViewController: UIViewController, ESPNoRefreshTokenLogic, UITextView
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        applyPrimaryGradient(to: signInButton)
+        applyPrimaryGradient(to: signUpButton)
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender _: Any?) {
