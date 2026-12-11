@@ -288,7 +288,9 @@ void app_main(void)
         app_aquarium_timer_tick();
         app_aquarium_photoperiod_tick(5);
 
-        /* Every 30s, report live CPU/Heap/RSSI & Photoperiod to App & ESP Insights */
+        /* Update telemetry locally every 30s (0 MQTT budget for Local LAN),
+         * and only publish to Cloud MQTT every 120s or when photoperiod text changes */
+        static char last_photo_buf[32] = "";
         if (i % 6 == 0) {
             uint32_t cpu_freq_hz = 0;
             uint32_t freq_mhz = 80;
@@ -305,11 +307,24 @@ void app_main(void)
             char telemetry_buf[64];
             snprintf(telemetry_buf, sizeof(telemetry_buf), "%luMHz|%luKB|%ddBm",
                      (unsigned long)freq_mhz, (unsigned long)free_heap_kb, rssi);
-            esp_rmaker_param_update_and_report(insights_param, esp_rmaker_str(telemetry_buf));
 
             char photo_buf[32];
             app_aquarium_get_lighting_str(photo_buf, sizeof(photo_buf));
-            esp_rmaker_param_update_and_report(photo_param, esp_rmaker_str(photo_buf));
+
+            bool photo_changed = (strcmp(photo_buf, last_photo_buf) != 0);
+            if (photo_changed) {
+                strncpy(last_photo_buf, photo_buf, sizeof(last_photo_buf) - 1);
+                last_photo_buf[sizeof(last_photo_buf) - 1] = '\0';
+            }
+
+            if (i % 24 == 0) {
+                /* Report to cloud once every 2 minutes to stay well within MQTT budget */
+                esp_rmaker_param_update(photo_param, esp_rmaker_str(photo_buf));
+                esp_rmaker_param_update_and_report(insights_param, esp_rmaker_str(telemetry_buf));
+            } else {
+                esp_rmaker_param_update(insights_param, esp_rmaker_str(telemetry_buf));
+                esp_rmaker_param_update(photo_param, esp_rmaker_str(photo_buf));
+            }
         }
 
         ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Mode=%s | Effect=%s | Auto24h=%s",

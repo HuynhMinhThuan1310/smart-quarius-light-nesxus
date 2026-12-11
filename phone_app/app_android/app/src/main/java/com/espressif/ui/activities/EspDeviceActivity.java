@@ -393,8 +393,13 @@ public class EspDeviceActivity extends AppCompatActivity {
                 @Override
                 public void onClick(View v) {
                     animateTapPop(v);
-                    boolean currentStatus = powerParam != null && powerParam.getSwitchStatus();
-                    sendParamUpdate(powerParam != null ? powerParam.getName() : "Power", !currentStatus);
+                    boolean nextStatus = !(powerParam != null && powerParam.getSwitchStatus());
+                    if (powerParam != null) {
+                        powerParam.setSwitchStatus(nextStatus);
+                    }
+                    stopUpdateValueTask();
+                    updateUi();
+                    sendParamUpdate(powerParam != null ? powerParam.getName() : "Power", nextStatus);
                 }
             });
         }
@@ -492,7 +497,11 @@ public class EspDeviceActivity extends AppCompatActivity {
                 @Override
                 public void onStopTrackingTouch(TickSeekBar tickSeekBar) {
                     isDraggingBrightness = false;
-                    sendParamUpdate("Brightness", tickSeekBar.getProgress());
+                    int progress = tickSeekBar.getProgress();
+                    if (brightnessParam != null) {
+                        brightnessParam.setValue(progress);
+                    }
+                    sendParamUpdate("Brightness", progress);
                 }
             });
         }
@@ -636,6 +645,10 @@ public class EspDeviceActivity extends AppCompatActivity {
     private void selectAquariumMode(String modeName, TextView activeChip) {
         animateTapPop(activeChip);
         highlightAquariumChip(activeChip);
+        if (aquaModeParam != null) {
+            aquaModeParam.setLabelValue(modeName);
+        }
+        stopUpdateValueTask();
         sendParamUpdate("Aquarium Mode", modeName);
     }
 
@@ -673,6 +686,10 @@ public class EspDeviceActivity extends AppCompatActivity {
     private void selectLightEffect(String effectName, TextView activeChip) {
         animateTapPop(activeChip);
         highlightEffectChip(activeChip);
+        if (lightEffectParam != null) {
+            lightEffectParam.setLabelValue(effectName);
+        }
+        stopUpdateValueTask();
         sendParamUpdate("Light Effect", effectName);
     }
 

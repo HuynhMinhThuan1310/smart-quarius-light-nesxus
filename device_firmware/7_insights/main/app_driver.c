@@ -177,7 +177,7 @@ static esp_err_t ws2812_channel_init(int gpio_num, rmt_channel_handle_t *out_cha
     rmt_tx_channel_config_t tx_chan_cfg = {
         .clk_src = RMT_CLK_SRC_DEFAULT,
         .gpio_num = gpio_num,
-        .mem_block_symbols = 64,
+        .mem_block_symbols = 48, /* ESP32-C3 hardware block size = 48 symbols/channel (allows 2 TX channels: GPIO 4 + GPIO 8) */
         .resolution_hz = WS2812_RMT_RES_HZ,
         .trans_queue_depth = 4,
     };
@@ -211,7 +211,7 @@ static void ws2812_write_instant(uint8_t r, uint8_t g, uint8_t b)
             s_strip_buf[i * 3 + 2] = b;
         }
         if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
-            rmt_tx_wait_all_done(s_strip_chan, pdMS_TO_TICKS(50));
+            rmt_tx_wait_all_done(s_strip_chan, 100);
         }
     }
 
@@ -219,7 +219,7 @@ static void ws2812_write_instant(uint8_t r, uint8_t g, uint8_t b)
     if (s_board_chan && s_board_encoder) {
         uint8_t grb[3] = { g, r, b };
         if (rmt_transmit(s_board_chan, s_board_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
-            rmt_tx_wait_all_done(s_board_chan, pdMS_TO_TICKS(50));
+            rmt_tx_wait_all_done(s_board_chan, 100);
         }
     }
 
@@ -239,14 +239,14 @@ static void ws2812_flush_frame(uint8_t mirror_r, uint8_t mirror_g, uint8_t mirro
 
     if (s_strip_chan && s_strip_encoder) {
         if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
-            rmt_tx_wait_all_done(s_strip_chan, pdMS_TO_TICKS(50));
+            rmt_tx_wait_all_done(s_strip_chan, 100);
         }
     }
 
     if (s_board_chan && s_board_encoder) {
         uint8_t grb[3] = { mirror_g, mirror_r, mirror_b };
         if (rmt_transmit(s_board_chan, s_board_encoder, grb, sizeof(grb), &tx_cfg) == ESP_OK) {
-            rmt_tx_wait_all_done(s_board_chan, pdMS_TO_TICKS(50));
+            rmt_tx_wait_all_done(s_board_chan, 100);
         }
     }
 
@@ -477,20 +477,23 @@ static void report_light_params_to_cloud(void)
 {
     if (!light_device) return;
 
+    /* Update params locally first, then send a single batched MQTT report to preserve MQTT budget */
     esp_rmaker_param_t *p = esp_rmaker_device_get_param_by_type(light_device, ESP_RMAKER_PARAM_POWER);
-    if (p) esp_rmaker_param_update_and_report(p, esp_rmaker_bool(g_output_state));
+    if (p) esp_rmaker_param_update(p, esp_rmaker_bool(g_output_state));
 
     p = esp_rmaker_device_get_param_by_name(light_device, ESP_RMAKER_DEF_BRIGHTNESS_NAME);
-    if (p) esp_rmaker_param_update_and_report(p, esp_rmaker_int(g_brightness));
+    if (p) esp_rmaker_param_update(p, esp_rmaker_int(g_brightness));
 
     p = esp_rmaker_device_get_param_by_name(light_device, ESP_RMAKER_DEF_HUE_NAME);
-    if (p) esp_rmaker_param_update_and_report(p, esp_rmaker_int(g_hue));
+    if (p) esp_rmaker_param_update(p, esp_rmaker_int(g_hue));
 
     p = esp_rmaker_device_get_param_by_name(light_device, ESP_RMAKER_DEF_SATURATION_NAME);
-    if (p) esp_rmaker_param_update_and_report(p, esp_rmaker_int(g_saturation));
+    if (p) esp_rmaker_param_update(p, esp_rmaker_int(g_saturation));
 
     p = esp_rmaker_device_get_param_by_name(light_device, PARAM_AQUA_MODE);
-    if (p) esp_rmaker_param_update_and_report(p, esp_rmaker_str(g_aqua_mode));
+    if (p) esp_rmaker_param_update(p, esp_rmaker_str(g_aqua_mode));
+
+    esp_rmaker_report_node_state();
 }
 
 static void push_btn_cb(void *arg)
@@ -561,6 +564,7 @@ uint16_t app_light_get_saturation(void) { return g_saturation; }
 
 esp_err_t app_light_set_power(bool power)
 {
+    bool state_changed = (g_output_state != power);
     g_output_state = power;
     aqua_nvs_save();
     esp_diag_variable_add_bool("light_power", power);
@@ -569,18 +573,19 @@ esp_err_t app_light_set_power(bool power)
     } else {
         /* Wait briefly for dynamic effect task to stop before fading OFF and entering Light Sleep */
         if (s_effect_task != NULL) {
-            vTaskDelay(pdMS_TO_TICKS(50));
+            vTaskDelay(pdMS_TO_TICKS(40));
         }
         app_pm_lock_release();
     }
     if (light_device) {
         esp_rmaker_param_t *pm_param = esp_rmaker_device_get_param_by_name(light_device, "Power Mode");
         if (pm_param) {
-            esp_rmaker_param_update_and_report(pm_param,
+            /* Update locally (0 MQTT budget); write_cb reports Power cleanly */
+            esp_rmaker_param_update(pm_param,
                 esp_rmaker_str(power ? "Performance (80MHz)" : "Optimize (LightSleep)"));
         }
     }
-    esp_err_t err = aquarium_led_apply(700);
+    esp_err_t err = aquarium_led_apply(state_changed ? 250 : 0);
     aquarium_effect_sync_task();
     return err;
 }
