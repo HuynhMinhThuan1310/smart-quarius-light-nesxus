@@ -428,6 +428,9 @@ public class EspDeviceActivity extends AppCompatActivity {
                     String hex = String.format("#%06X", (0xFFFFFF & pureRgb));
                     if (tvWheelHex != null) tvWheelHex.setText(hex);
                     updateCenterSwatchColor(pureRgb);
+                    // Clear preset Aquarium Mode highlight immediately when user picks a custom RGB color
+                    highlightAquariumChip(null);
+                    if (aquaModeParam != null) aquaModeParam.setLabelValue("Custom");
                     recordInsightsEvent("Đổi màu RGB → " + hex + " (Hue " + hue + "°)");
 
                     JsonObject jsonParam = new JsonObject();

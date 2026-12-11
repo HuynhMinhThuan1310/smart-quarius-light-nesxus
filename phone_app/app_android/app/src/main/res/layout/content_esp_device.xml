@@ -1200,20 +1200,12 @@
                             </LinearLayout>
                         </HorizontalScrollView>
 
-                        <!-- Concise 1-line explanation of selected Aquarium Mode -->
+                        <!-- Hidden description box (keep UI clean and minimal) -->
                         <TextView
                             android:id="@+id/tv_aqua_mode_desc"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:background="@drawable/bg_badge_rounded"
-                            android:paddingStart="10dp"
-                            android:paddingTop="6dp"
-                            android:paddingEnd="10dp"
-                            android:paddingBottom="6dp"
-                            android:text="☀️ Ánh sáng ngày: Trắng sáng tự nhiên, ngắm cá rõ nét ban ngày."
-                            android:textColor="@color/color_text"
-                            android:textSize="11sp" />
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone" />
 
 
 
