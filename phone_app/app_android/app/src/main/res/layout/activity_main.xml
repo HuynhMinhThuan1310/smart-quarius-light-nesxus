@@ -4,12 +4,14 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_splash_gradient"
     tools:context="com.espressif.ui.activities.MainActivity">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/color_background">
+        android:background="@android:color/transparent"
+        app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
@@ -17,21 +19,52 @@
             android:layout_height="wrap_content"
             android:fitsSystemWindows="true">
 
-            <RelativeLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:padding="12dp">
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingTop="14dp"
+                android:paddingBottom="10dp">
 
-                <ImageView
-                    android:id="@+id/iv_title"
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    app:cardBackgroundColor="#0C1729"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="6dp"
+                    app:strokeColor="#3800F0FF"
+                    app:strokeWidth="1.2dp">
+
+                    <ImageView
+                        android:id="@+id/iv_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_nexus_logo" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_centerInParent="true"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_title_rainmaker" />
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="-0.02"
+                    android:text="Nexus Aquarium"
+                    android:textColor="@color/on_surface"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
 
-            </RelativeLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:letterSpacing="0.12"
+                    android:text="SMART AQUARIUM LIGHT • WS2812B"
+                    android:textColor="@color/photon_cyan"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
 
         </com.google.android.material.appbar.MaterialToolbar>
 
@@ -39,9 +72,10 @@
             android:id="@+id/tabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/color_background"
-            app:tabIndicatorColor="@color/colorPrimary"
-            app:tabTextColor="@color/colorPrimary" />
+            android:background="@android:color/transparent"
+            app:tabIndicatorColor="@color/photon_cyan"
+            app:tabSelectedTextColor="@color/photon_cyan"
+            app:tabTextColor="@color/color_text_secondary" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

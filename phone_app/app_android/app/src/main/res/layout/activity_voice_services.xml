@@ -4,7 +4,7 @@
     xmlns:card_view="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FF"
+    android:background="@color/color_background"
     android:fitsSystemWindows="true">
 
     <!-- Hidden legacy toolbar for backwards compatibility -->
@@ -21,7 +21,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_alignParentTop="true"
-        android:background="#F8F9FF"
+        android:background="@color/color_background"
         android:paddingStart="14dp"
         android:paddingEnd="14dp">
 
@@ -40,7 +40,7 @@
                 android:layout_height="18dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_arrow_left"
-                app:tint="#334155" />
+                app:tint="#CBD5E1" />
         </FrameLayout>
 
         <LinearLayout
@@ -54,7 +54,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Trợ lý Giọng nói"
-                android:textColor="#0F172A"
+                android:textColor="#F1F5F9"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -63,7 +63,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:text="GOOGLE ASSISTANT • ALEXA"
-                android:textColor="#047857"
+                android:textColor="#34D399"
                 android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -72,7 +72,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_alignParentBottom="true"
-            android:background="#E2E8F0" />
+            android:background="#223047" />
     </RelativeLayout>
 
     <ScrollView
@@ -92,10 +92,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                card_view:cardBackgroundColor="#FFFFFF"
+                card_view:cardBackgroundColor="@color/surface_container"
                 card_view:cardCornerRadius="18dp"
                 card_view:cardElevation="2dp"
-                card_view:strokeColor="#E2E8F0"
+                card_view:strokeColor="#223047"
                 card_view:strokeWidth="1dp">
 
                 <LinearLayout
@@ -139,7 +139,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="Nhấn vào Micro để nói lệnh"
-                        android:textColor="#0F172A"
+                        android:textColor="#F1F5F9"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -150,7 +150,7 @@
                         android:layout_marginTop="4dp"
                         android:gravity="center"
                         android:text="Ví dụ: &quot;Bật đèn&quot;, &quot;Tắt đèn&quot;, &quot;Độ sáng 80%&quot;, &quot;Màu xanh&quot;"
-                        android:textColor="#64748B"
+                        android:textColor="#94A3B8"
                         android:textSize="12sp" />
 
                     <!-- Quick Voice Command Chips -->
@@ -195,7 +195,7 @@
                                 android:paddingEnd="12dp"
                                 android:paddingBottom="7dp"
                                 android:text="🎙️ &quot;Tắt đèn&quot;"
-                                android:textColor="#334155"
+                                android:textColor="#CBD5E1"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -212,7 +212,7 @@
                                 android:paddingEnd="12dp"
                                 android:paddingBottom="7dp"
                                 android:text="🎙️ &quot;Đọc sách (Ấm 70%)&quot;"
-                                android:textColor="#334155"
+                                android:textColor="#CBD5E1"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -228,7 +228,7 @@
                                 android:paddingEnd="12dp"
                                 android:paddingBottom="7dp"
                                 android:text="🎙️ &quot;Màu Ocean Blue&quot;"
-                                android:textColor="#334155"
+                                android:textColor="#CBD5E1"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -244,7 +244,7 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="8dp"
                 android:text="Liên kết hệ sinh thái Trợ lý ảo"
-                android:textColor="#475569"
+                android:textColor="#94A3B8"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -253,10 +253,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="10dp"
-                card_view:cardBackgroundColor="#FFFFFF"
+                card_view:cardBackgroundColor="@color/surface_container"
                 card_view:cardCornerRadius="16dp"
                 card_view:cardElevation="1dp"
-                card_view:strokeColor="#E2E8F0"
+                card_view:strokeColor="#223047"
                 card_view:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -288,7 +288,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Google Assistant &amp; Google Home"
-                            android:textColor="#0F172A"
+                            android:textColor="#F1F5F9"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -297,7 +297,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Ra lệnh &quot;Hey Google&quot; hoặc liên kết Google Home"
-                            android:textColor="#64748B"
+                            android:textColor="#94A3B8"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -324,10 +324,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                card_view:cardBackgroundColor="#FFFFFF"
+                card_view:cardBackgroundColor="@color/surface_container"
                 card_view:cardCornerRadius="16dp"
                 card_view:cardElevation="1dp"
-                card_view:strokeColor="#E2E8F0"
+                card_view:strokeColor="#223047"
                 card_view:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -359,7 +359,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Amazon Alexa"
-                            android:textColor="#0F172A"
+                            android:textColor="#F1F5F9"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -368,7 +368,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Điều khiển qua Echo &amp; ESP RainMaker Skill"
-                            android:textColor="#64748B"
+                            android:textColor="#94A3B8"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -384,7 +384,7 @@
                         android:paddingEnd="10dp"
                         android:paddingBottom="5dp"
                         android:text="Kết nối"
-                        android:textColor="#334155"
+                        android:textColor="#CBD5E1"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </RelativeLayout>

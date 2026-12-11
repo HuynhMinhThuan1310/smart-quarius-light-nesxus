@@ -92,13 +92,15 @@ public class ConsentActivity extends AppCompatActivity {
         };
 
         String rawStr = getString(R.string.user_agreement);
-        int privIdx = rawStr.indexOf("Privacy Policy");
+        String privKey = rawStr.contains("Chính sách bảo mật") ? "Chính sách bảo mật" : "Privacy Policy";
+        int privIdx = rawStr.indexOf(privKey);
         if (privIdx != -1) {
-            stringForPolicy.setSpan(privacyPolicyClick, privIdx, privIdx + "Privacy Policy".length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            stringForPolicy.setSpan(privacyPolicyClick, privIdx, privIdx + privKey.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        int termsIdx = rawStr.indexOf("Terms of Use");
+        String termsKey = rawStr.contains("Điều khoản sử dụng") ? "Điều khoản sử dụng" : "Terms of Use";
+        int termsIdx = rawStr.indexOf(termsKey);
         if (termsIdx != -1) {
-            stringForPolicy.setSpan(termsOfUseClick, termsIdx, termsIdx + "Terms of Use".length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            stringForPolicy.setSpan(termsOfUseClick, termsIdx, termsIdx + termsKey.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
 
         tvPolicy.setText(stringForPolicy);

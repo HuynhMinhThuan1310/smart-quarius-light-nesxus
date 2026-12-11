@@ -39,7 +39,7 @@
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@android:color/white"
+                    android:background="@color/surface_container"
                     android:paddingTop="16dp"
                     android:paddingBottom="16dp">
 
@@ -68,7 +68,7 @@
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@android:color/white"
+                    android:background="@color/surface_container"
                     android:paddingTop="16dp"
                     android:paddingBottom="16dp">
 

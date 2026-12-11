@@ -46,7 +46,7 @@
             android:id="@+id/tv_node_value"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/white"
+            android:background="@color/surface_container"
             android:paddingStart="@dimen/margin_24"
             android:paddingTop="@dimen/margin_10"
             android:paddingEnd="@dimen/margin_24"
@@ -61,7 +61,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:background="@android:color/white"
+            android:background="@color/surface_container"
             android:nestedScrollingEnabled="false" />
 
         <RelativeLayout
@@ -69,7 +69,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:background="@android:color/white"
+            android:background="@color/surface_container"
             android:padding="@dimen/margin_16"
             android:visibility="gone">
 

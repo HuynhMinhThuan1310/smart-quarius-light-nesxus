@@ -25,7 +25,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_16"
-                android:background="@android:color/white"
+                android:background="@color/surface_container"
                 android:padding="@dimen/margin_16">
 
                 <TextView
@@ -76,7 +76,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_8"
-                android:background="@android:color/white"
+                android:background="@color/surface_container"
                 android:padding="@dimen/margin_16">
 
                 <TextView
@@ -104,7 +104,7 @@
                 android:id="@+id/days_layout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@android:color/white"
+                android:background="@color/surface_container"
                 android:orientation="horizontal"
                 android:weightSum="7">
 
@@ -185,7 +185,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_16"
-                android:background="@android:color/white"
+                android:background="@color/surface_container"
                 android:padding="@dimen/margin_16">
 
                 <TextView
@@ -215,7 +215,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_below="@id/tv_actions"
-                android:background="@android:color/white"
+                android:background="@color/surface_container"
                 android:padding="@dimen/margin_8"
                 android:paddingStart="@dimen/margin_16"
                 android:text="Light, Switch, Bedroom Fan"

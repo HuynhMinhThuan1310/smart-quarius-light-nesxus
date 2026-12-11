@@ -57,7 +57,7 @@
     <string name="error_ssid_empty">Network name cannot be empty</string>
     <string name="error_network_select">No network selected</string>
     <string name="error_password_not_matched">Passwords not matched</string>
-    <string name="error_agree_terms_n_condition">Please agree to privacy policy and terms of Use.</string>
+    <string name="error_agree_terms_n_condition">Vui lòng đồng ý với Chính sách bảo mật và Điều khoản sử dụng.</string>
     <string name="error_provisioning">Reset your board to factory defaults and retry</string>
     <string name="error_authentication_failed">Wi-Fi Authentication failed.</string>
     <string name="error_network_not_found">Network not found.</string>
@@ -204,7 +204,7 @@
     <string name="btn_delete_user">Delete Account</string>
     <string name="btn_deleting_user">Deleting Account&#8230;</string>
     <string name="btn_delete_user_confirm">Confirm Delete</string>
-    <string name="btn_proceed">Proceed</string>
+    <string name="btn_proceed">Bắt đầu ngay</string>
     <string name="btn_link_alexa">Link with Amazon Alexa</string>
     <string name="btn_unlink_alexa">Unlink from Amazon Alexa</string>
     <string name="btn_activate">Activate</string>
@@ -303,16 +303,16 @@
     <string name="alexa_link_instruction">Linking your account with Amazon Alexa allows you to control your Smart Home Devices using Voice commands via Alexa enabled speakers. (E.g. Alexa, Turn on the Light)</string>
 
     <!--Other Strings-->
-    <string name="read_terms_condition">I have read and agree to the Privacy Policy and Terms of Use.</string>
-    <string name="user_agreement">By proceeding, I confirm that I have read and agree to the Privacy Policy and Terms of Use.</string>
+    <string name="read_terms_condition">Tôi đã đọc và đồng ý với Chính sách bảo mật và Điều khoản sử dụng.</string>
+    <string name="user_agreement">Khi tiếp tục, tôi xác nhận đã đọc và đồng ý với Chính sách bảo mật và Điều khoản sử dụng của Nexus Aquarium.</string>
     <string name="login_with">Login with</string>
     <string name="use_email_id">or use your email id</string>
     <string name="forgot_password">Forgot password?</string>
     <string name="resend_code">Resend Code</string>
     <string name="connect_your_device">Connect to your device</string>
     <string name="documentation">Documentation</string>
-    <string name="privacy_policy">Privacy Policy</string>
-    <string name="terms_of_use">Terms of Use</string>
+    <string name="privacy_policy">Chính sách bảo mật</string>
+    <string name="terms_of_use">Điều khoản sử dụng</string>
     <string name="voice_services">Voice Services</string>
     <string name="looking_for_qr_code">Looking for QR Code</string>
     <string name="position_camera_for_qr_code">Please position the camera to point at the QR Code.</string>
