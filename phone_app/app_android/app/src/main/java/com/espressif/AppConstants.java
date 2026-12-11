@@ -57,7 +57,7 @@ public class AppConstants {
 
     // Cloud API End point Urls
     public static final String URL_LOGIN = BuildConfig.BASE_URL + AppConstants.PATH_SEPARATOR
-            + AppConstants.CURRENT_VERSION + "/login";
+            + AppConstants.CURRENT_VERSION + "/login2";
     public static final String URL_LOGOUT = BuildConfig.BASE_URL + AppConstants.PATH_SEPARATOR
             + AppConstants.CURRENT_VERSION + "/logout";
     public static final String URL_USER = BuildConfig.BASE_URL + AppConstants.PATH_SEPARATOR

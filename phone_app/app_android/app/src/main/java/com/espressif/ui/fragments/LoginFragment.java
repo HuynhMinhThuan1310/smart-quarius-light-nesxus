@@ -205,7 +205,7 @@ public class LoginFragment extends Fragment {
 
     private void signInUser() {
 
-        email = etEmail.getText().toString().trim();
+        email = etEmail.getText().toString().trim().toLowerCase(java.util.Locale.US);
         password = etPassword.getText().toString();
 
         etEmail.setError(null);
