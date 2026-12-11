@@ -41,8 +41,37 @@ class ScheduleListViewController: UIViewController {
         tableView.tableFooterView = UIView()
 
         refreshControl.addTarget(self, action: #selector(refreshScheduleList(_:)), for: .valueChanged)
-        refreshControl.attributedTitle = NSAttributedString(string: "Pull to refresh")
+        refreshControl.attributedTitle = NSAttributedString(string: "Kéo để làm mới")
         tableView.refreshControl = refreshControl
+        applyNexusScheduleTheme()
+    }
+
+    private func applyNexusScheduleTheme() {
+        let bg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let textMuted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        view.backgroundColor = bg
+        initialView?.backgroundColor = .clear
+        tableView?.backgroundColor = .clear
+        initialLabel?.text = "Chưa có lịch trình nào"
+        initialLabel?.textColor = textMuted
+        addScheduleButton?.setTitle("Thêm lịch trình", for: .normal)
+        addScheduleButton?.layer.cornerRadius = 14
+        editButton?.setTitle("Sửa", for: .normal)
+        for sub in view.subviews {
+            for child in sub.subviews {
+                if let lbl = child as? UILabel, (lbl.text ?? "").lowercased() == "schedules" {
+                    lbl.text = "Lịch trình"
+                    lbl.textColor = textPrimary
+                }
+            }
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {

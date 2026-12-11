@@ -47,6 +47,48 @@ class ScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDel
         scanQrCode()
 
         Utility.setActiveSSID()
+        applyNexusScannerTheme()
+    }
+
+    private func applyNexusScannerTheme() {
+        let bg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let textMuted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#475569")
+        }
+        view.backgroundColor = bg
+        manualActionButton?.setTitle("Tôi không có mã QR", for: .normal)
+        manualActionButton?.layer.cornerRadius = 14
+
+        func localize(_ root: UIView) {
+            for sub in root.subviews {
+                if let lbl = sub as? UILabel {
+                    let t = (lbl.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    let low = t.lowercased()
+                    if low == "add device" {
+                        lbl.text = "Thêm thiết bị"
+                        lbl.textColor = textPrimary
+                    } else if low == "looking for qr code" {
+                        lbl.text = "Đang quét mã QR"
+                        lbl.textColor = textPrimary
+                    } else if low.contains("position the camera") {
+                        lbl.text = "Hướng camera về phía mã QR của đèn Nexus Aquarium Light."
+                        lbl.textColor = textMuted
+                    }
+                } else if let btn = sub as? UIButton {
+                    let t = (btn.title(for: .normal) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if t == "cancel" {
+                        btn.setTitle("Hủy", for: .normal)
+                    }
+                }
+                localize(sub)
+            }
+        }
+        localize(view)
     }
 
     override func viewDidLayoutSubviews() {

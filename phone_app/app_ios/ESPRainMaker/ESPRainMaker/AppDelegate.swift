@@ -55,35 +55,50 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
     
-    // Method to set appearance of Tab Bar
+    // Method to set appearance of Tab Bar (Adaptive Day/Night synced with Android)
     private func setTabBarAttribute() {
-        let activeCyan = UIColor(hexString: "#00E5FF")
-        let inactiveSlate = UIColor(hexString: "#94A3B8")
-        let dockDark = UIColor(hexString: "#121A2B")
+        let activeCyan = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#00E5FF") : UIColor(hexString: "#0284C7")
+        }
+        let inactiveSlate = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        let dockBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#121A2B") : UIColor.white
+        }
+        let navBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let titleColor = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let borderCol = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#223047") : UIColor(hexString: "#DCE6F2")
+        }
 
-        UITabBar.appearance().barTintColor = dockDark
-        UITabBar.appearance().backgroundColor = dockDark
+        UITabBar.appearance().barTintColor = dockBg
+        UITabBar.appearance().backgroundColor = dockBg
         UITabBar.appearance().tintColor = activeCyan
         UITabBar.appearance().unselectedItemTintColor = inactiveSlate
 
         if #available(iOS 15.0, *) {
             let tabAppearance = UITabBarAppearance()
             tabAppearance.configureWithOpaqueBackground()
-            tabAppearance.backgroundColor = dockDark
-            tabAppearance.shadowColor = UIColor(hexString: "#223047")
+            tabAppearance.backgroundColor = dockBg
+            tabAppearance.shadowColor = borderCol
             tabAppearance.stackedLayoutAppearance.normal.iconColor = inactiveSlate
-            tabAppearance.stackedLayoutAppearance.normal.titleTextAttributes = [.foregroundColor: inactiveSlate]
+            tabAppearance.stackedLayoutAppearance.normal.titleTextAttributes = [.foregroundColor: inactiveSlate, .font: UIFont.systemFont(ofSize: 10, weight: .medium)]
             tabAppearance.stackedLayoutAppearance.selected.iconColor = activeCyan
-            tabAppearance.stackedLayoutAppearance.selected.titleTextAttributes = [.foregroundColor: activeCyan]
+            tabAppearance.stackedLayoutAppearance.selected.titleTextAttributes = [.foregroundColor: activeCyan, .font: UIFont.systemFont(ofSize: 10, weight: .bold)]
             UITabBar.appearance().standardAppearance = tabAppearance
             UITabBar.appearance().scrollEdgeAppearance = tabAppearance
 
             let navAppearance = UINavigationBarAppearance()
             navAppearance.configureWithOpaqueBackground()
-            navAppearance.backgroundColor = UIColor(hexString: "#0B101B")
-            navAppearance.titleTextAttributes = [.foregroundColor: UIColor(hexString: "#F1F5F9")]
-            navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor(hexString: "#F1F5F9")]
-            navAppearance.shadowColor = UIColor(hexString: "#223047")
+            navAppearance.backgroundColor = navBg
+            navAppearance.titleTextAttributes = [.foregroundColor: titleColor]
+            navAppearance.largeTitleTextAttributes = [.foregroundColor: titleColor]
+            navAppearance.shadowColor = borderCol
             UINavigationBar.appearance().standardAppearance = navAppearance
             UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
             UINavigationBar.appearance().tintColor = activeCyan
@@ -96,13 +111,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // Method to set background color of UI components according to App Theme.
     private func updateUIViewAppearance() {
         NotificationCenter.default.post(Notification(name: Notification.Name(Constants.uiViewUpdateNotification)))
-        let darkSurface = UIColor(hexString: "#0B101B")
-        let primaryCyan = UIColor(hexString: "#00E5FF")
-        let onPrimaryDark = UIColor(hexString: "#041B24")
+        let adaptiveSurface = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let primaryCyan = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#00E5FF") : UIColor(hexString: "#0284C7")
+        }
+        let onPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#041B24") : UIColor.white
+        }
 
         PrimaryButton.appearance().backgroundColor = primaryCyan
-        PrimaryButton.appearance().setTitleColor(onPrimaryDark, for: .normal)
-        TopBarView.appearance().backgroundColor = darkSurface
+        PrimaryButton.appearance().setTitleColor(onPrimary, for: .normal)
+        TopBarView.appearance().backgroundColor = adaptiveSurface
         BarButton.appearance().setTitleColor(primaryCyan, for: .normal)
     }
 

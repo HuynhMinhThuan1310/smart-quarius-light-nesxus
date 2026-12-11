@@ -37,7 +37,83 @@ class SettingsPageViewController: UIViewController {
             pendingActionView.isHidden = true
             pendingActionView.heightAnchor.constraint(equalToConstant: 0.0).isActive = true
         }
+        applyNexusProfileStyling()
         setupThemeToggleBar()
+    }
+
+    private func applyNexusProfileStyling() {
+        let bg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let cardBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let textMuted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        let dangerRed = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#FF6B7F") : UIColor(hexString: "#DC2626")
+        }
+
+        view.backgroundColor = bg
+        emailLabel?.textColor = textPrimary
+        emailLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+
+        let translations: [String: String] = [
+            "user profile": "Hồ sơ cá nhân",
+            "account": "Tài khoản",
+            "notifications": "Thông báo",
+            "voice services": "Điều khiển giọng nói",
+            "about": "Giới thiệu",
+            "logout": "Đăng xuất",
+            "sharing requests": "Yêu cầu chia sẻ",
+            "pending requests": "Yêu cầu đang chờ"
+        ]
+
+        func styleTree(_ root: UIView) {
+            for sub in root.subviews {
+                if sub.tag == 9950 { continue }
+                if let lbl = sub as? UILabel {
+                    let raw = (lbl.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    let key = raw.lowercased()
+                    if let vi = translations[key] {
+                        lbl.text = vi
+                    }
+                    if key == "logout" || lbl.text == "Đăng xuất" {
+                        lbl.textColor = dangerRed
+                        lbl.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+                    } else if key == "user profile" || lbl.text == "Hồ sơ cá nhân" {
+                        lbl.textColor = textPrimary
+                        lbl.font = UIFont.systemFont(ofSize: 18, weight: .bold)
+                    } else if lbl == emailLabel {
+                        lbl.textColor = textPrimary
+                    } else if lbl == notificationCount {
+                        lbl.textColor = .white
+                    } else {
+                        lbl.textColor = (lbl.font.pointSize <= 13) ? textMuted : textPrimary
+                    }
+                } else if let btn = sub as? UIButton {
+                    let raw = (btn.title(for: .normal) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    let key = raw.lowercased()
+                    if let vi = translations[key] {
+                        btn.setTitle(vi, for: .normal)
+                    }
+                    if key == "logout" || btn.title(for: .normal) == "Đăng xuất" {
+                        btn.setTitleColor(dangerRed, for: .normal)
+                        btn.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+                    }
+                } else if !(sub is UIImageView) && !(sub is UISwitch) {
+                    if let bgCol = sub.backgroundColor, bgCol != .clear {
+                        sub.backgroundColor = cardBg
+                    }
+                }
+                styleTree(sub)
+            }
+        }
+        styleTree(view)
     }
 
     private func setupThemeToggleBar() {

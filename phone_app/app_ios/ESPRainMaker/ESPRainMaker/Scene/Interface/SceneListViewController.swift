@@ -48,6 +48,35 @@ class SceneListViewController: UIViewController {
         
         //setup table view UI
         setupTable()
+        applyNexusSceneTheme()
+    }
+
+    private func applyNexusSceneTheme() {
+        let bg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let textMuted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        view.backgroundColor = bg
+        initialView?.backgroundColor = .clear
+        tableView?.backgroundColor = .clear
+        initialLabel?.text = "Chưa có ngữ cảnh nào"
+        initialLabel?.textColor = textMuted
+        addSceneButton?.setTitle("Thêm ngữ cảnh", for: .normal)
+        addSceneButton?.layer.cornerRadius = 14
+        editButton?.setTitle("Sửa", for: .normal)
+        for sub in view.subviews {
+            for child in sub.subviews {
+                if let lbl = child as? UILabel, (lbl.text ?? "").lowercased() == "scenes" {
+                    lbl.text = "Ngữ cảnh"
+                    lbl.textColor = textPrimary
+                }
+            }
+        }
     }
     
     override func viewWillAppear(_ animated: Bool) {

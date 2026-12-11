@@ -28,12 +28,38 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let isDark = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
             newWindow.overrideUserInterfaceStyle = isDark ? .dark : .light
             let storyboard = UIStoryboard(name: "Main", bundle: nil)
-            newWindow.rootViewController = storyboard.instantiateInitialViewController()
+            let rootVC = storyboard.instantiateInitialViewController()
+            if let tabVC = rootVC as? UITabBarController {
+                configureNexusTabBar(tabVC)
+            }
+            newWindow.rootViewController = rootVC
             window = newWindow
             newWindow.makeKeyAndVisible()
         }
         if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
             appDelegate.window = window
+        }
+    }
+
+    /// Replace oversized legacy RainMaker tab PNGs with crisp SF Symbols & Vietnamese titles synced with Android
+    private func configureNexusTabBar(_ tabBarController: UITabBarController) {
+        let cfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .medium)
+        let activeCfg = UIImage.SymbolConfiguration(pointSize: 19, weight: .semibold)
+        let specs: [(title: String, icon: String, selectedIcon: String)] = [
+            ("Thiết bị", "house", "house.fill"),
+            ("Lịch trình", "clock", "clock.fill"),
+            ("Ngữ cảnh", "sparkles", "sparkles"),
+            ("Cá nhân", "person.crop.circle", "person.crop.circle.fill")
+        ]
+        guard let vcs = tabBarController.viewControllers else { return }
+        for (idx, vc) in vcs.enumerated() where idx < specs.count {
+            let spec = specs[idx]
+            vc.tabBarItem = UITabBarItem(
+                title: spec.title,
+                image: UIImage(systemName: spec.icon, withConfiguration: cfg),
+                selectedImage: UIImage(systemName: spec.selectedIcon, withConfiguration: activeCfg)
+            )
+            vc.tabBarItem.tag = idx
         }
     }
 
