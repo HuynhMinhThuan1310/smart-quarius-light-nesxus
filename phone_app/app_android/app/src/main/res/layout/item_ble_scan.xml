@@ -12,7 +12,7 @@
         android:layout_centerVertical="true"
         android:layout_marginStart="10dp"
         android:padding="15dp"
-        android:textColor="@color/colorPrimaryDark"
+        android:textColor="@color/color_text"
         android:textSize="18sp" />
 
     <ImageView

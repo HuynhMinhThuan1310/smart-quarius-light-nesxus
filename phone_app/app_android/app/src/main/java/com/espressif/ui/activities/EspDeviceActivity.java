@@ -535,10 +535,10 @@ public class EspDeviceActivity extends AppCompatActivity {
                     if (tv == null) continue;
                     if (tv == v) {
                         tv.setBackgroundResource(R.drawable.bg_effect_pill_active);
-                        tv.setTextColor(Color.parseColor("#00F0FF"));
+                        tv.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary));
                     } else {
                         tv.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                        tv.setTextColor(Color.parseColor("#CBD5E1"));
+                        tv.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_dark_gray));
                     }
                 }
                 if (v instanceof TextView) {
@@ -661,10 +661,10 @@ public class EspDeviceActivity extends AppCompatActivity {
             if (chip == null) continue;
             if (chip == activeChip) {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_active);
-                chip.setTextColor(Color.parseColor("#00F0FF"));
+                chip.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary));
             } else {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                chip.setTextColor(Color.parseColor("#CBD5E1"));
+                chip.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_dark_gray));
             }
         }
     }
@@ -699,10 +699,10 @@ public class EspDeviceActivity extends AppCompatActivity {
             if (chip == null) continue;
             if (chip == activeChip) {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_active);
-                chip.setTextColor(Color.parseColor("#00F0FF"));
+                chip.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary));
             } else {
                 chip.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                chip.setTextColor(Color.parseColor("#CBD5E1"));
+                chip.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_dark_gray));
             }
         }
     }
@@ -741,21 +741,21 @@ public class EspDeviceActivity extends AppCompatActivity {
         if (tvAquaTimerSummary != null) {
             if (dailyTimerEnabled) {
                 tvAquaTimerSummary.setText("Bật " + onText + " • Tắt " + offText + " (Lặp mỗi ngày)");
-                tvAquaTimerSummary.setTextColor(Color.parseColor("#34D399"));
+                tvAquaTimerSummary.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_on));
             } else {
                 tvAquaTimerSummary.setText("Đang tắt (" + onText + " – " + offText + ") • Chạm để cài giờ");
-                tvAquaTimerSummary.setTextColor(Color.parseColor("#94A3B8"));
+                tvAquaTimerSummary.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_secondary));
             }
         }
         if (tvAquaTimerBadge != null) {
             if (dailyTimerEnabled) {
                 tvAquaTimerBadge.setText("ĐANG BẬT");
                 tvAquaTimerBadge.setBackgroundResource(R.drawable.bg_effect_pill_active);
-                tvAquaTimerBadge.setTextColor(Color.parseColor("#34D399"));
+                tvAquaTimerBadge.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_on));
             } else {
                 tvAquaTimerBadge.setText("CÀI GIỜ");
                 tvAquaTimerBadge.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                tvAquaTimerBadge.setTextColor(Color.parseColor("#00E5FF"));
+                tvAquaTimerBadge.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary));
             }
         }
     }
@@ -781,7 +781,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvEn.setText("Bật hẹn giờ hàng ngày");
         tvEn.setTextSize(14);
         tvEn.setTypeface(null, Typeface.BOLD);
-        tvEn.setTextColor(Color.parseColor("#F1F5F9"));
+        tvEn.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text));
         SwitchCompat swEn = new SwitchCompat(this);
         swEn.setChecked(selEnabled[0]);
         swEn.setOnCheckedChangeListener((b, checked) -> selEnabled[0] = checked);
@@ -798,12 +798,12 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvOnLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tvOnLabel.setText("☀️ Giờ tự động BẬT:");
         tvOnLabel.setTextSize(13);
-        tvOnLabel.setTextColor(Color.parseColor("#CBD5E1"));
+        tvOnLabel.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_dark_gray));
         TextView tvOnPick = new TextView(this);
         tvOnPick.setText(String.format(Locale.US, "%02d:%02d", selOnH[0], selOnM[0]));
         tvOnPick.setTextSize(15);
         tvOnPick.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        tvOnPick.setTextColor(Color.parseColor("#00E5FF"));
+        tvOnPick.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary));
         tvOnPick.setBackgroundResource(R.drawable.bg_voice_circle_cyan);
         tvOnPick.setPadding(dpToPx(14), dpToPx(7), dpToPx(14), dpToPx(7));
         tvOnPick.setOnClickListener(v -> new TimePickerDialog(this, (view, hourOfDay, minute) -> {
@@ -826,12 +826,12 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvOffLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tvOffLabel.setText("🌙 Giờ tự động TẮT:");
         tvOffLabel.setTextSize(13);
-        tvOffLabel.setTextColor(Color.parseColor("#CBD5E1"));
+        tvOffLabel.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_dark_gray));
         TextView tvOffPick = new TextView(this);
         tvOffPick.setText(String.format(Locale.US, "%02d:%02d", selOffH[0], selOffM[0]));
         tvOffPick.setTextSize(15);
         tvOffPick.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        tvOffPick.setTextColor(Color.parseColor("#00E5FF"));
+        tvOffPick.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary));
         tvOffPick.setBackgroundResource(R.drawable.bg_voice_circle_cyan);
         tvOffPick.setPadding(dpToPx(14), dpToPx(7), dpToPx(14), dpToPx(7));
         tvOffPick.setOnClickListener(v -> new TimePickerDialog(this, (view, hourOfDay, minute) -> {
@@ -848,7 +848,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         TextView tvNote = new TextView(this);
         tvNote.setText("Lịch chạy trực tiếp trên ESP32-C3 (múi giờ VN). Đèn tự bật/tắt đúng giờ ngay cả khi tắt điện thoại.");
         tvNote.setTextSize(11);
-        tvNote.setTextColor(Color.parseColor("#94A3B8"));
+        tvNote.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_secondary));
         root.addView(tvNote);
 
         new AlertDialog.Builder(this)
@@ -941,7 +941,7 @@ public class EspDeviceActivity extends AppCompatActivity {
                 switchEcoMode.setChecked(true);
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Đang bật • Light Sleep (10MHz)");
-                    tvPmModeBadge.setTextColor(Color.parseColor("#34D399"));
+                    tvPmModeBadge.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_on));
                 }
             }
         } else if (lower.contains("đọc sách") || lower.contains("ấm") || lower.contains("vàng") || lower.contains("warm")) {
@@ -1261,7 +1261,7 @@ public class EspDeviceActivity extends AppCompatActivity {
 
             if (tvOnlineBadge != null) {
                 tvOnlineBadge.setText("NGOẠI TUYẾN");
-                tvOnlineBadge.setTextColor(Color.parseColor("#F87171"));
+                tvOnlineBadge.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.alert));
             }
 
             if (espApp.localDeviceMap.containsKey(device.getNodeId())) {
@@ -1307,7 +1307,7 @@ public class EspDeviceActivity extends AppCompatActivity {
 
             if (tvOnlineBadge != null) {
                 tvOnlineBadge.setText("TRỰC TUYẾN • LAN");
-                tvOnlineBadge.setTextColor(Color.parseColor("#34D399"));
+                tvOnlineBadge.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_on));
             }
             if (espApp.localDeviceMap.containsKey(device.getNodeId())) {
 
@@ -1374,7 +1374,7 @@ public class EspDeviceActivity extends AppCompatActivity {
                 startHaloPulse();
                 if (tvHeroPowerStatus != null) {
                     tvHeroPowerStatus.setText("ĐANG BẬT");
-                    tvHeroPowerStatus.setTextColor(Color.parseColor("#00F0FF"));
+                    tvHeroPowerStatus.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary));
                 }
                 if (tvHeroPowerSub != null) {
                     int curB = brightnessParam != null ? (int) brightnessParam.getValue() : 85;
@@ -1383,12 +1383,12 @@ public class EspDeviceActivity extends AppCompatActivity {
                 }
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Hiệu năng cao • 80MHz (Đèn bật)");
-                    tvPmModeBadge.setTextColor(Color.parseColor("#94A3B8"));
+                    tvPmModeBadge.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_secondary));
                 }
                 if (tvEcoStatePill != null) {
                     tvEcoStatePill.setText("80 MHz");
                     tvEcoStatePill.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-                    tvEcoStatePill.setTextColor(Color.parseColor("#CBD5E1"));
+                    tvEcoStatePill.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_dark_gray));
                 }
             } else {
                 ivHeroPower.setBackgroundResource(R.drawable.bg_hero_power_off);
@@ -1396,19 +1396,19 @@ public class EspDeviceActivity extends AppCompatActivity {
                 stopHaloPulse();
                 if (tvHeroPowerStatus != null) {
                     tvHeroPowerStatus.setText("ĐÃ TẮT");
-                    tvHeroPowerStatus.setTextColor(Color.parseColor("#94A3B8"));
+                    tvHeroPowerStatus.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_secondary));
                 }
                 if (tvHeroPowerSub != null) {
                     tvHeroPowerSub.setText("Chế độ chờ: 0.2W • Light Sleep");
                 }
                 if (tvPmModeBadge != null) {
                     tvPmModeBadge.setText("Đang tiết kiệm điện • Light Sleep");
-                    tvPmModeBadge.setTextColor(Color.parseColor("#34D399"));
+                    tvPmModeBadge.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_on));
                 }
                 if (tvEcoStatePill != null) {
                     tvEcoStatePill.setText("ECO ON");
                     tvEcoStatePill.setBackgroundResource(R.drawable.bg_effect_pill_active);
-                    tvEcoStatePill.setTextColor(Color.parseColor("#34D399"));
+                    tvEcoStatePill.setTextColor(androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_on));
                 }
             }
         }
@@ -1513,6 +1513,15 @@ public class EspDeviceActivity extends AppCompatActivity {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
     }
 
+    private GradientDrawable makeInsightCardBg(int fillColor, int strokeColor, int radiusDp) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.RECTANGLE);
+        gd.setColor(fillColor);
+        gd.setStroke(dpToPx(1), strokeColor);
+        gd.setCornerRadius(dpToPx(radiusDp));
+        return gd;
+    }
+
     private void showInsightsDashboardDialog() {
         boolean isOn = powerParam != null && powerParam.getSwitchStatus();
         boolean isEco = !isOn;
@@ -1521,75 +1530,97 @@ public class EspDeviceActivity extends AppCompatActivity {
             pushTelemetrySample(isOn ? currentBright : 0);
         }
         if (eventLogHistory.isEmpty()) {
-            recordInsightsEvent("Đồng bộ Telemetry ESP32-C3 (" + (isOn ? "Đang bật " + currentBright + "%" : "Chế độ chờ") + ")");
-            recordInsightsEvent("Khởi tạo WS2812B (GPIO 4 & GPIO 8) & Power Manager");
+            recordInsightsEvent("Đồng bộ ESP32-C3 (" + (isOn ? "Bật " + currentBright + "%" : "Chế độ chờ") + ")");
         }
 
-        String cpuText = isEco ? "10 MHz (Light Sleep)" : "80 MHz (Active)";
-        String heapText = "~142 KB Free (Ổn định)";
-        String rssiText = "-54 dBm (Rất tốt)";
+        String cpuVal = isEco ? "10 MHz" : "80 MHz";
+        String cpuSub = isEco ? "Light Sleep" : "Active";
+        String heapVal = "92 KB";
+        String rssiVal = "-65 dBm";
+        int rssiNum = -65;
 
         if (insightsParam != null && insightsParam.getLabelValue() != null && insightsParam.getLabelValue().contains("|")) {
             String[] parts = insightsParam.getLabelValue().split("\\|");
             if (parts.length >= 3) {
-                cpuText = parts[0] + (isEco ? " (Light Sleep)" : " (Active)");
-                heapText = parts[1] + " Free (Ổn định)";
-                rssiText = parts[2] + " (Rất tốt)";
+                cpuVal = parts[0].trim();
+                heapVal = parts[1].trim();
+                rssiVal = parts[2].trim();
+                try {
+                    rssiNum = Integer.parseInt(rssiVal.replaceAll("[^0-9-]", ""));
+                } catch (NumberFormatException ignored) {}
             }
         }
+        String rssiQuality = rssiNum >= -60 ? "Rất tốt" : (rssiNum >= -72 ? "Tốt" : (rssiNum >= -82 ? "Trung bình" : "Yếu"));
+        boolean isLocal = espApp.localDeviceMap.containsKey(device.getNodeId());
+        String connVal = isLocal ? "Local LAN" : "Cloud MQTT";
+        String connSub = isLocal ? "mDNS • Nhanh" : "AWS TLS";
+
+        // DayNight-adaptive semantic colors (100% readable in both Light & Dark modes)
+        int cText = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text);
+        int cSub = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text_secondary);
+        int cPrimary = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary);
+        int cCardBg = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.surface_container_low);
+        int cBorder = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_border);
+        int cFill = (cPrimary & 0x00FFFFFF) | 0x26000000;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dpToPx(16);
-        root.setPadding(pad, dpToPx(12), pad, dpToPx(8));
+        int pad = dpToPx(14);
+        root.setPadding(pad, dpToPx(8), pad, dpToPx(4));
 
-        // 1. Live Metrics Summary Box
-        LinearLayout metricsBox = new LinearLayout(this);
-        metricsBox.setOrientation(LinearLayout.VERTICAL);
-        metricsBox.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-        int boxPad = dpToPx(12);
-        metricsBox.setPadding(boxPad, boxPad, boxPad, boxPad);
-
-        String[][] rows = new String[][]{
-                {"⚡ Xung nhịp CPU & Nguồn:", cpuText},
-                {"🧠 Bộ nhớ Heap khả dụng:", heapText},
-                {"📶 Tín hiệu Wi-Fi (RSSI):", rssiText},
-                {"🔒 Giao thức kết nối:", espApp.localDeviceMap.containsKey(device.getNodeId()) ? "Local LAN (mDNS) + MQTT" : "RainMaker MQTT TLS"}
+        // 1. Clean 2x2 Metric Grid (compact, scannable, no text wrapping distortion)
+        String[][][] gridData = new String[][][]{
+                {{"⚡ CPU", cpuVal, cpuSub}, {"💾 RAM trống", heapVal, "Ổn định"}},
+                {{"📶 Wi-Fi", rssiVal, rssiQuality}, {"🔒 Kết nối", connVal, connSub}}
         };
+        for (int r = 0; r < 2; r++) {
+            LinearLayout rowLayout = new LinearLayout(this);
+            rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+            if (r > 0) rowLayout.setPadding(0, dpToPx(8), 0, 0);
 
-        for (int i = 0; i < rows.length; i++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            if (i > 0) row.setPadding(0, dpToPx(5), 0, 0);
+            for (int c = 0; c < 2; c++) {
+                LinearLayout tile = new LinearLayout(this);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setBackground(makeInsightCardBg(cCardBg, cBorder, 12));
+                tile.setPadding(dpToPx(10), dpToPx(8), dpToPx(10), dpToPx(8));
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (c == 0) tp.setMarginEnd(dpToPx(8));
+                tile.setLayoutParams(tp);
 
-            TextView tvKey = new TextView(this);
-            tvKey.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-            tvKey.setText(rows[i][0]);
-            tvKey.setTextSize(12);
-            tvKey.setTextColor(Color.parseColor("#94A3B8"));
+                TextView tvLabel = new TextView(this);
+                tvLabel.setText(gridData[r][c][0]);
+                tvLabel.setTextSize(11);
+                tvLabel.setTextColor(cSub);
 
-            TextView tvVal = new TextView(this);
-            tvVal.setText(rows[i][1]);
-            tvVal.setTextSize(12);
-            tvVal.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            tvVal.setTextColor(Color.parseColor("#00E5FF"));
+                TextView tvMetric = new TextView(this);
+                tvMetric.setText(gridData[r][c][1]);
+                tvMetric.setTextSize(15);
+                tvMetric.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                tvMetric.setTextColor(cPrimary);
+                tvMetric.setPadding(0, dpToPx(2), 0, 0);
 
-            row.addView(tvKey);
-            row.addView(tvVal);
-            metricsBox.addView(row);
+                TextView tvMeta = new TextView(this);
+                tvMeta.setText(gridData[r][c][2]);
+                tvMeta.setTextSize(10);
+                tvMeta.setTextColor(cSub);
+
+                tile.addView(tvLabel);
+                tile.addView(tvMetric);
+                tile.addView(tvMeta);
+                rowLayout.addView(tile);
+            }
+            root.addView(rowLayout);
         }
-        root.addView(metricsBox);
 
-        // 2. Real-time Canvas Chart Title
+        // 2. Compact Live Brightness & Power Chart
         TextView tvChartTitle = new TextView(this);
-        tvChartTitle.setText("📈 Đồ thị Công suất & Độ sáng trực tiếp (%)");
+        tvChartTitle.setText("📈 Mức độ sáng theo thời gian (%)");
         tvChartTitle.setTextSize(12);
         tvChartTitle.setTypeface(null, Typeface.BOLD);
-        tvChartTitle.setTextColor(Color.parseColor("#F1F5F9"));
+        tvChartTitle.setTextColor(cText);
         tvChartTitle.setPadding(0, dpToPx(12), 0, dpToPx(6));
         root.addView(tvChartTitle);
 
-        // 3. Lightweight Canvas Line Chart View (draws in <1ms, zero lag)
         final ArrayList<Integer> points = new ArrayList<>(telemetryHistory);
         View chartView = new View(this) {
             private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1601,20 +1632,20 @@ public class EspDeviceActivity extends AppCompatActivity {
             private final Path fillPath = new Path();
 
             {
-                gridPaint.setColor(Color.parseColor("#223047"));
+                gridPaint.setColor(cBorder);
                 gridPaint.setStrokeWidth(dpToPx(1));
 
-                linePaint.setColor(Color.parseColor("#00E5FF"));
+                linePaint.setColor(cPrimary);
                 linePaint.setStyle(Paint.Style.STROKE);
                 linePaint.setStrokeWidth(dpToPx(2));
 
-                fillPaint.setColor(Color.parseColor("#2800F0FF"));
+                fillPaint.setColor(cFill);
                 fillPaint.setStyle(Paint.Style.FILL);
 
-                dotPaint.setColor(Color.parseColor("#00F0FF"));
+                dotPaint.setColor(cPrimary);
                 dotPaint.setStyle(Paint.Style.FILL);
 
-                textPaint.setColor(Color.parseColor("#94A3B8"));
+                textPaint.setColor(cSub);
                 textPaint.setTextSize(dpToPx(9));
                 textPaint.setTypeface(Typeface.MONOSPACE);
             }
@@ -1624,19 +1655,18 @@ public class EspDeviceActivity extends AppCompatActivity {
                 super.onDraw(canvas);
                 int w = getWidth();
                 int h = getHeight();
-                int leftPad = dpToPx(28);
+                int leftPad = dpToPx(30);
                 int rightPad = dpToPx(10);
                 int topPad = dpToPx(10);
-                int bottomPad = dpToPx(16);
+                int bottomPad = dpToPx(12);
                 int chartW = w - leftPad - rightPad;
                 int chartH = h - topPad - bottomPad;
 
-                // Horizontal grid lines (100%, 50%, 0%)
                 int[] levels = new int[]{100, 50, 0};
                 for (int lv : levels) {
                     float y = topPad + chartH * (1f - lv / 100f);
                     canvas.drawLine(leftPad, y, w - rightPad, y, gridPaint);
-                    canvas.drawText(lv + "%", dpToPx(2), y + dpToPx(3), textPaint);
+                    canvas.drawText(lv + "%", dpToPx(4), y + dpToPx(3), textPaint);
                 }
 
                 if (points.size() < 2) return;
@@ -1669,37 +1699,37 @@ public class EspDeviceActivity extends AppCompatActivity {
                 }
             }
         };
-        chartView.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-        LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(115));
-        chartView.setLayoutParams(chartParams);
+        chartView.setBackground(makeInsightCardBg(cCardBg, cBorder, 12));
+        chartView.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(96)));
         root.addView(chartView);
 
-        // 4. Recent Events Log
+        // 3. Compact Recent Events (max 3 latest lines)
         TextView tvLogTitle = new TextView(this);
-        tvLogTitle.setText("📋 Nhật ký sự kiện gần nhất (Recent Events)");
+        tvLogTitle.setText("📋 Hoạt động gần đây");
         tvLogTitle.setTextSize(12);
         tvLogTitle.setTypeface(null, Typeface.BOLD);
-        tvLogTitle.setTextColor(Color.parseColor("#F1F5F9"));
-        tvLogTitle.setPadding(0, dpToPx(12), 0, dpToPx(4));
+        tvLogTitle.setTextColor(cText);
+        tvLogTitle.setPadding(0, dpToPx(12), 0, dpToPx(6));
         root.addView(tvLogTitle);
 
         TextView tvLogs = new TextView(this);
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < eventLogHistory.size(); i++) {
+        int maxLogs = Math.min(3, eventLogHistory.size());
+        for (int i = 0; i < maxLogs; i++) {
             if (i > 0) sb.append("\n");
             sb.append(eventLogHistory.get(i));
         }
         tvLogs.setText(sb.toString());
         tvLogs.setTextSize(11);
         tvLogs.setTypeface(Typeface.MONOSPACE);
-        tvLogs.setTextColor(Color.parseColor("#CBD5E1"));
-        tvLogs.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
-        tvLogs.setPadding(boxPad, dpToPx(8), boxPad, dpToPx(8));
+        tvLogs.setTextColor(cText);
+        tvLogs.setBackground(makeInsightCardBg(cCardBg, cBorder, 12));
+        tvLogs.setPadding(dpToPx(10), dpToPx(8), dpToPx(10), dpToPx(8));
         root.addView(tvLogs);
 
         new AlertDialog.Builder(this)
-                .setTitle("ESP Insights • Giám sát Trực tiếp")
+                .setTitle("ESP Insights • Trạng thái mạch")
                 .setView(root)
                 .setPositiveButton("Đóng", null)
                 .show();

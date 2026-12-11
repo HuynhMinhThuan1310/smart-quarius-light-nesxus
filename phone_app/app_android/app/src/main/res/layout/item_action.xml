@@ -42,7 +42,7 @@
                 android:paddingEnd="@dimen/margin_10"
                 android:paddingBottom="@dimen/margin_10"
                 android:text="My Light Bulb"
-                android:textColor="@color/colorPrimaryDark"
+                android:textColor="@color/color_text"
                 android:textSize="17sp" />
 
             <ImageView

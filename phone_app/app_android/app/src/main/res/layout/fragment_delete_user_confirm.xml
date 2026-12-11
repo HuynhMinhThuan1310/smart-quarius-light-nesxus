@@ -17,7 +17,7 @@
             android:layout_marginTop="32dp"
             android:lineSpacingExtra="6sp"
             android:text="@string/delete_user_confirm_instruction"
-            android:textColor="@color/colorPrimaryDark"
+            android:textColor="@color/color_text"
             android:textSize="14sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

@@ -36,7 +36,7 @@
             android:layout_below="@id/progress_param_update"
             android:layout_centerHorizontal="true"
             android:layout_marginTop="@dimen/margin_16"
-            android:textColor="@color/colorPrimaryDark"
+            android:textColor="@color/color_text"
             android:textSize="16sp" />
     </RelativeLayout>
 

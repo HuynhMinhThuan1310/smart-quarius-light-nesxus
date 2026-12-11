@@ -165,7 +165,7 @@
             android:layout_centerHorizontal="true"
             android:layout_marginTop="@dimen/margin_16"
             android:text="@string/progress_wifi_scan"
-            android:textColor="@color/colorPrimaryDark"
+            android:textColor="@color/color_text"
             android:textSize="18sp" />
     </RelativeLayout>
 

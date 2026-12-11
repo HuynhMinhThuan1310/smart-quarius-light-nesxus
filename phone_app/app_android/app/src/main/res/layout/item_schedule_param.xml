@@ -37,7 +37,7 @@
                 android:layout_marginStart="8dp"
                 android:alpha="0.5"
                 android:text="Brightness"
-                android:textColor="@color/colorPrimaryDark"
+                android:textColor="@color/color_text"
                 android:textSize="12sp" />
 
             <com.warkiz.tickseekbar.TickSeekBar
@@ -118,7 +118,7 @@
                     android:layout_marginStart="8dp"
                     android:alpha="0.5"
                     android:text="Brightness"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="12sp" />
 
                 <com.espressif.ui.widgets.PaletteBar
@@ -151,7 +151,7 @@
                     android:layout_height="wrap_content"
                     android:alpha="0.5"
                     android:text="Title"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="12sp" />
 
                 <TextView
@@ -160,7 +160,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/text_on"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="16sp" />
 
             </LinearLayout>
@@ -198,7 +198,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Title"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="12sp" />
 
             </LinearLayout>
@@ -241,7 +241,7 @@
                     android:layout_height="wrap_content"
                     android:alpha="0.5"
                     android:text="Device Name"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="12sp" />
 
                 <TextView
@@ -250,7 +250,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Smart Light"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="16sp" />
 
             </LinearLayout>
@@ -292,7 +292,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:alpha="0.5"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="12sp" />
 
                 <TextView
@@ -301,7 +301,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:maxLines="2"
-                    android:textColor="@color/colorPrimaryDark"
+                    android:textColor="@color/color_text"
                     android:textSize="16sp" />
 
             </LinearLayout>
