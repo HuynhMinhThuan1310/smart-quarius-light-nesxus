@@ -87,6 +87,31 @@ public class UserProfileFragment extends Fragment {
         TextView tvEmail = view.findViewById(R.id.tv_email);
         tvEmail.setText(sharedPreferences.getString(AppConstants.KEY_EMAIL, ""));
 
+        androidx.appcompat.widget.SwitchCompat switchDarkMode = view.findViewById(R.id.switch_dark_mode);
+        TextView tvThemeDesc = view.findViewById(R.id.tv_theme_mode_desc);
+        if (switchDarkMode != null) {
+            boolean isDark = sharedPreferences.getBoolean("pref_dark_mode", true);
+            switchDarkMode.setChecked(isDark);
+            if (tvThemeDesc != null) {
+                tvThemeDesc.setText(isDark
+                        ? "Đang dùng giao diện Tối • Gạt để chuyển sang Sáng"
+                        : "Đang dùng giao diện Sáng • Gạt để chuyển sang Tối");
+            }
+            switchDarkMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (!buttonView.isPressed()) return;
+                sharedPreferences.edit().putBoolean("pref_dark_mode", isChecked).apply();
+                if (tvThemeDesc != null) {
+                    tvThemeDesc.setText(isChecked
+                            ? "Đang dùng giao diện Tối • Gạt để chuyển sang Sáng"
+                            : "Đang dùng giao diện Sáng • Gạt để chuyển sang Tối");
+                }
+                androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                        isChecked
+                                ? androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                                : androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
+            });
+        }
+
         rvUserInfo = view.findViewById(R.id.rv_user_profile);
         RelativeLayout logoutView = view.findViewById(R.id.rl_logout);
 

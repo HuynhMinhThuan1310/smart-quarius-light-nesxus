@@ -87,6 +87,12 @@ public class EspApplication extends Application {
     public void onCreate() {
         super.onCreate();
         Log.d(TAG, "ESP Application is created");
+        SharedPreferences themePrefs = getSharedPreferences(AppConstants.ESP_PREFERENCES, Context.MODE_PRIVATE);
+        boolean isDarkMode = themePrefs.getBoolean("pref_dark_mode", true);
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                isDarkMode
+                        ? androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                        : androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
         nodeMap = new HashMap<>();
         scheduleMap = new HashMap<>();
         sceneMap = new HashMap<>();

@@ -25,6 +25,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         if window == nil {
             let newWindow = UIWindow(windowScene: windowScene)
+            let isDark = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
+            newWindow.overrideUserInterfaceStyle = isDark ? .dark : .light
             let storyboard = UIStoryboard(name: "Main", bundle: nil)
             newWindow.rootViewController = storyboard.instantiateInitialViewController()
             window = newWindow

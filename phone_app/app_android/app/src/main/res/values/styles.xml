@@ -1,22 +1,24 @@
 <resources>
 
-    <!-- Base application theme: Nexus Smart Aquarium Dark Midnight Abyss -->
-    <style name="AppTheme" parent="Theme.MaterialComponents">
+    <!-- Base application theme: Adaptive DayNight (Light Aqua-Tech / Dark Midnight Abyss) -->
+    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
         <item name="android:windowBackground">@color/color_background</item>
+        <item name="android:colorBackground">@color/color_background</item>
         <item name="android:statusBarColor">@color/colorPrimaryDark</item>
-        <item name="android:navigationBarColor">@color/colorPrimaryDark</item>
+        <item name="android:navigationBarColor">@color/surface_container_low</item>
         <item name="android:textColorPrimary">@color/color_text</item>
         <item name="android:textColorSecondary">@color/color_text_secondary</item>
-        <item name="colorSurface">@color/surface_container</item>
-        <item name="colorOnSurface">@color/on_surface</item>
     </style>
 
     <style name="AppTheme.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/color_background</item>
+        <item name="android:statusBarColor">@color/colorPrimaryDark</item>
+        <item name="android:navigationBarColor">@color/surface_container_low</item>
     </style>
 
     <style name="AppTheme.AppBarLayout" parent="">
@@ -26,7 +28,7 @@
 
     <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar" />
 
-    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.MaterialComponents.Dark" />
+    <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.DayNight" />
 
     <style name="AppTheme.WhiteAccent">
         <item name="colorAccent">@android:color/white</item>

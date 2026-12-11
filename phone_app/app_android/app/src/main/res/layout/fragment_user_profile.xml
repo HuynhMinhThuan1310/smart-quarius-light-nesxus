@@ -50,11 +50,63 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_8"
-                        android:textColor="@color/colorPrimaryDark"
+                        android:textColor="@color/color_text"
                         android:textIsSelectable="true"
                         android:textSize="17sp" />
                 </LinearLayout>
 
+            </RelativeLayout>
+
+            <!-- Appearance: Light / Dark Mode Switch Card -->
+            <RelativeLayout
+                android:id="@+id/rl_theme_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_16"
+                android:background="@color/surface_container"
+                android:paddingStart="20dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="14dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/layout_user_info">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="12dp"
+                    android:layout_toStartOf="@id/switch_dark_mode"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🌙 Chế độ Tối (Dark Mode)"
+                        android:textColor="@color/color_text"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_theme_mode_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Đang dùng giao diện Tối • Chạm để đổi Sáng / Tối"
+                        android:textColor="@color/color_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_dark_mode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    app:thumbTint="@color/colorPrimary"
+                    app:trackTint="@color/color_border" />
             </RelativeLayout>
 
             <androidx.recyclerview.widget.RecyclerView
@@ -66,7 +118,7 @@
                 android:scrollbars="vertical"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/layout_user_info" />
+                app:layout_constraintTop_toBottomOf="@id/rl_theme_toggle" />
 
             <RelativeLayout
                 android:id="@+id/rl_logout"

@@ -37,6 +37,62 @@ class SettingsPageViewController: UIViewController {
             pendingActionView.isHidden = true
             pendingActionView.heightAnchor.constraint(equalToConstant: 0.0).isActive = true
         }
+        setupThemeToggleBar()
+    }
+
+    private func setupThemeToggleBar() {
+        guard view.viewWithTag(9950) == nil else { return }
+        let bar = UIView()
+        bar.tag = 9950
+        bar.backgroundColor = UIColor(hexString: "#151D2E")
+        bar.layer.cornerRadius = 14
+        bar.layer.borderWidth = 1
+        bar.layer.borderColor = UIColor(hexString: "#24334C").cgColor
+        bar.translatesAutoresizingMaskIntoConstraints = false
+
+        let title = UILabel()
+        title.text = "🌙 Chế độ Tối (Dark Mode)"
+        title.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        title.textColor = UIColor(hexString: "#F1F5F9")
+        title.translatesAutoresizingMaskIntoConstraints = false
+
+        let toggle = UISwitch()
+        toggle.onTintColor = UIColor(hexString: "#00E5FF")
+        let isDark = UserDefaults.standard.object(forKey: "nexus_dark_mode") as? Bool ?? true
+        toggle.isOn = isDark
+        toggle.addTarget(self, action: #selector(darkModeSwitchChanged(_:)), for: .valueChanged)
+        toggle.translatesAutoresizingMaskIntoConstraints = false
+
+        bar.addSubview(title)
+        bar.addSubview(toggle)
+        view.addSubview(bar)
+
+        NSLayoutConstraint.activate([
+            bar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            bar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            bar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            bar.heightAnchor.constraint(equalToConstant: 52),
+            title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 16),
+            title.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            toggle.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -14),
+            toggle.centerYAnchor.constraint(equalTo: bar.centerYAnchor)
+        ])
+    }
+
+    @objc private func darkModeSwitchChanged(_ sender: UISwitch) {
+        let isDark = sender.isOn
+        UserDefaults.standard.set(isDark, forKey: "nexus_dark_mode")
+        if #available(iOS 13.0, *) {
+            let style: UIUserInterfaceStyle = isDark ? .dark : .light
+            view.window?.overrideUserInterfaceStyle = style
+            if let scenes = UIApplication.shared.connectedScenes as? Set<UIWindowScene> {
+                for scene in scenes {
+                    for w in scene.windows {
+                        w.overrideUserInterfaceStyle = style
+                    }
+                }
+            }
+        }
     }
 
     override func viewDidLayoutSubviews() {
