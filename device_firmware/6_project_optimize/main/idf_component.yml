@@ -1,0 +1,6 @@
+dependencies:
+  espressif/esp_rainmaker: "^1.8.0"
+  espressif/qrcode: "^0.1.0"
+  espressif/rmaker_app_network: "^1.4.5"
+  espressif/led_strip: "^2.5.0"
+

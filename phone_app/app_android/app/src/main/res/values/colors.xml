@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Standard Android / App Compat Colors -->
+    <color name="colorPrimary">#00687a</color>
+    <color name="colorPrimaryDark">#0b1c30</color>
+    <color name="colorAccent">#00a3bf</color>
+    <color name="blue">#0051d5</color>
+    <color name="orange">#f59e0b</color>
+    <color name="color_esp_logo">#00687a</color>
+
+    <color name="toolbar_items">#0b1c30</color>
+    <color name="text_border_default">#bcc9cd</color>
+    <color name="text_border_selected">#00687a</color>
+    <color name="alert">#ba1a1a</color>
+    <color name="button_default">#00687a</color>
+    <color name="color_text_on">#10b981</color>
+    <color name="color_text_off">#ba1a1a</color>
+    <color name="color_err_text">#ba1a1a</color>
+
+    <!-- Nexus IoT Precision Surface & Background -->
+    <color name="color_border">#e2e8f0</color>
+    <color name="color_text">#0b1c30</color>
+    <color name="color_background">#f8f9ff</color>
+    <color name="color_orange">#f59e0b</color>
+    <color name="color_text_secondary">#64748b</color>
+    <color name="color_remove">#ffdad6</color>
+    <color name="color_dark_gray">#3d494c</color>
+    <color name="color_light_gray">#bcc9cd</color>
+    <color name="photon_cyan">#00a3bf</color>
+    <color name="impulse_blue">#0051d5</color>
+
+    <!-- Nexus IoT Precision Complete Tokens from Stitch -->
+    <color name="surface">#f8f9ff</color>
+    <color name="surface_dim">#cbdbf5</color>
+    <color name="surface_bright">#f8f9ff</color>
+    <color name="surface_container_lowest">#ffffff</color>
+    <color name="surface_container_low">#eff4ff</color>
+    <color name="surface_container">#ffffff</color>
+    <color name="surface_container_high">#e5eeff</color>
+    <color name="surface_container_highest">#d3e4fe</color>
+    <color name="on_surface">#0b1c30</color>
+    <color name="on_surface_variant">#3d494c</color>
+    <color name="inverse_surface">#213145</color>
+    <color name="inverse_on_surface">#eaf1ff</color>
+    <color name="outline">#6d797d</color>
+    <color name="outline_variant">#bcc9cd</color>
+    <color name="surface_tint">#00687a</color>
+    <color name="primary">#00687a</color>
+    <color name="on_primary">#ffffff</color>
+    <color name="primary_container">#00a3bf</color>
+    <color name="on_primary_container">#00333d</color>
+    <color name="inverse_primary">#5dd6f3</color>
+    <color name="secondary">#0051d5</color>
+    <color name="on_secondary">#ffffff</color>
+    <color name="secondary_container">#316bf3</color>
+    <color name="on_secondary_container">#fefcff</color>
+    <color name="tertiary">#006398</color>
+    <color name="on_tertiary">#ffffff</color>
+    <color name="tertiary_container">#379ce0</color>
+    <color name="on_tertiary_container">#00304d</color>
+    <color name="error">#ba1a1a</color>
+    <color name="on_error">#ffffff</color>
+    <color name="error_container">#ffdad6</color>
+    <color name="on_error_container">#93000a</color>
+    <color name="primary_fixed">#adecff</color>
+    <color name="primary_fixed_dim">#5dd6f3</color>
+    <color name="on_primary_fixed">#001f26</color>
+    <color name="on_primary_fixed_variant">#004e5d</color>
+    <color name="secondary_fixed">#dbe1ff</color>
+    <color name="secondary_fixed_dim">#b4c5ff</color>
+    <color name="on_secondary_fixed">#00174b</color>
+    <color name="on_secondary_fixed_variant">#003ea8</color>
+    <color name="tertiary_fixed">#cce5ff</color>
+    <color name="tertiary_fixed_dim">#93ccff</color>
+    <color name="on_tertiary_fixed">#001d31</color>
+    <color name="on_tertiary_fixed_variant">#004b73</color>
+    <color name="background">#f8f9ff</color>
+    <color name="on_background">#0b1c30</color>
+    <color name="surface_variant">#d3e4fe</color>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_add"
+        android:icon="@drawable/ic_add"
+        android:title="@string/btn_add_device"
+        android:visible="true"
+        app:iconTint="@color/colorPrimary"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_user_profile"
+        android:icon="@drawable/ic_user_profile"
+        android:title="Profile"
+        android:visible="true"
+        app:iconTint="@color/colorPrimary"
+        app:showAsAction="always" />
+</menu>

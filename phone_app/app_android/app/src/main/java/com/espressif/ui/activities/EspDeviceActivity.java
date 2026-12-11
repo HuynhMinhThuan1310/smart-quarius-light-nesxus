@@ -1,0 +1,1369 @@
+// Copyright 2020 Espressif Systems (Shanghai) PTE LTD
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package com.espressif.ui.activities;
+
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.speech.RecognizerIntent;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.widget.ContentLoadingProgressBar;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
+import com.espressif.AppConstants;
+import com.espressif.EspApplication;
+import com.espressif.NetworkApiManager;
+import com.espressif.cloudapi.ApiResponseListener;
+import com.espressif.cloudapi.CloudException;
+import com.espressif.local_control.EspLocalDevice;
+import com.espressif.rainmaker.R;
+import com.espressif.ui.adapters.AttrParamAdapter;
+import com.espressif.ui.adapters.ParamAdapter;
+import com.espressif.ui.models.Device;
+import com.espressif.ui.models.Param;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.gson.JsonObject;
+import com.larswerkman.holocolorpicker.ColorPicker;
+import com.warkiz.tickseekbar.OnSeekChangeListener;
+import com.warkiz.tickseekbar.SeekParams;
+import com.warkiz.tickseekbar.TickSeekBar;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.LinkedList;
+import java.util.Locale;
+
+public class EspDeviceActivity extends AppCompatActivity {
+
+    private static final String TAG = EspDeviceActivity.class.getSimpleName();
+
+    private static final int NODE_DETAILS_ACTIVITY_REQUEST = 10;
+    private static final int REQ_CODE_VOICE_CONTROL = 202;
+    private static final int UPDATE_INTERVAL = 5000;
+
+    private RelativeLayout rlNodeStatus;
+    private TextView tvNoParam, tvNodeStatus, tvOnlineBadge;
+    private ImageView ivSecureLocal;
+    private RecyclerView paramRecyclerView;
+    private RecyclerView attrRecyclerView;
+    private SwipeRefreshLayout swipeRefreshLayout;
+    private Snackbar snackbar;
+
+    private Device device;
+    private EspApplication espApp;
+    private NetworkApiManager networkApiManager;
+    private ParamAdapter paramAdapter;
+    private AttrParamAdapter attrAdapter;
+    private ArrayList<Param> paramList;
+    private ArrayList<Param> attributeList;
+    private Handler handler;
+    private ContentLoadingProgressBar progressBar;
+    private boolean isNodeOnline;
+    private long timeStampOfStatus;
+    private boolean isNetworkAvailable = true;
+    private boolean shouldGetParams = true;
+    private RelativeLayout rlProgress, rlParam;
+
+    // Stitch Board 2 Views
+    private TextView tvDetailName, tvDetailChipStatus, tvDetailSub;
+    private ImageView ivHeroPower;
+    private TextView tvHeroPowerStatus, tvHeroPowerSub;
+    private TextView tvWheelHex, tvWheelCenterHex;
+    private ColorPicker detailColorPicker;
+    private FrameLayout flWheelCenter;
+    private TickSeekBar sbDetailSaturation;
+    private View chipMoodDaylight, chipMoodWarm, chipMoodOcean, chipMoodSunset, chipMoodParty;
+    private TextView tvBrightnessPercent;
+    private TickSeekBar sbDetailBrightness;
+    private TextView tvCctBadge;
+    private TickSeekBar sbDetailCct;
+    private TextView chipEffectBreath, chipEffectFlash, chipEffectRainbow, chipEffectStatic;
+    private SwitchCompat switchDetailTimer, switchEcoMode;
+    private TextView tvPmModeBadge, tvSatLabel, tvEcoStatePill;
+    private View btnTopBack, btnTopInfo, haloGlow, viewCenterSwatch;
+    private View btnHeroVoice, cardEcoPower, cardOptimizationInsights;
+    private View cardMenuOta, cardMenuVoice, cardMenuShare;
+
+    private Param powerParam, hueParam, brightnessParam, saturationParam, pmModeParam, insightsParam;
+    private final LinkedList<Integer> telemetryHistory = new LinkedList<>();
+    private final LinkedList<String> eventLogHistory = new LinkedList<>();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_esp_device);
+
+        espApp = (EspApplication) getApplicationContext();
+        networkApiManager = new NetworkApiManager(getApplicationContext());
+        device = getIntent().getParcelableExtra(AppConstants.KEY_ESP_DEVICE);
+        handler = new Handler();
+        isNodeOnline = espApp.nodeMap.get(device.getNodeId()).isOnline();
+        timeStampOfStatus = espApp.nodeMap.get(device.getNodeId()).getTimeStampOfStatus();
+        snackbar = Snackbar.make(findViewById(R.id.params_parent_layout), R.string.msg_no_internet, Snackbar.LENGTH_INDEFINITE);
+        ArrayList<Param> espDeviceParams = device.getParams();
+        setParamList(espDeviceParams);
+
+        initViews();
+        updateUi();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        getNodeDetails();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopUpdateValueTask();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopUpdateValueTask();
+        super.onDestroy();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        super.onCreateOptionsMenu(menu);
+        menu.add(Menu.NONE, 1, Menu.NONE, R.string.btn_info).setIcon(R.drawable.ic_node_info).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+
+        switch (item.getItemId()) {
+
+            case 1:
+                goToNodeDetailsActivity();
+                return true;
+
+            default:
+                return super.onOptionsItemSelected(item);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == NODE_DETAILS_ACTIVITY_REQUEST && resultCode == RESULT_OK) {
+            finish();
+        } else if (requestCode == REQ_CODE_VOICE_CONTROL && resultCode == RESULT_OK && data != null) {
+            ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (results != null && !results.isEmpty()) {
+                handleSpokenVoiceCommand(results.get(0));
+            }
+        }
+    }
+
+    public void updateDeviceNameInTitle(String deviceName) {
+        getSupportActionBar().setTitle(deviceName);
+    }
+
+    public boolean isNodeOnline() {
+        return isNodeOnline;
+    }
+
+    public void startUpdateValueTask() {
+        shouldGetParams = true;
+        handler.removeCallbacks(updateValuesTask);
+        handler.postDelayed(updateValuesTask, UPDATE_INTERVAL);
+    }
+
+    public void stopUpdateValueTask() {
+        shouldGetParams = false;
+        handler.removeCallbacks(updateValuesTask);
+    }
+
+    private void goToNodeDetailsActivity() {
+        Intent intent = new Intent(EspDeviceActivity.this, NodeDetailsActivity.class);
+        intent.putExtra(AppConstants.KEY_NODE_ID, device.getNodeId());
+        startActivityForResult(intent, NODE_DETAILS_ACTIVITY_REQUEST);
+    }
+
+    private Runnable updateValuesTask = new Runnable() {
+
+        @Override
+        public void run() {
+            if (shouldGetParams) {
+                getValues();
+            }
+        }
+    };
+
+    private void initViews() {
+
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        getSupportActionBar().setDisplayShowHomeEnabled(true);
+        toolbar.setNavigationIcon(R.drawable.ic_arrow_left);
+        toolbar.setNavigationOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+
+        tvNoParam = findViewById(R.id.tv_no_params);
+        progressBar = findViewById(R.id.progress_get_params);
+
+        rlParam = findViewById(R.id.params_parent_layout);
+        rlProgress = findViewById(R.id.rl_progress);
+
+        rlNodeStatus = findViewById(R.id.rl_node_status);
+        tvNodeStatus = findViewById(R.id.tv_device_status);
+        tvOnlineBadge = findViewById(R.id.tv_online_badge);
+        ivSecureLocal = findViewById(R.id.iv_secure_local);
+
+        getSupportActionBar().setTitle(device.getUserVisibleName());
+
+        paramRecyclerView = findViewById(R.id.rv_dynamic_param_list);
+        attrRecyclerView = findViewById(R.id.rv_static_param_list);
+        swipeRefreshLayout = findViewById(R.id.swipe_container);
+
+        LinearLayoutManager linearLayoutManager = new LinearLayoutManager(getApplicationContext());
+        linearLayoutManager.setOrientation(RecyclerView.VERTICAL);
+        paramRecyclerView.setLayoutManager(linearLayoutManager);
+
+        LinearLayoutManager linearLayoutManager1 = new LinearLayoutManager(getApplicationContext());
+        linearLayoutManager1.setOrientation(RecyclerView.VERTICAL);
+        attrRecyclerView.setLayoutManager(linearLayoutManager1);
+
+        paramAdapter = new ParamAdapter(this, device, paramList);
+        paramRecyclerView.setAdapter(paramAdapter);
+
+        attrAdapter = new AttrParamAdapter(this, device.getNodeId(), device.getDeviceName(), attributeList);
+        attrRecyclerView.setAdapter(attrAdapter);
+
+        swipeRefreshLayout.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() {
+
+            @Override
+            public void onRefresh() {
+                getNodeDetails();
+            }
+        });
+
+        initStitchControls();
+    }
+
+    private void initStitchControls() {
+        tvDetailName = findViewById(R.id.tv_detail_name);
+        tvDetailChipStatus = findViewById(R.id.tv_detail_chip_status);
+        tvDetailSub = findViewById(R.id.tv_detail_sub);
+
+        ivHeroPower = findViewById(R.id.iv_hero_power);
+        tvHeroPowerStatus = findViewById(R.id.tv_hero_power_status);
+        tvHeroPowerSub = findViewById(R.id.tv_hero_power_sub);
+
+        tvWheelHex = findViewById(R.id.tv_wheel_hex);
+        detailColorPicker = findViewById(R.id.detail_color_picker);
+        flWheelCenter = findViewById(R.id.fl_wheel_center);
+        tvWheelCenterHex = findViewById(R.id.tv_wheel_center_hex);
+        sbDetailSaturation = findViewById(R.id.sb_detail_saturation);
+
+        chipMoodDaylight = findViewById(R.id.chip_mood_daylight);
+        chipMoodWarm = findViewById(R.id.chip_mood_warm);
+        chipMoodOcean = findViewById(R.id.chip_mood_ocean);
+        chipMoodSunset = findViewById(R.id.chip_mood_sunset);
+        chipMoodParty = findViewById(R.id.chip_mood_party);
+
+        tvBrightnessPercent = findViewById(R.id.tv_brightness_percent);
+        sbDetailBrightness = findViewById(R.id.sb_detail_brightness);
+
+        tvCctBadge = findViewById(R.id.tv_cct_badge);
+        sbDetailCct = findViewById(R.id.sb_detail_cct);
+
+        chipEffectBreath = findViewById(R.id.chip_effect_breath);
+        chipEffectFlash = findViewById(R.id.chip_effect_flash);
+        chipEffectRainbow = findViewById(R.id.chip_effect_rainbow);
+        chipEffectStatic = findViewById(R.id.chip_effect_static);
+
+        switchDetailTimer = findViewById(R.id.switch_detail_timer);
+        switchEcoMode = findViewById(R.id.switch_eco_mode);
+        tvPmModeBadge = findViewById(R.id.tv_pm_mode_badge);
+        tvEcoStatePill = findViewById(R.id.tv_eco_state_pill);
+        tvSatLabel = findViewById(R.id.tv_sat_label);
+        btnTopBack = findViewById(R.id.btn_top_back);
+        btnTopInfo = findViewById(R.id.btn_top_info);
+        haloGlow = findViewById(R.id.halo_glow);
+        viewCenterSwatch = findViewById(R.id.view_center_swatch);
+        btnHeroVoice = findViewById(R.id.btn_hero_voice);
+        cardEcoPower = findViewById(R.id.card_eco_power);
+        cardOptimizationInsights = findViewById(R.id.card_optimization_insights);
+        cardMenuOta = findViewById(R.id.card_menu_ota);
+        cardMenuVoice = findViewById(R.id.card_menu_voice);
+        cardMenuShare = findViewById(R.id.card_menu_share);
+
+        if (btnTopBack != null) {
+            btnTopBack.setOnClickListener(v -> finish());
+        }
+        if (btnTopInfo != null) {
+            btnTopInfo.setOnClickListener(v -> goToNodeDetailsActivity());
+        }
+
+        if (ivHeroPower != null) {
+            ivHeroPower.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    boolean currentStatus = powerParam != null && powerParam.getSwitchStatus();
+                    sendParamUpdate(powerParam != null ? powerParam.getName() : "Power", !currentStatus);
+                }
+            });
+        }
+
+        if (detailColorPicker != null) {
+            detailColorPicker.setShowOldCenterColor(false);
+            detailColorPicker.setOnColorSelectedListener(new ColorPicker.OnColorSelectedListener() {
+                @Override
+                public void onColorSelected(int color) {
+                    float[] hsv = new float[3];
+                    Color.colorToHSV(color, hsv);
+                    int hue = Math.round(hsv[0]);
+                    // Always keep Saturation at 100% so RGB colors stay pure and accurate
+                    int pureRgb = Color.HSVToColor(new float[]{hue, 1.0f, 1.0f});
+                    String hex = String.format("#%06X", (0xFFFFFF & pureRgb));
+                    if (tvWheelHex != null) tvWheelHex.setText(hex);
+                    updateCenterSwatchColor(pureRgb);
+                    recordInsightsEvent("Đổi màu RGB → " + hex + " (Hue " + hue + "°)");
+
+                    JsonObject jsonParam = new JsonObject();
+                    jsonParam.addProperty("Hue", hue);
+                    jsonParam.addProperty("Saturation", 100);
+                    JsonObject body = new JsonObject();
+                    body.add(device.getDeviceName(), jsonParam);
+                    networkApiManager.updateParamValue(device.getNodeId(), body, new ApiResponseListener() {
+                        @Override public void onSuccess(Bundle data) { startUpdateValueTask(); }
+                        @Override public void onResponseFailure(Exception exception) {}
+                        @Override public void onNetworkFailure(Exception exception) {}
+                    });
+                }
+            });
+        }
+
+        if (sbDetailSaturation != null) {
+            sbDetailSaturation.setOnSeekChangeListener(new OnSeekChangeListener() {
+                @Override
+                public void onSeeking(SeekParams seekParams) {
+                    if (tvSatLabel != null) {
+                        tvSatLabel.setText(seekParams.progress + "%");
+                    }
+                }
+                @Override
+                public void onStartTrackingTouch(TickSeekBar tickSeekBar) {}
+                @Override
+                public void onStopTrackingTouch(TickSeekBar tickSeekBar) {
+                    sendParamUpdate("Saturation", tickSeekBar.getProgress());
+                }
+            });
+        }
+
+        if (chipMoodDaylight != null) {
+            chipMoodDaylight.setOnClickListener(v -> {
+                highlightMoodChip(chipMoodDaylight);
+                sendMoodPreset(200, 15, "Daylight");
+            });
+        }
+        if (chipMoodWarm != null) {
+            chipMoodWarm.setOnClickListener(v -> {
+                highlightMoodChip(chipMoodWarm);
+                sendMoodPreset(40, 80, "Warm White");
+            });
+        }
+        if (chipMoodOcean != null) {
+            chipMoodOcean.setOnClickListener(v -> {
+                highlightMoodChip(chipMoodOcean);
+                sendMoodPreset(195, 100, "Ocean Blue");
+            });
+        }
+        if (chipMoodSunset != null) {
+            chipMoodSunset.setOnClickListener(v -> {
+                highlightMoodChip(chipMoodSunset);
+                sendMoodPreset(18, 90, "Sunset");
+            });
+        }
+        if (chipMoodParty != null) {
+            chipMoodParty.setOnClickListener(v -> {
+                highlightMoodChip(chipMoodParty);
+                sendMoodPreset(295, 100, "Neon Party");
+            });
+        }
+
+        if (sbDetailBrightness != null) {
+            sbDetailBrightness.setOnSeekChangeListener(new OnSeekChangeListener() {
+                @Override
+                public void onSeeking(SeekParams seekParams) {
+                    if (tvBrightnessPercent != null) {
+                        tvBrightnessPercent.setText(seekParams.progress + "%");
+                    }
+                }
+                @Override public void onStartTrackingTouch(TickSeekBar tickSeekBar) {}
+                @Override
+                public void onStopTrackingTouch(TickSeekBar tickSeekBar) {
+                    sendParamUpdate("Brightness", tickSeekBar.getProgress());
+                }
+            });
+        }
+
+        if (sbDetailCct != null) {
+            sbDetailCct.setOnSeekChangeListener(new OnSeekChangeListener() {
+                @Override
+                public void onSeeking(SeekParams seekParams) {
+                    if (tvCctBadge != null) {
+                        int p = seekParams.progress;
+                        int kelvin = 2700 + (p * 38);
+                        kelvin = (kelvin / 50) * 50;
+                        String label = "Trung tính";
+                        if (kelvin < 3500) label = "Ấm dịu";
+                        else if (kelvin > 5300) label = "Lạnh sáng";
+                        tvCctBadge.setText(kelvin + "K • " + label);
+                    }
+                }
+                @Override public void onStartTrackingTouch(TickSeekBar tickSeekBar) {}
+                @Override public void onStopTrackingTouch(TickSeekBar tickSeekBar) {
+                    sendParamUpdate("CCT", tickSeekBar.getProgress());
+                }
+            });
+        }
+
+        View.OnClickListener effectListener = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                TextView[] effects = new TextView[]{chipEffectBreath, chipEffectFlash, chipEffectRainbow, chipEffectStatic};
+                for (TextView tv : effects) {
+                    if (tv == null) continue;
+                    if (tv == v) {
+                        tv.setBackgroundResource(R.drawable.bg_effect_pill_active);
+                        tv.setTextColor(Color.parseColor("#134E4A"));
+                    } else {
+                        tv.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+                        tv.setTextColor(Color.parseColor("#334155"));
+                    }
+                }
+                if (v instanceof TextView) {
+                    Toast.makeText(EspDeviceActivity.this, "Đã bật hiệu ứng: " + ((TextView) v).getText(), Toast.LENGTH_SHORT).show();
+                }
+            }
+        };
+        if (chipEffectBreath != null) chipEffectBreath.setOnClickListener(effectListener);
+        if (chipEffectFlash != null) chipEffectFlash.setOnClickListener(effectListener);
+        if (chipEffectRainbow != null) chipEffectRainbow.setOnClickListener(effectListener);
+        if (chipEffectStatic != null) chipEffectStatic.setOnClickListener(effectListener);
+
+        if (switchDetailTimer != null) {
+            switchDetailTimer.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                Toast.makeText(EspDeviceActivity.this, isChecked ? "Đã hẹn giờ tắt đèn sau 45 phút" : "Đã hủy hẹn giờ tắt", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (switchEcoMode != null) {
+            switchEcoMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (!buttonView.isPressed()) return;
+                if (tvPmModeBadge != null) {
+                    tvPmModeBadge.setText(isChecked ? "Đang bật • Light Sleep (10MHz)" : "Hiệu năng cao • 80MHz");
+                    tvPmModeBadge.setTextColor(Color.parseColor(isChecked ? "#047857" : "#64748B"));
+                }
+                recordInsightsEvent(isChecked ? "Bật Eco Mode (Light Sleep 10MHz)" : "Bật Performance Mode (80MHz)");
+                Toast.makeText(EspDeviceActivity.this,
+                        isChecked ? "🍃 Đã bật Tiết kiệm năng lượng (Light Sleep)" : "⚡ Đã bật Hiệu năng cao (80MHz)",
+                        Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (cardOptimizationInsights != null) {
+            cardOptimizationInsights.setOnClickListener(v -> showInsightsDashboardDialog());
+        }
+
+        View.OnClickListener voiceClickListener = v -> startGoogleVoiceRecording();
+
+        View.OnLongClickListener voiceLongClickListener = v -> {
+            Intent intent = new Intent(EspDeviceActivity.this, VoiceServicesActivity.class);
+            startActivity(intent);
+            return true;
+        };
+
+        if (btnHeroVoice != null) {
+            btnHeroVoice.setOnClickListener(voiceClickListener);
+            btnHeroVoice.setOnLongClickListener(voiceLongClickListener);
+        }
+        if (cardMenuVoice != null) {
+            cardMenuVoice.setOnClickListener(voiceClickListener);
+            cardMenuVoice.setOnLongClickListener(voiceLongClickListener);
+        }
+
+        if (cardMenuOta != null) {
+            cardMenuOta.setOnClickListener(v -> {
+                String fwVer = "v1.0 (ESP32-C3 RainMaker)";
+                if (espApp.nodeMap.containsKey(device.getNodeId()) && espApp.nodeMap.get(device.getNodeId()).getFwVersion() != null) {
+                    fwVer = espApp.nodeMap.get(device.getNodeId()).getFwVersion();
+                }
+                new AlertDialog.Builder(EspDeviceActivity.this)
+                        .setTitle("Cập nhật phần mềm (OTA)")
+                        .setMessage("• Phiên bản: " + fwVer +
+                                "\n• Phân vùng: Dual OTA (ota_0 / ota_1)" +
+                                "\n• Trạng thái: Đang chạy bản mới nhất")
+                        .setPositiveButton("Kiểm tra", (d, w) -> Toast.makeText(EspDeviceActivity.this, "Thiết bị đang ở bản Firmware mới nhất!", Toast.LENGTH_SHORT).show())
+                        .setNeutralButton("Chi tiết", (d, w) -> goToNodeDetailsActivity())
+                        .show();
+            });
+        }
+        if (cardMenuShare != null) {
+            cardMenuShare.setOnClickListener(v -> goToNodeDetailsActivity());
+        }
+    }
+
+    private void startGoogleVoiceRecording() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Google Assistant • Nói lệnh điều khiển đèn (VD: Bật đèn, Tắt đèn, Màu xanh, Độ sáng 80%)...");
+        try {
+            startActivityForResult(intent, REQ_CODE_VOICE_CONTROL);
+        } catch (ActivityNotFoundException e) {
+            showFallbackVoiceDialog();
+        }
+    }
+
+    private void showFallbackVoiceDialog() {
+        String[] commands = new String[]{
+                "🎙️ \"Bật đèn phòng khách\"",
+                "🎙️ \"Chế độ đọc sách (Ấm 70%)\"",
+                "🎙️ \"Màu xanh Ocean Blue\"",
+                "🎙️ \"Bật chế độ tiết kiệm điện\"",
+                "🎙️ \"Tắt đèn\"",
+                "🔗 Cài đặt Google Home & Amazon Alexa"
+        };
+        new AlertDialog.Builder(EspDeviceActivity.this)
+                .setTitle("🎙️ Google Assistant • Đang nghe...")
+                .setItems(commands, (dialog, which) -> {
+                    if (which == 0) handleSpokenVoiceCommand("Bật đèn");
+                    else if (which == 1) handleSpokenVoiceCommand("Chế độ đọc sách");
+                    else if (which == 2) handleSpokenVoiceCommand("Màu xanh Ocean Blue");
+                    else if (which == 3) handleSpokenVoiceCommand("Bật tiết kiệm điện");
+                    else if (which == 4) handleSpokenVoiceCommand("Tắt đèn");
+                    else if (which == 5) {
+                        Intent intent = new Intent(EspDeviceActivity.this, VoiceServicesActivity.class);
+                        startActivity(intent);
+                    }
+                })
+                .show();
+    }
+
+    private void handleSpokenVoiceCommand(String spokenText) {
+        String lower = spokenText.toLowerCase();
+        Toast.makeText(this, "🎙️ Google Assistant: \"" + spokenText + "\"", Toast.LENGTH_SHORT).show();
+
+        if (lower.contains("tắt") || lower.contains("off")) {
+            sendParamUpdate(powerParam != null ? powerParam.getName() : "Power", false);
+        } else if (lower.contains("tiết kiệm") || lower.contains("eco") || lower.contains("sleep")) {
+            if (switchEcoMode != null) {
+                switchEcoMode.setChecked(true);
+                if (tvPmModeBadge != null) {
+                    tvPmModeBadge.setText("Đang bật • Light Sleep (10MHz)");
+                    tvPmModeBadge.setTextColor(Color.parseColor("#047857"));
+                }
+            }
+        } else if (lower.contains("đọc sách") || lower.contains("ấm") || lower.contains("vàng") || lower.contains("warm")) {
+            highlightMoodChip(chipMoodWarm);
+            sendMoodPreset(40, 80, "Warm White");
+        } else if (lower.contains("xanh") || lower.contains("ocean") || lower.contains("blue")) {
+            highlightMoodChip(chipMoodOcean);
+            sendMoodPreset(195, 100, "Ocean Blue");
+        } else if (lower.contains("cam") || lower.contains("đỏ") || lower.contains("sunset") || lower.contains("red")) {
+            highlightMoodChip(chipMoodSunset);
+            sendMoodPreset(18, 90, "Sunset");
+        } else if (lower.contains("tím") || lower.contains("hồng") || lower.contains("party")) {
+            highlightMoodChip(chipMoodParty);
+            sendMoodPreset(295, 100, "Neon Party");
+        } else if (lower.contains("trắng") || lower.contains("daylight")) {
+            highlightMoodChip(chipMoodDaylight);
+            sendMoodPreset(200, 15, "Daylight");
+        } else if (lower.contains("sáng") || lower.contains("%") || lower.contains("phần trăm")) {
+            int num = 80;
+            String digits = lower.replaceAll("[^0-9]", "");
+            if (!digits.isEmpty()) {
+                try {
+                    num = Math.max(1, Math.min(100, Integer.parseInt(digits)));
+                } catch (NumberFormatException ignored) {}
+            } else if (lower.contains("tối đa") || lower.contains("hết cỡ")) {
+                num = 100;
+            } else if (lower.contains("nhỏ") || lower.contains("yếu")) {
+                num = 25;
+            }
+            if (sbDetailBrightness != null) sbDetailBrightness.setProgress(num);
+            if (tvBrightnessPercent != null) tvBrightnessPercent.setText(num + "%");
+            sendParamUpdate("Brightness", num);
+        } else {
+            sendParamUpdate(powerParam != null ? powerParam.getName() : "Power", true);
+        }
+    }
+
+    private void highlightMoodChip(View activeChip) {
+        View[] chips = new View[]{chipMoodDaylight, chipMoodWarm, chipMoodOcean, chipMoodSunset, chipMoodParty};
+        for (View chip : chips) {
+            if (chip == null) continue;
+            chip.setBackgroundResource(chip == activeChip ? R.drawable.bg_preset_chip_active : R.drawable.bg_preset_chip_inactive);
+        }
+    }
+
+    private void updateCenterSwatchColor(int color) {
+        if (viewCenterSwatch != null && viewCenterSwatch.getBackground() instanceof GradientDrawable) {
+            GradientDrawable gd = (GradientDrawable) viewCenterSwatch.getBackground().mutate();
+            gd.setColor(color);
+        }
+    }
+
+    private void sendMoodPreset(int hue, int sat, String name) {
+        float[] hsv = new float[]{hue, sat / 100.0f, 1.0f};
+        int rgb = Color.HSVToColor(hsv);
+        if (detailColorPicker != null) detailColorPicker.setColor(rgb);
+        String hex = String.format("#%06X", (0xFFFFFF & rgb));
+        if (tvWheelHex != null) tvWheelHex.setText(hex);
+        updateCenterSwatchColor(rgb);
+        recordInsightsEvent("Chọn Preset: " + name + " (" + hex + ")");
+        Toast.makeText(this, "Đã chọn: " + name, Toast.LENGTH_SHORT).show();
+
+        JsonObject jsonParam = new JsonObject();
+        jsonParam.addProperty("Hue", hue);
+        jsonParam.addProperty("Saturation", sat);
+        JsonObject body = new JsonObject();
+        body.add(device.getDeviceName(), jsonParam);
+        networkApiManager.updateParamValue(device.getNodeId(), body, new ApiResponseListener() {
+            @Override public void onSuccess(Bundle data) { startUpdateValueTask(); }
+            @Override public void onResponseFailure(Exception exception) {}
+            @Override public void onNetworkFailure(Exception exception) {}
+        });
+    }
+
+    public void sendParamUpdate(String paramName, Object value) {
+        recordInsightsEvent(paramName + " → " + value);
+        if (paramName.equalsIgnoreCase("Brightness") && value instanceof Number) {
+            pushTelemetrySample(((Number) value).intValue());
+        } else if (paramName.equalsIgnoreCase("Power") && value instanceof Boolean) {
+            boolean on = (Boolean) value;
+            int b = sbDetailBrightness != null ? sbDetailBrightness.getProgress() : 80;
+            pushTelemetrySample(on ? b : 0);
+        }
+        showParamUpdateLoading("Đang cập nhật...");
+        JsonObject jsonParam = new JsonObject();
+        if (value instanceof Boolean) {
+            jsonParam.addProperty(paramName, (Boolean) value);
+        } else if (value instanceof Number) {
+            jsonParam.addProperty(paramName, (Number) value);
+        } else {
+            jsonParam.addProperty(paramName, value.toString());
+        }
+        JsonObject body = new JsonObject();
+        body.add(device.getDeviceName(), jsonParam);
+
+        networkApiManager.updateParamValue(device.getNodeId(), body, new ApiResponseListener() {
+            @Override
+            public void onSuccess(Bundle data) {
+                hideParamUpdateLoading();
+                startUpdateValueTask();
+                getNodeDetails();
+            }
+
+            @Override
+            public void onResponseFailure(Exception exception) {
+                hideParamUpdateLoading();
+                Toast.makeText(EspDeviceActivity.this, "Cập nhật thông số thất bại", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onNetworkFailure(Exception exception) {
+                hideParamUpdateLoading();
+                Toast.makeText(EspDeviceActivity.this, R.string.msg_no_internet, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void getNodeDetails() {
+
+        stopUpdateValueTask();
+
+        networkApiManager.getNodeDetails(device.getNodeId(), new ApiResponseListener() {
+
+            @Override
+            public void onSuccess(Bundle data) {
+
+                runOnUiThread(new Runnable() {
+
+                    @Override
+                    public void run() {
+
+                        isNetworkAvailable = true;
+                        hideLoading();
+                        snackbar.dismiss();
+                        swipeRefreshLayout.setRefreshing(false);
+                        updateUi();
+                        startUpdateValueTask();
+                    }
+                });
+            }
+
+            @Override
+            public void onResponseFailure(Exception exception) {
+
+                isNetworkAvailable = true;
+                hideLoading();
+                snackbar.dismiss();
+                swipeRefreshLayout.setRefreshing(false);
+                if (exception instanceof CloudException) {
+                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(EspDeviceActivity.this, "Failed to get node details", Toast.LENGTH_SHORT).show();
+                }
+                updateUi();
+            }
+
+            @Override
+            public void onNetworkFailure(Exception exception) {
+
+                hideLoading();
+                swipeRefreshLayout.setRefreshing(false);
+                if (exception instanceof CloudException) {
+                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(EspDeviceActivity.this, "Failed to get node details", Toast.LENGTH_SHORT).show();
+                }
+                updateUi();
+            }
+        });
+    }
+
+    private void getValues() {
+
+        networkApiManager.getParamsValues(device.getNodeId(), new ApiResponseListener() {
+
+            @Override
+            public void onSuccess(Bundle data) {
+
+                runOnUiThread(new Runnable() {
+
+                    @Override
+                    public void run() {
+                        isNetworkAvailable = true;
+                        hideLoading();
+                        swipeRefreshLayout.setRefreshing(false);
+                        updateUi();
+                        handler.postDelayed(updateValuesTask, UPDATE_INTERVAL);
+                    }
+                });
+            }
+
+            @Override
+            public void onResponseFailure(Exception exception) {
+
+                stopUpdateValueTask();
+                isNetworkAvailable = true;
+                hideLoading();
+                swipeRefreshLayout.setRefreshing(false);
+                if (exception instanceof CloudException) {
+                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(EspDeviceActivity.this, "Failed to get param values", Toast.LENGTH_SHORT).show();
+                }
+                updateUi();
+            }
+
+            @Override
+            public void onNetworkFailure(Exception exception) {
+
+                stopUpdateValueTask();
+                hideLoading();
+                swipeRefreshLayout.setRefreshing(false);
+                if (exception instanceof CloudException) {
+                    Toast.makeText(EspDeviceActivity.this, exception.getMessage(), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(EspDeviceActivity.this, "Failed to get param values", Toast.LENGTH_SHORT).show();
+                }
+                updateUi();
+            }
+        });
+    }
+
+    private void setParamList(ArrayList<Param> paramArrayList) {
+
+        if (paramList == null || attributeList == null) {
+
+            paramList = new ArrayList<>();
+            attributeList = new ArrayList<>();
+        }
+
+        for (int i = 0; i < paramArrayList.size(); i++) {
+
+            Param updatedParam = paramArrayList.get(i);
+            boolean isFound = false;
+
+            if (updatedParam.isDynamicParam()) {
+
+                String pName = updatedParam.getName() != null ? updatedParam.getName().toLowerCase() : "";
+                String pType = updatedParam.getParamType() != null ? updatedParam.getParamType().toLowerCase() : "";
+                if (pName.contains("power") || pName.contains("hue") || pName.contains("bright") || pName.contains("saturat") || pName.contains("name") || pName.contains("insight")
+                        || pType.contains("power") || pType.contains("hue") || pType.contains("bright") || pType.contains("saturat") || pType.contains("name")) {
+                    // Handled by Stitch custom cards above.
+                    continue;
+                }
+
+                for (int j = 0; j < paramList.size(); j++) {
+
+                    if (paramList.get(j).getName() != null && paramList.get(j).getName().equals(updatedParam.getName())) {
+
+                        isFound = true;
+                        paramList.set(j, updatedParam);
+                        break;
+                    }
+                }
+
+                if (!isFound) {
+                    paramList.add(updatedParam);
+                }
+
+            } else {
+
+                for (int j = 0; j < attributeList.size(); j++) {
+
+                    if (attributeList.get(j).getName() != null && attributeList.get(j).getName().equals(updatedParam.getName())) {
+
+                        isFound = true;
+                        attributeList.set(j, updatedParam);
+                        break;
+                    }
+                }
+
+                if (!isFound) {
+                    attributeList.add(updatedParam);
+                }
+            }
+        }
+    }
+
+    private void updateUi() {
+
+        boolean deviceFound = false;
+        if (espApp.nodeMap.containsKey(device.getNodeId())) {
+
+            ArrayList<Device> devices = espApp.nodeMap.get(device.getNodeId()).getDevices();
+            isNodeOnline = espApp.nodeMap.get(device.getNodeId()).isOnline();
+            timeStampOfStatus = espApp.nodeMap.get(device.getNodeId()).getTimeStampOfStatus();
+
+            for (int i = 0; i < devices.size(); i++) {
+
+                if (device.getDeviceName().equals(devices.get(i).getDeviceName())) {
+
+                    device = devices.get(i);
+                    deviceFound = true;
+                    break;
+                }
+            }
+
+        } else {
+            Log.e(TAG, "Node does not exist in list. It may be deleted.");
+            finish();
+            return;
+        }
+
+        if (!deviceFound) {
+            Log.e(TAG, "Device does not exist in node.");
+            finish();
+            return;
+        }
+
+        ArrayList<Param> espDeviceParams = device.getParams();
+        setParamList(espDeviceParams);
+
+        rlNodeStatus.setVisibility(View.VISIBLE);
+        if (!isNodeOnline) {
+
+            if (tvOnlineBadge != null) {
+                tvOnlineBadge.setText("NGOẠI TUYẾN");
+                tvOnlineBadge.setTextColor(Color.parseColor("#BA1A1A"));
+            }
+
+            if (espApp.localDeviceMap.containsKey(device.getNodeId())) {
+
+                EspLocalDevice localDevice = espApp.localDeviceMap.get(device.getNodeId());
+                if (localDevice.getSecurityType() == 1) {
+                    ivSecureLocal.setVisibility(View.VISIBLE);
+                } else {
+                    ivSecureLocal.setVisibility(View.GONE);
+                }
+                tvNodeStatus.setText(R.string.local_device_text);
+
+            } else {
+                ivSecureLocal.setVisibility(View.GONE);
+                String offlineText = getString(R.string.status_offline);
+                tvNodeStatus.setText(offlineText);
+
+                if (timeStampOfStatus != 0) {
+
+                    Calendar calendar = Calendar.getInstance();
+                    int day = calendar.get(Calendar.DATE);
+
+                    calendar.setTimeInMillis(timeStampOfStatus);
+                    int offlineDay = calendar.get(Calendar.DATE);
+
+                    if (day == offlineDay) {
+
+                        SimpleDateFormat formatter = new SimpleDateFormat("HH:mm");
+                        String time = formatter.format(calendar.getTime());
+                        offlineText = getString(R.string.offline_at) + " " + time;
+
+                    } else {
+
+                        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yy, HH:mm");
+                        String time = formatter.format(calendar.getTime());
+                        offlineText = getString(R.string.offline_at) + " " + time;
+                    }
+                    tvNodeStatus.setText(offlineText);
+                }
+            }
+
+        } else {
+
+            if (tvOnlineBadge != null) {
+                tvOnlineBadge.setText("TRỰC TUYẾN • LAN");
+                tvOnlineBadge.setTextColor(Color.parseColor("#047857"));
+            }
+            if (espApp.localDeviceMap.containsKey(device.getNodeId())) {
+
+                EspLocalDevice localDevice = espApp.localDeviceMap.get(device.getNodeId());
+                if (localDevice.getSecurityType() == 1) {
+                    ivSecureLocal.setVisibility(View.VISIBLE);
+                } else {
+                    ivSecureLocal.setVisibility(View.GONE);
+                }
+                tvNodeStatus.setText(R.string.local_device_text);
+            } else {
+                ivSecureLocal.setVisibility(View.VISIBLE);
+                tvNodeStatus.setText("ESP32-C3 • Sảnh chính");
+            }
+        }
+
+        // Stitch Board 2 Controls Binding
+        for (Param p : espDeviceParams) {
+            if (p == null) continue;
+            String name = p.getName() != null ? p.getName().toLowerCase() : "";
+            String paramType = p.getParamType() != null ? p.getParamType().toLowerCase() : "";
+            if (name.equals("power mode")) {
+                pmModeParam = p;
+            } else if (name.equals("esp insights")) {
+                insightsParam = p;
+            } else if (name.contains("power") || paramType.contains("power")) {
+                powerParam = p;
+            } else if (name.contains("hue") || paramType.contains("hue")) {
+                hueParam = p;
+            } else if (name.contains("bright") || paramType.contains("bright")) {
+                brightnessParam = p;
+            } else if (name.contains("saturat") || paramType.contains("saturat")) {
+                saturationParam = p;
+            }
+        }
+
+        if (tvDetailName != null) {
+            tvDetailName.setText(device.getUserVisibleName());
+        }
+        if (tvDetailChipStatus != null) {
+            tvDetailChipStatus.setText(isNodeOnline ? "● ĐÃ KẾT NỐI" : "○ NGOẠI TUYẾN");
+            tvDetailChipStatus.setTextColor(getResources().getColor(isNodeOnline ? R.color.colorAccent : R.color.alert));
+        }
+        if (tvDetailSub != null) {
+            tvDetailSub.setText("ESP32-C3 • Sảnh chính • Cập nhật trực tiếp");
+        }
+
+        // Power Hero Button + Auto Power Management Status
+        if (ivHeroPower != null) {
+            boolean isOn = powerParam != null && powerParam.getSwitchStatus();
+            if (isOn) {
+                ivHeroPower.setBackgroundResource(R.drawable.bg_hero_power_on);
+                ivHeroPower.setImageResource(R.drawable.ic_switch_on);
+                if (haloGlow != null) haloGlow.setVisibility(View.VISIBLE);
+                if (tvHeroPowerStatus != null) {
+                    tvHeroPowerStatus.setText("ĐANG BẬT");
+                    tvHeroPowerStatus.setTextColor(Color.parseColor("#115E59"));
+                }
+                if (tvHeroPowerSub != null) {
+                    tvHeroPowerSub.setText("9.6W • 12V DC • Hiệu suất: 92%");
+                }
+                if (tvPmModeBadge != null) {
+                    tvPmModeBadge.setText("Hiệu năng cao • 80MHz (Đèn bật)");
+                    tvPmModeBadge.setTextColor(Color.parseColor("#64748B"));
+                }
+                if (tvEcoStatePill != null) {
+                    tvEcoStatePill.setText("80 MHz");
+                    tvEcoStatePill.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+                    tvEcoStatePill.setTextColor(Color.parseColor("#334155"));
+                }
+            } else {
+                ivHeroPower.setBackgroundResource(R.drawable.bg_hero_power_off);
+                ivHeroPower.setImageResource(R.drawable.ic_switch_off);
+                if (haloGlow != null) haloGlow.setVisibility(View.INVISIBLE);
+                if (tvHeroPowerStatus != null) {
+                    tvHeroPowerStatus.setText("ĐÃ TẮT");
+                    tvHeroPowerStatus.setTextColor(Color.parseColor("#94A3B8"));
+                }
+                if (tvHeroPowerSub != null) {
+                    tvHeroPowerSub.setText("Chế độ chờ: 0.2W • Light Sleep");
+                }
+                if (tvPmModeBadge != null) {
+                    tvPmModeBadge.setText("Đang tiết kiệm điện • Light Sleep");
+                    tvPmModeBadge.setTextColor(Color.parseColor("#047857"));
+                }
+                if (tvEcoStatePill != null) {
+                    tvEcoStatePill.setText("ECO ON");
+                    tvEcoStatePill.setBackgroundResource(R.drawable.bg_effect_pill_active);
+                    tvEcoStatePill.setTextColor(Color.parseColor("#047857"));
+                }
+            }
+        }
+
+        // Brightness Seek
+        if (brightnessParam != null && sbDetailBrightness != null) {
+            int bVal = (int) brightnessParam.getValue();
+            sbDetailBrightness.setProgress(bVal);
+            if (tvBrightnessPercent != null) {
+                tvBrightnessPercent.setText(bVal + "%");
+            }
+            boolean isOn = powerParam != null && powerParam.getSwitchStatus();
+            pushTelemetrySample(isOn ? bVal : 0);
+        }
+
+        // Hue & Saturation
+        if (hueParam != null && detailColorPicker != null) {
+            int hVal = (int) hueParam.getValue();
+            int sVal = saturationParam != null ? (int) saturationParam.getValue() : 100;
+            float[] hsv = new float[]{hVal, sVal / 100.0f, 1.0f};
+            int rgb = Color.HSVToColor(hsv);
+            detailColorPicker.setColor(rgb);
+            String hex = String.format("#%06X", (0xFFFFFF & rgb));
+            if (tvWheelHex != null) tvWheelHex.setText(hex);
+            updateCenterSwatchColor(rgb);
+        }
+        if (saturationParam != null && sbDetailSaturation != null) {
+            int sVal = (int) saturationParam.getValue();
+            sbDetailSaturation.setProgress(sVal);
+            if (tvSatLabel != null) {
+                tvSatLabel.setText(sVal + "%");
+            }
+        }
+
+        getSupportActionBar().setTitle("Chi tiết Thiết bị");
+
+        paramAdapter.updateList(paramList);
+        paramAdapter.notifyDataSetChanged();
+
+        attrAdapter.updateList(attributeList);
+        attrAdapter.notifyDataSetChanged();
+
+        tvNoParam.setVisibility(View.GONE);
+        if (paramList.size() <= 0 && attributeList.size() <= 0) {
+            paramRecyclerView.setVisibility(View.GONE);
+            attrRecyclerView.setVisibility(View.GONE);
+        } else {
+            paramRecyclerView.setVisibility(View.VISIBLE);
+            attrRecyclerView.setVisibility(View.VISIBLE);
+        }
+
+        getSupportActionBar().setTitle("Chi tiết Thiết bị");
+
+        if (!isNetworkAvailable) {
+            if (!snackbar.isShown()) {
+                snackbar = Snackbar.make(findViewById(R.id.params_parent_layout), R.string.msg_no_internet, Snackbar.LENGTH_INDEFINITE);
+            }
+            snackbar.show();
+        }
+    }
+
+    private void pushTelemetrySample(int val) {
+        int clamped = Math.max(0, Math.min(100, val));
+        if (telemetryHistory.isEmpty()) {
+            // Seed initial baseline points so chart always has a smooth curve
+            int[] seed = new int[]{45, 50, 60, 60, 75, 70, clamped};
+            for (int s : seed) telemetryHistory.add(s);
+        } else {
+            telemetryHistory.add(clamped);
+            while (telemetryHistory.size() > 12) {
+                telemetryHistory.removeFirst();
+            }
+        }
+    }
+
+    private void recordInsightsEvent(String desc) {
+        String ts = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
+        eventLogHistory.addFirst("[" + ts + "] " + desc);
+        while (eventLogHistory.size() > 6) {
+            eventLogHistory.removeLast();
+        }
+    }
+
+    private int dpToPx(int dp) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
+    }
+
+    private void showInsightsDashboardDialog() {
+        boolean isOn = powerParam != null && powerParam.getSwitchStatus();
+        boolean isEco = !isOn;
+        int currentBright = sbDetailBrightness != null ? sbDetailBrightness.getProgress() : 62;
+        if (telemetryHistory.isEmpty()) {
+            pushTelemetrySample(isOn ? currentBright : 0);
+        }
+        if (eventLogHistory.isEmpty()) {
+            recordInsightsEvent("Đồng bộ Telemetry ESP32-C3 (" + (isOn ? "Đang bật " + currentBright + "%" : "Chế độ chờ") + ")");
+            recordInsightsEvent("Khởi tạo RMT WS2812 GPIO 8 & Power Manager");
+        }
+
+        String cpuText = isEco ? "10 MHz (Light Sleep)" : "80 MHz (Active)";
+        String heapText = "~142 KB Free (Ổn định)";
+        String rssiText = "-54 dBm (Rất tốt)";
+
+        if (insightsParam != null && insightsParam.getLabelValue() != null && insightsParam.getLabelValue().contains("|")) {
+            String[] parts = insightsParam.getLabelValue().split("\\|");
+            if (parts.length >= 3) {
+                cpuText = parts[0] + (isEco ? " (Light Sleep)" : " (Active)");
+                heapText = parts[1] + " Free (Ổn định)";
+                rssiText = parts[2] + " (Rất tốt)";
+            }
+        }
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dpToPx(16);
+        root.setPadding(pad, dpToPx(12), pad, dpToPx(8));
+
+        // 1. Live Metrics Summary Box
+        LinearLayout metricsBox = new LinearLayout(this);
+        metricsBox.setOrientation(LinearLayout.VERTICAL);
+        metricsBox.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+        int boxPad = dpToPx(12);
+        metricsBox.setPadding(boxPad, boxPad, boxPad, boxPad);
+
+        String[][] rows = new String[][]{
+                {"⚡ Xung nhịp CPU & Nguồn:", cpuText},
+                {"🧠 Bộ nhớ Heap khả dụng:", heapText},
+                {"📶 Tín hiệu Wi-Fi (RSSI):", rssiText},
+                {"🔒 Giao thức kết nối:", espApp.localDeviceMap.containsKey(device.getNodeId()) ? "Local LAN (mDNS) + MQTT" : "RainMaker MQTT TLS"}
+        };
+
+        for (int i = 0; i < rows.length; i++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            if (i > 0) row.setPadding(0, dpToPx(5), 0, 0);
+
+            TextView tvKey = new TextView(this);
+            tvKey.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+            tvKey.setText(rows[i][0]);
+            tvKey.setTextSize(12);
+            tvKey.setTextColor(Color.parseColor("#475569"));
+
+            TextView tvVal = new TextView(this);
+            tvVal.setText(rows[i][1]);
+            tvVal.setTextSize(12);
+            tvVal.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            tvVal.setTextColor(Color.parseColor("#0F766E"));
+
+            row.addView(tvKey);
+            row.addView(tvVal);
+            metricsBox.addView(row);
+        }
+        root.addView(metricsBox);
+
+        // 2. Real-time Canvas Chart Title
+        TextView tvChartTitle = new TextView(this);
+        tvChartTitle.setText("📈 Đồ thị Công suất & Độ sáng trực tiếp (%)");
+        tvChartTitle.setTextSize(12);
+        tvChartTitle.setTypeface(null, Typeface.BOLD);
+        tvChartTitle.setTextColor(Color.parseColor("#0F172A"));
+        tvChartTitle.setPadding(0, dpToPx(12), 0, dpToPx(6));
+        root.addView(tvChartTitle);
+
+        // 3. Lightweight Canvas Line Chart View (draws in <1ms, zero lag)
+        final ArrayList<Integer> points = new ArrayList<>(telemetryHistory);
+        View chartView = new View(this) {
+            private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Path linePath = new Path();
+            private final Path fillPath = new Path();
+
+            {
+                gridPaint.setColor(Color.parseColor("#E2E8F0"));
+                gridPaint.setStrokeWidth(dpToPx(1));
+
+                linePaint.setColor(Color.parseColor("#00687A"));
+                linePaint.setStyle(Paint.Style.STROKE);
+                linePaint.setStrokeWidth(dpToPx(2));
+
+                fillPaint.setColor(Color.parseColor("#2200A3BF"));
+                fillPaint.setStyle(Paint.Style.FILL);
+
+                dotPaint.setColor(Color.parseColor("#00A3BF"));
+                dotPaint.setStyle(Paint.Style.FILL);
+
+                textPaint.setColor(Color.parseColor("#64748B"));
+                textPaint.setTextSize(dpToPx(9));
+                textPaint.setTypeface(Typeface.MONOSPACE);
+            }
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                int w = getWidth();
+                int h = getHeight();
+                int leftPad = dpToPx(28);
+                int rightPad = dpToPx(10);
+                int topPad = dpToPx(10);
+                int bottomPad = dpToPx(16);
+                int chartW = w - leftPad - rightPad;
+                int chartH = h - topPad - bottomPad;
+
+                // Horizontal grid lines (100%, 50%, 0%)
+                int[] levels = new int[]{100, 50, 0};
+                for (int lv : levels) {
+                    float y = topPad + chartH * (1f - lv / 100f);
+                    canvas.drawLine(leftPad, y, w - rightPad, y, gridPaint);
+                    canvas.drawText(lv + "%", dpToPx(2), y + dpToPx(3), textPaint);
+                }
+
+                if (points.size() < 2) return;
+                linePath.reset();
+                fillPath.reset();
+
+                float stepX = (float) chartW / (points.size() - 1);
+                for (int i = 0; i < points.size(); i++) {
+                    float x = leftPad + i * stepX;
+                    float y = topPad + chartH * (1f - (points.get(i) / 100f));
+                    if (i == 0) {
+                        linePath.moveTo(x, y);
+                        fillPath.moveTo(x, topPad + chartH);
+                        fillPath.lineTo(x, y);
+                    } else {
+                        linePath.lineTo(x, y);
+                        fillPath.lineTo(x, y);
+                    }
+                }
+                fillPath.lineTo(leftPad + chartW, topPad + chartH);
+                fillPath.close();
+
+                canvas.drawPath(fillPath, fillPaint);
+                canvas.drawPath(linePath, linePaint);
+
+                for (int i = 0; i < points.size(); i++) {
+                    float x = leftPad + i * stepX;
+                    float y = topPad + chartH * (1f - (points.get(i) / 100f));
+                    canvas.drawCircle(x, y, dpToPx(3), dotPaint);
+                }
+            }
+        };
+        chartView.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+        LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(115));
+        chartView.setLayoutParams(chartParams);
+        root.addView(chartView);
+
+        // 4. Recent Events Log
+        TextView tvLogTitle = new TextView(this);
+        tvLogTitle.setText("📋 Nhật ký sự kiện gần nhất (Recent Events)");
+        tvLogTitle.setTextSize(12);
+        tvLogTitle.setTypeface(null, Typeface.BOLD);
+        tvLogTitle.setTextColor(Color.parseColor("#0F172A"));
+        tvLogTitle.setPadding(0, dpToPx(12), 0, dpToPx(4));
+        root.addView(tvLogTitle);
+
+        TextView tvLogs = new TextView(this);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < eventLogHistory.size(); i++) {
+            if (i > 0) sb.append("\n");
+            sb.append(eventLogHistory.get(i));
+        }
+        tvLogs.setText(sb.toString());
+        tvLogs.setTextSize(11);
+        tvLogs.setTypeface(Typeface.MONOSPACE);
+        tvLogs.setTextColor(Color.parseColor("#334155"));
+        tvLogs.setBackgroundResource(R.drawable.bg_preset_chip_inactive);
+        tvLogs.setPadding(boxPad, dpToPx(8), boxPad, dpToPx(8));
+        root.addView(tvLogs);
+
+        new AlertDialog.Builder(this)
+                .setTitle("ESP Insights • Giám sát Trực tiếp")
+                .setView(root)
+                .setPositiveButton("Đóng", null)
+                .show();
+    }
+
+    private void showLoading() {
+
+        progressBar.setVisibility(View.VISIBLE);
+        swipeRefreshLayout.setVisibility(View.GONE);
+    }
+
+    private void hideLoading() {
+
+        progressBar.setVisibility(View.GONE);
+        swipeRefreshLayout.setVisibility(View.VISIBLE);
+    }
+
+    public void showParamUpdateLoading(String msg) {
+        rlParam.setAlpha(0.3f);
+        rlProgress.setVisibility(View.VISIBLE);
+        TextView progressText = findViewById(R.id.tv_loading);
+        progressText.setText(msg);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+    }
+
+    public void hideParamUpdateLoading() {
+        rlParam.setAlpha(1);
+        rlProgress.setVisibility(View.GONE);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+    }
+}

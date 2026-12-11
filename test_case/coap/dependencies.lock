@@ -1,0 +1,20 @@
+dependencies:
+  espressif/coap:
+    component_hash: d2148bc5141c4f2d7ead95c2320ee67bc1ba02f1c07f499c84f265c4a9d18fef
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=4.4'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 4.3.5~7
+  idf:
+    source:
+      type: idf
+    version: 5.4.2
+direct_dependencies:
+- espressif/coap
+manifest_hash: 367f07fc55d6c90aa2135fd6d3bed4bd6e256615e1827d919c7542f5773e4095
+target: esp32c3
+version: 2.0.0

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Diamond Frame -->
+    <path
+        android:pathData="M54,32 L76,54 L54,76 L32,54 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Inner Orbit Ring -->
+    <path
+        android:pathData="M54,42 A12,12 0 1,0 54,66 A12,12 0 1,0 54,42 Z"
+        android:strokeColor="#CCFFFFFF"
+        android:strokeWidth="2.4" />
+
+    <!-- Central Glowing Core -->
+    <path
+        android:pathData="M54,48 A6,6 0 1,0 54,60 A6,6 0 1,0 54,48 Z"
+        android:fillColor="#FFFFFFFF" />
+
+    <!-- 4 Corner IoT Node Dots -->
+    <!-- Top Node -->
+    <path
+        android:pathData="M54,28 A4,4 0 1,0 54,36 A4,4 0 1,0 54,28 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M54,30 A2,2 0 1,0 54,34 A2,2 0 1,0 54,30 Z"
+        android:fillColor="#00687A" />
+
+    <!-- Right Node -->
+    <path
+        android:pathData="M76,50 A4,4 0 1,0 76,58 A4,4 0 1,0 76,50 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M76,52 A2,2 0 1,0 76,56 A2,2 0 1,0 76,52 Z"
+        android:fillColor="#00687A" />
+
+    <!-- Bottom Node -->
+    <path
+        android:pathData="M54,72 A4,4 0 1,0 54,80 A4,4 0 1,0 54,72 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M54,74 A2,2 0 1,0 54,78 A2,2 0 1,0 54,74 Z"
+        android:fillColor="#00687A" />
+
+    <!-- Left Node -->
+    <path
+        android:pathData="M32,50 A4,4 0 1,0 32,58 A4,4 0 1,0 32,50 Z"
+        android:fillColor="#FFFFFFFF" />
+    <path
+        android:pathData="M32,52 A2,2 0 1,0 32,56 A2,2 0 1,0 32,52 Z"
+        android:fillColor="#00687A" />
+
+</vector>
