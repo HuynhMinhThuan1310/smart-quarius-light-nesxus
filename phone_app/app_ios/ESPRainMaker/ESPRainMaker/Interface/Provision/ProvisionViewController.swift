@@ -63,6 +63,113 @@ class ProvisionViewController: UIViewController {
 
         scanDeviceForWiFiList()
         tableView.tableFooterView = UIView()
+        applyNexusProvisionTheme()
+    }
+
+    private func applyNexusProvisionTheme() {
+        let bg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#0B101B") : UIColor(hexString: "#F3F6FA")
+        }
+        let cardBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#151D2E") : UIColor.white
+        }
+        let borderCol = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#24334C") : UIColor(hexString: "#E2E8F0")
+        }
+        let textPrimary = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#F1F5F9") : UIColor(hexString: "#0F172A")
+        }
+        let textMuted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        let accentCyan = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#00E5FF") : UIColor(hexString: "#00687A")
+        }
+        let accentBg = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#103647") : UIColor(hexString: "#CCFBF1")
+        }
+
+        view.backgroundColor = bg
+
+        func styleContainers(_ root: UIView) {
+            for sub in root.subviews {
+                if sub === tableView || sub === wifiListView || sub === passphraseView {
+                    continue
+                }
+                if let lbl = sub as? UILabel {
+                    let raw = (lbl.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if raw == "select wi-fi network" {
+                        lbl.text = "Chọn mạng Wi-Fi"
+                        lbl.textColor = textPrimary
+                        lbl.font = UIFont.systemFont(ofSize: 17, weight: .bold)
+                    } else if raw.contains("save password") {
+                        lbl.text = "Lưu mật khẩu Wi-Fi"
+                        lbl.textColor = textMuted
+                    } else {
+                        lbl.textColor = textPrimary
+                    }
+                } else if let btn = sub as? UIButton {
+                    let raw = (btn.title(for: .normal) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if raw == "cancel" {
+                        btn.setTitle("Hủy", for: .normal)
+                        btn.setTitleColor(accentCyan, for: .normal)
+                    } else if raw == "rescan" {
+                        btn.setTitle("↻ Quét lại Wi-Fi", for: .normal)
+                        btn.setTitleColor(accentCyan, for: .normal)
+                        btn.titleLabel?.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+                        btn.backgroundColor = accentBg
+                        btn.layer.cornerRadius = 16
+                        btn.layer.borderWidth = 1
+                        btn.layer.borderColor = accentCyan.withAlphaComponent(0.55).cgColor
+                        btn.contentEdgeInsets = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
+                    } else if raw.contains("join other") {
+                        btn.setTitle("Nhập tên mạng Wi-Fi khác", for: .normal)
+                        btn.setTitleColor(accentCyan, for: .normal)
+                        btn.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+                    } else if btn === provisionButton {
+                        btn.setTitle("Kết nối Wi-Fi", for: .normal)
+                        btn.setTitleColor(UIColor(hexString: "#041B24"), for: .normal)
+                        btn.backgroundColor = UIColor(hexString: "#00E5FF")
+                        btn.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .bold)
+                        btn.layer.cornerRadius = 14
+                    }
+                } else if !(sub is UIImageView) && !(sub is UITextField) {
+                    if let bgCol = sub.backgroundColor, bgCol != .clear {
+                        sub.backgroundColor = bg
+                    }
+                    styleContainers(sub)
+                }
+            }
+        }
+        styleContainers(view)
+
+        wifiListView.backgroundColor = cardBg
+        wifiListView.layer.cornerRadius = 14
+        wifiListView.layer.borderWidth = 1.2
+        wifiListView.layer.borderColor = borderCol.resolvedColor(with: traitCollection).cgColor
+        currentSSIDLabel.text = "Chọn mạng Wi-Fi"
+        currentSSIDLabel.textColor = textPrimary
+        currentSSIDLabel.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        signalImageView?.tintColor = accentCyan
+        authenticationImageView?.tintColor = textMuted
+
+        passphraseView?.backgroundColor = cardBg
+        passphraseView?.layer.cornerRadius = 14
+        passphraseView?.layer.borderWidth = 1
+        passphraseView?.layer.borderColor = borderCol.resolvedColor(with: traitCollection).cgColor
+        passphraseTextfield?.textColor = textPrimary
+        passphraseTextfield?.tintColor = accentCyan
+        passphraseTextfield?.attributedPlaceholder = NSAttributedString(
+            string: "Nhập mật khẩu Wi-Fi",
+            attributes: [.foregroundColor: textMuted]
+        )
+
+        tableView.backgroundColor = cardBg
+        tableView.layer.cornerRadius = 14
+        tableView.layer.borderWidth = 1
+        tableView.layer.borderColor = borderCol.resolvedColor(with: traitCollection).cgColor
+        tableView.separatorColor = borderCol
+        tableView.clipsToBounds = true
     }
 
     @objc private func showWiFiList() {
@@ -207,17 +314,28 @@ class ProvisionViewController: UIViewController {
     func setWifiIconImageFor(wifiSignalImageView: UIImageView, wifiSecurityImageView: UIImageView, network: ESPWifiNetwork) {
         let rssi = network.rssi
         wifiSignalImageView.isHidden = false
-        if rssi > Int32(-50) {
-            wifiSignalImageView.image = UIImage(named: "wifi_symbol_strong")
-        } else if rssi > Int32(-60) {
-            wifiSignalImageView.image = UIImage(named: "wifi_symbol_good")
-        } else if rssi > Int32(-67) {
-            wifiSignalImageView.image = UIImage(named: "wifi_symbol_fair")
-        } else {
-            wifiSignalImageView.image = UIImage(named: "wifi_symbol_weak")
+        let accentCyan = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#00E5FF") : UIColor(hexString: "#00687A")
         }
+        let muted = UIColor { trait in
+            trait.userInterfaceStyle == .dark ? UIColor(hexString: "#94A3B8") : UIColor(hexString: "#64748B")
+        }
+        let iconName: String
+        if rssi > Int32(-50) {
+            iconName = "wifi_symbol_strong"
+        } else if rssi > Int32(-60) {
+            iconName = "wifi_symbol_good"
+        } else if rssi > Int32(-67) {
+            iconName = "wifi_symbol_fair"
+        } else {
+            iconName = "wifi_symbol_weak"
+        }
+        wifiSignalImageView.image = UIImage(named: iconName)?.withRenderingMode(.alwaysTemplate)
+        wifiSignalImageView.tintColor = accentCyan
         if network.auth != .open {
             wifiSecurityImageView.isHidden = false
+            wifiSecurityImageView.image = wifiSecurityImageView.image?.withRenderingMode(.alwaysTemplate)
+            wifiSecurityImageView.tintColor = muted
         } else {
             wifiSecurityImageView.isHidden = true
         }
@@ -250,7 +368,7 @@ extension ProvisionViewController: UITableViewDelegate {
             passphraseView.isHidden = true
             savePasswordButton.isHidden = true
             tableView.isHidden = true
-            currentSSIDLabel.text = "Select Wi-Fi Network"
+            currentSSIDLabel.text = "Chọn mạng Wi-Fi"
             passphraseTextfield.text = ""
             provisionButton.isHidden = true
             signalImageView.isHidden = true
@@ -285,21 +403,23 @@ extension ProvisionViewController: UITableViewDataSource {
         }
         if indexPath.row == 0 {
             cell.backgroundColor = cellCardBg
+            cell.contentView.backgroundColor = cellCardBg
             cell.ssidLabel.text = "Chọn mạng Wi-Fi"
             cell.ssidLabel.textColor = cellText
+            cell.ssidLabel.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
             cell.signalImageView.isHidden = true
             cell.authenticationImageView.isHidden = true
         } else {
             let wifiNetwork = wifiDetailList[indexPath.row - 1]
-            if wifiNetwork.ssid == currentSSIDLabel.text {
-                cell.backgroundColor = cellSelectedBg
-            } else {
-                cell.backgroundColor = cellCardBg
-            }
+            let rowBg = (wifiNetwork.ssid == currentSSIDLabel.text) ? cellSelectedBg : cellCardBg
+            cell.backgroundColor = rowBg
+            cell.contentView.backgroundColor = rowBg
             cell.ssidLabel.text = wifiDetailList[indexPath.row - 1].ssid
             cell.ssidLabel.textColor = cellText
+            cell.ssidLabel.font = UIFont.systemFont(ofSize: 15, weight: .medium)
             setWifiIconImageFor(wifiSignalImageView: cell.signalImageView, wifiSecurityImageView: cell.authenticationImageView, network: wifiNetwork)
         }
+        cell.selectionStyle = .none
         return cell
     }
 }
