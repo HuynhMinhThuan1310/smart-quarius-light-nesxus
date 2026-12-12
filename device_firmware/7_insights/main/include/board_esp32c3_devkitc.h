@@ -23,7 +23,7 @@
  */
 #define LIGHT_GPIO_WS2812       8       /**< Onboard WS2812 status mirror LED */
 #define AQUA_WS2812_STRIP_GPIO  4       /**< External WS2812B 5V LED strip DIN pin */
-#define AQUA_WS2812_NUM_LEDS    32      /**< Number of LEDs on external WS2812B strip (4x 8-Bit sticks daisy-chained DO->DI) */
+#define AQUA_WS2812_NUM_LEDS    24      /**< Number of LEDs on external WS2812B strip (3x 8-Bit sticks daisy-chained DO->DI) */
 #define LIGHT_GPIO_RED          3
 #define LIGHT_GPIO_GREEN        4
 #define LIGHT_GPIO_BLUE         5

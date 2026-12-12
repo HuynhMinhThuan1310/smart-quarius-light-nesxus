@@ -235,7 +235,7 @@ void app_main(void)
         AQUA_EFFECT_CLOUD,
         AQUA_EFFECT_STORM
     };
-    esp_rmaker_param_t *effect_param = esp_rmaker_param_create(PARAM_LIGHT_EFFECT, NULL,
+    esp_rmaker_param_t *effect_param = esp_rmaker_param_create(PARAM_LIGHT_EFFECT, ESP_RMAKER_PARAM_MODE,
             esp_rmaker_str(app_light_get_effect()), PROP_FLAG_READ | PROP_FLAG_WRITE);
     esp_rmaker_param_add_ui_type(effect_param, ESP_RMAKER_UI_DROPDOWN);
     esp_rmaker_param_add_valid_str_list(effect_param, valid_effects, sizeof(valid_effects) / sizeof(valid_effects[0]));

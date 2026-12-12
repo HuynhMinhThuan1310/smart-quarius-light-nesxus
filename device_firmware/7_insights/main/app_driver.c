@@ -324,10 +324,10 @@ static void aquarium_effect_task(void *arg)
 {
     uint32_t frame = 0;
     float cloud_pos = -6.0f;
-    int storm_cooldown = 45;
+    int storm_cooldown = 15;
     int storm_flash_frames = 0;
     int storm_center = AQUA_WS2812_NUM_LEDS / 2;
-    int storm_width = 5;
+    int storm_width = 4;
 
     while (g_output_state && strcmp(g_light_effect, AQUA_EFFECT_STATIC) != 0) {
         if (g_net_ind_state == AQUA_NET_IND_OTA_UPDATING) {
@@ -342,21 +342,21 @@ static void aquarium_effect_task(void *arg)
         uint8_t mid_b = s_gamma8[base_b];
 
         if (strcmp(g_light_effect, AQUA_EFFECT_SHIMMER) == 0) {
-            /* Water Shimmer: dual overlapping caustic ripples across the aquarium strip */
-            float t = frame * 0.14f;
+            /* Water Shimmer: vivid dual overlapping caustic ripples across 3 sticks (24 LEDs) */
+            float t = frame * 0.24f;
             for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
-                float w1 = sinf(t + i * 0.55f);
-                float w2 = sinf(t * 0.65f - i * 0.35f);
-                float mod = 0.78f + 0.22f * ((w1 + w2) * 0.5f); /* 0.56 .. 1.00 */
-                if (mod < 0.50f) mod = 0.50f;
+                float w1 = sinf(t + i * 0.60f);
+                float w2 = sinf(t * 0.72f - i * 0.40f);
+                float mod = 0.65f + 0.35f * ((w1 + w2) * 0.5f); /* 0.35 .. 1.00 clearly visible */
+                if (mod < 0.35f) mod = 0.35f;
                 if (mod > 1.00f) mod = 1.00f;
 
                 int r = (int)(base_r * mod);
                 int g = (int)(base_g * mod);
                 int b = (int)(base_b * mod);
-                /* Subtle aqua glint on wave crests */
-                if (mod > 0.92f) {
-                    int glint = (int)((mod - 0.92f) * 260.0f);
+                /* Crisp aqua glint on wave crests */
+                if (mod > 0.88f) {
+                    int glint = (int)((mod - 0.88f) * 320.0f);
                     g = (g + glint > 255) ? 255 : (g + glint);
                     b = (b + glint > 255) ? 255 : (b + glint);
                 }
@@ -371,18 +371,18 @@ static void aquarium_effect_task(void *arg)
             ws2812_flush_frame(mid_r, mid_g, mid_b);
 
         } else if (strcmp(g_light_effect, AQUA_EFFECT_CLOUD) == 0) {
-            /* Cloud Passing: gentle drifting shadow band moving across the water surface */
-            cloud_pos += 0.12f;
-            if (cloud_pos > AQUA_WS2812_NUM_LEDS + 8.0f) {
-                cloud_pos = -8.0f;
+            /* Cloud Passing: brisk clearly visible drifting shadow band across the water surface */
+            cloud_pos += 0.28f;
+            if (cloud_pos > AQUA_WS2812_NUM_LEDS + 6.0f) {
+                cloud_pos = -6.0f;
             }
             for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
                 float dist = fabsf((float)i - cloud_pos);
                 float shadow = 0.0f;
-                if (dist < 7.5f) {
-                    shadow = 0.62f * cosf((dist / 7.5f) * 1.5708f);
+                if (dist < 6.0f) {
+                    shadow = 0.78f * cosf((dist / 6.0f) * 1.5708f);
                 }
-                float mod = 1.0f - shadow; /* 0.38 .. 1.00 */
+                float mod = 1.0f - shadow; /* 0.22 .. 1.00 */
                 uint8_t gr = s_gamma8[(int)(base_r * mod)];
                 uint8_t gg = s_gamma8[(int)(base_g * mod)];
                 uint8_t gb = s_gamma8[(int)(base_b * mod)];
@@ -394,19 +394,19 @@ static void aquarium_effect_task(void *arg)
             ws2812_flush_frame(mid_r, mid_g, mid_b);
 
         } else if (strcmp(g_light_effect, AQUA_EFFECT_STORM) == 0) {
-            /* Thunderstorm: calm deep-blue overcast sky with natural localized lightning flashes */
-            uint16_t storm_bright = (g_brightness * 42) / 100;
-            if (storm_bright < 8) storm_bright = 8;
+            /* Thunderstorm: bright atmospheric storm-blue sky with lively localized lightning flashes */
+            uint16_t storm_bright = (g_brightness * 78) / 100;
+            if (storm_bright < 28) storm_bright = 28;
             uint8_t sr = 0, sg = 0, sb = 0;
-            hsv_to_rgb(222, 88, storm_bright, &sr, &sg, &sb);
+            hsv_to_rgb(215, 75, storm_bright, &sr, &sg, &sb);
 
             if (storm_flash_frames > 0) {
                 storm_flash_frames--;
             } else if (--storm_cooldown <= 0) {
                 storm_center = (int)(esp_random() % AQUA_WS2812_NUM_LEDS);
-                storm_width = 4 + (int)(esp_random() % 5);
+                storm_width = 3 + (int)(esp_random() % 5);
                 storm_flash_frames = 5;
-                storm_cooldown = 65 + (int)(esp_random() % 110); /* ~2.3s - 6.1s between flashes */
+                storm_cooldown = 28 + (int)(esp_random() % 52); /* ~0.8s - 2.2s between flashes */
             }
 
             float flash_power = 0.0f;
@@ -439,7 +439,7 @@ static void aquarium_effect_task(void *arg)
         }
 
         frame++;
-        vTaskDelay(pdMS_TO_TICKS(35)); /* ~28 FPS smooth animation */
+        vTaskDelay(pdMS_TO_TICKS(28)); /* ~35 FPS brisk & smooth animation */
     }
 
     s_effect_task = NULL;
@@ -850,7 +850,7 @@ esp_err_t app_light_set_mode(const char *mode_name)
         g_hue = 24; g_saturation = 85; g_brightness = 55;
         app_light_set_power(true);
     } else if (strcmp(mode_name, AQUA_MODE_MOONLIGHT) == 0) {
-        g_hue = 225; g_saturation = 90; g_brightness = 15;
+        g_hue = 225; g_saturation = 85; g_brightness = 45;
         app_light_set_power(true);
     } else if (strcmp(mode_name, AQUA_MODE_MAINTENANCE) == 0) {
         g_hue = 0; g_saturation = 0; g_brightness = 100;
