@@ -320,8 +320,8 @@ void app_main(void)
     /* 9. Start ESP RainMaker Agent */
     esp_rmaker_start();
 
-    /* 10. Start Wi-Fi (or BLE Provisioning with slow Blue breathing if not yet provisioned) */
-    err = app_wifi_start(POP_TYPE_RANDOM);
+    /* 10. Start Wi-Fi (or BLE Provisioning with fixed MAC-based QR/PoP so a printed sticker works even after Factory Reset) */
+    err = app_wifi_start(POP_TYPE_MAC);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Could not start Wifi. Aborting!!!");
         vTaskDelay(pdMS_TO_TICKS(5000));
