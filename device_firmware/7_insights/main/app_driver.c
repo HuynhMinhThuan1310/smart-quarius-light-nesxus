@@ -27,6 +27,7 @@
 #include "driver/gpio.h"
 #include "soc/gpio_struct.h"
 #include "esp_cpu.h"
+#include "esp_clk_tree.h"
 #include "esp_rom_sys.h"
 #include "esp_pm.h"
 #include "iot_button.h"
@@ -206,12 +207,11 @@ static esp_err_t ws2812_strip_gpio_init(int gpio_num)
     return ESP_OK;
 }
 
-static void IRAM_ATTR ws2812_bitbang_tx(int gpio_num, const uint8_t *buf, size_t len)
+static void IRAM_ATTR ws2812_bitbang_tx(int gpio_num, const uint8_t *buf, size_t len, uint32_t cpu_mhz)
 {
-    uint32_t cpu_mhz = esp_rom_get_cpu_ticks_per_us();
-    uint32_t t0h = (cpu_mhz * 400) / 1000;   /* 400ns */
-    uint32_t t1h = (cpu_mhz * 800) / 1000;   /* 800ns */
-    uint32_t ttot = (cpu_mhz * 1250) / 1000; /* 1250ns (800 kHz) */
+    uint32_t t0h = (cpu_mhz * 350) / 1000;   /* 350ns (28 ticks @ 80MHz -> dead-center WS2812B & WS2812B-V5) */
+    uint32_t t1h = (cpu_mhz * 750) / 1000;   /* 750ns (60 ticks @ 80MHz) */
+    uint32_t ttot = (cpu_mhz * 1250) / 1000; /* 1250ns (100 ticks @ 80MHz = exact 800 kHz) */
     uint32_t pin_mask = 1UL << gpio_num;
 
     portENTER_CRITICAL(&s_ws2812_spinlock);
@@ -232,7 +232,11 @@ static void IRAM_ATTR ws2812_bitbang_tx(int gpio_num, const uint8_t *buf, size_t
 static void ws2812_strip_flush_locked(void)
 {
     if (s_ws2812_pm_lock) esp_pm_lock_acquire(s_ws2812_pm_lock);
-    ws2812_bitbang_tx(AQUA_WS2812_STRIP_GPIO, s_strip_buf, sizeof(s_strip_buf));
+    uint32_t cpu_hz = 80000000;
+    esp_clk_tree_src_get_freq_hz(SOC_MOD_CLK_CPU, ESP_CLK_TREE_SRC_FREQ_PRECISION_CACHED, &cpu_hz);
+    uint32_t cpu_mhz = cpu_hz / 1000000;
+    if (cpu_mhz < 40) cpu_mhz = 80;
+    ws2812_bitbang_tx(AQUA_WS2812_STRIP_GPIO, s_strip_buf, sizeof(s_strip_buf), cpu_mhz);
     esp_rom_delay_us(300); /* >=280us WS2812B-V5 reset/latch */
     if (s_ws2812_pm_lock) esp_pm_lock_release(s_ws2812_pm_lock);
 }
