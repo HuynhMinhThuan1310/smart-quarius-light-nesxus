@@ -47,12 +47,14 @@
 #define AQUA_EFFECT_CLOUD      "Cloud Passing"
 #define AQUA_EFFECT_STORM      "Thunderstorm"
 
-/* Network / Provisioning visual breathing indicator states */
+/* Network / Provisioning visual indicator states */
 typedef enum {
     AQUA_NET_IND_NONE = 0,          /* Normal aquarium lighting */
-    AQUA_NET_IND_PROVISIONING,      /* Onboard GPIO 8 Blue breathing: waiting for phone BLE/QR */
-    AQUA_NET_IND_CONNECTING,        /* Onboard GPIO 8 Cyan breathing: connecting to Wi-Fi */
-    AQUA_NET_IND_CONNECTED_FLASH,   /* Onboard GPIO 8 1-pulse Green confirmation then restore */
+    AQUA_NET_IND_PROVISIONING,      /* Full strip + onboard Blue breathing: waiting for phone BLE/QR */
+    AQUA_NET_IND_PROV_CONNECTING,   /* Full strip + onboard Cyan chasing wave: BLE creds received, joining Wi-Fi */
+    AQUA_NET_IND_PROV_FAIL,         /* Full strip + onboard Red-Orange 2x flash: Wi-Fi cred failed during BLE setup */
+    AQUA_NET_IND_CONNECTING,        /* Onboard GPIO 8 Cyan only: normal Wi-Fi reconnect (never flickers fish tank) */
+    AQUA_NET_IND_CONNECTED_FLASH,   /* Emerald confirmation pulse (full strip after BLE/OTA, onboard-only otherwise) */
     AQUA_NET_IND_OTA_UPDATING,      /* Full strip + onboard slow Violet breathing: Firmware OTA in progress */
 } aqua_net_indicator_t;
 

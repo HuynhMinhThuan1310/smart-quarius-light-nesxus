@@ -67,30 +67,44 @@ static void aqua_apply_backup_dns(void)
     ESP_LOGI(TAG, "24/7 DNS resilience enabled: Backup=8.8.8.8, Fallback=1.1.1.1");
 }
 
-/* Network, Provisioning & MQTT event handler -> drives ONLY onboard GPIO 8 indicator */
+static volatile bool s_is_provisioning = false;
+
+/* Network, Provisioning & MQTT event handler:
+ * - During BLE Provisioning or OTA: drives full 24-LED strip (GPIO 4) + onboard (GPIO 8) for clear user feedback
+ * - During normal Wi-Fi drop/reconnect: drives ONLY onboard GPIO 8 so fish tank lighting is never disturbed */
 static void aqua_net_event_handler(void *arg, esp_event_base_t event_base,
                                    int32_t event_id, void *event_data)
 {
     if (event_base == NETWORK_PROV_EVENT) {
         if (event_id == NETWORK_PROV_START) {
-            ESP_LOGI(TAG, "BLE Provisioning active -> Onboard GPIO 8 Blue indicator");
+            s_is_provisioning = true;
+            ESP_LOGI(TAG, "BLE Provisioning active -> Full Strip Blue breathing indicator");
             app_light_set_net_indicator(AQUA_NET_IND_PROVISIONING);
         } else if (event_id == NETWORK_PROV_WIFI_CRED_RECV) {
-            ESP_LOGI(TAG, "Wi-Fi credentials received -> Onboard GPIO 8 Cyan indicator");
-            app_light_set_net_indicator(AQUA_NET_IND_CONNECTING);
+            s_is_provisioning = true;
+            ESP_LOGI(TAG, "Wi-Fi credentials received via BLE -> Full Strip Cyan chasing wave");
+            app_light_set_net_indicator(AQUA_NET_IND_PROV_CONNECTING);
+        } else if (event_id == NETWORK_PROV_WIFI_CRED_FAIL) {
+            ESP_LOGW(TAG, "Wi-Fi provisioning failed -> Full Strip Red-Orange alert");
+            app_light_set_net_indicator(AQUA_NET_IND_PROV_FAIL);
+        } else if (event_id == NETWORK_PROV_END) {
+            s_is_provisioning = false;
         }
     } else if (event_base == WIFI_EVENT) {
         if (event_id == WIFI_EVENT_STA_START || event_id == WIFI_EVENT_STA_DISCONNECTED) {
             s_wifi_has_ip = false;
             s_mqtt_connected = false;
-            app_light_set_net_indicator(AQUA_NET_IND_CONNECTING);
+            if (!s_is_provisioning) {
+                app_light_set_net_indicator(AQUA_NET_IND_CONNECTING);
+            }
         }
     } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         s_wifi_has_ip = true;
         s_mqtt_down_sec = 0;
         aqua_apply_backup_dns();
-        ESP_LOGI(TAG, "Wi-Fi connected -> Onboard GPIO 8 Emerald confirmation pulse");
+        ESP_LOGI(TAG, "Wi-Fi connected -> Emerald confirmation pulse");
         app_light_set_net_indicator(AQUA_NET_IND_CONNECTED_FLASH);
+        s_is_provisioning = false;
     } else if (event_base == RMAKER_COMMON_EVENT) {
         if (event_id == RMAKER_MQTT_EVENT_CONNECTED) {
             s_mqtt_connected = true;

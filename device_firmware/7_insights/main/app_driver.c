@@ -330,7 +330,10 @@ static void aquarium_effect_task(void *arg)
     int storm_width = 4;
 
     while (g_output_state && strcmp(g_light_effect, AQUA_EFFECT_STATIC) != 0) {
-        if (g_net_ind_state == AQUA_NET_IND_OTA_UPDATING) {
+        if (g_net_ind_state == AQUA_NET_IND_OTA_UPDATING ||
+            g_net_ind_state == AQUA_NET_IND_PROVISIONING ||
+            g_net_ind_state == AQUA_NET_IND_PROV_CONNECTING ||
+            g_net_ind_state == AQUA_NET_IND_PROV_FAIL) {
             vTaskDelay(pdMS_TO_TICKS(150));
             continue;
         }
@@ -493,20 +496,35 @@ static esp_err_t aquarium_led_apply(int fade_ms)
     return ESP_OK;
 }
 
-/* ==================== Network (GPIO 8) & OTA (Full Strip Violet) Indicator ====================
- * Wi-Fi/BLE indicators ONLY touch onboard GPIO 8 so the aquarium strip never flickers on Wi-Fi drop.
- * OTA Updating indicator gently breathes Violet (Hue 285) slowly on BOTH the strip & board LED so
- * the user clearly sees a firmware update is in progress and does not unplug power. */
+/* ==================== Network, BLE Provisioning & OTA Visual Indicator ====================
+ * - BLE Provisioning (Blue breathing), BLE->Wi-Fi Connecting (Cyan chasing wave),
+ *   Wi-Fi Cred Fail (Red-Orange 3x alert), Success (Emerald 2x pulse) & OTA (slow Violet breathing)
+ *   drive BOTH the 24-LED aquarium strip (GPIO 4) and onboard LED (GPIO 8) so the user sees clear
+ *   status even when the ESP32-C3 is sealed inside an enclosure box.
+ * - Normal runtime Wi-Fi drop/reconnect ONLY touches onboard GPIO 8 so fish lighting never flickers. */
+static bool is_strip_indicator_state(aqua_net_indicator_t st)
+{
+    return (st == AQUA_NET_IND_PROVISIONING ||
+            st == AQUA_NET_IND_PROV_CONNECTING ||
+            st == AQUA_NET_IND_PROV_FAIL ||
+            st == AQUA_NET_IND_OTA_UPDATING);
+}
+
 static void net_indicator_task(void *arg)
 {
     bool pulse_high = true;
-    bool was_ota = false;
+    bool strip_used = false;
+    float chase_pos = 0.0f;
+    float chase_dir = 0.65f;
 
     while (g_net_ind_state == AQUA_NET_IND_PROVISIONING ||
+           g_net_ind_state == AQUA_NET_IND_PROV_CONNECTING ||
+           g_net_ind_state == AQUA_NET_IND_PROV_FAIL ||
            g_net_ind_state == AQUA_NET_IND_CONNECTING ||
            g_net_ind_state == AQUA_NET_IND_OTA_UPDATING) {
+
         if (g_net_ind_state == AQUA_NET_IND_OTA_UPDATING) {
-            was_ota = true;
+            strip_used = true;
             uint16_t ota_bright = pulse_high ? 55 : 5;
             uint8_t r = 0, g = 0, b = 0;
             hsv_to_rgb(285, 100, ota_bright, &r, &g, &b); /* Slow Violet breathing */
@@ -514,11 +532,68 @@ static void net_indicator_task(void *arg)
             ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
             pulse_high = !pulse_high;
             vTaskDelay(pdMS_TO_TICKS(200));
+
+        } else if (g_net_ind_state == AQUA_NET_IND_PROVISIONING) {
+            /* Waiting for QR / BLE setup: smooth Blue breathing on full 24-LED strip */
+            strip_used = true;
+            uint16_t prov_bright = pulse_high ? 65 : 8;
+            uint8_t r = 0, g = 0, b = 0;
+            hsv_to_rgb(230, 100, prov_bright, &r, &g, &b);
+            ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 600);
+            ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
+            pulse_high = !pulse_high;
+            vTaskDelay(pdMS_TO_TICKS(150));
+
+        } else if (g_net_ind_state == AQUA_NET_IND_PROV_CONNECTING) {
+            /* BLE Wi-Fi credentials received -> smooth Cyan chasing wave across all 3 sticks */
+            strip_used = true;
+            chase_pos += chase_dir;
+            if (chase_pos >= (float)(AQUA_WS2812_NUM_LEDS - 1)) {
+                chase_pos = (float)(AQUA_WS2812_NUM_LEDS - 1);
+                chase_dir = -0.65f;
+            } else if (chase_pos <= 0.0f) {
+                chase_pos = 0.0f;
+                chase_dir = 0.65f;
+            }
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                float dist = fabsf((float)i - chase_pos);
+                uint16_t br = 12;
+                if (dist < 4.5f) {
+                    br = (uint16_t)(12.0f + 78.0f * cosf((dist / 4.5f) * 1.5708f));
+                }
+                uint8_t r = 0, g = 0, b = 0;
+                hsv_to_rgb(185, 100, br, &r, &g, &b); /* Cyan wave */
+                s_strip_buf[i * 3 + 0] = s_gamma8[g];
+                s_strip_buf[i * 3 + 1] = s_gamma8[r];
+                s_strip_buf[i * 3 + 2] = s_gamma8[b];
+            }
+            uint8_t br_r = 0, br_g = 0, br_b = 0;
+            hsv_to_rgb(185, 100, 55, &br_r, &br_g, &br_b);
+            ws2812_flush_frame(s_gamma8[br_r], s_gamma8[br_g], s_gamma8[br_b]);
+            vTaskDelay(pdMS_TO_TICKS(30));
+
+        } else if (g_net_ind_state == AQUA_NET_IND_PROV_FAIL) {
+            /* Wrong Wi-Fi password / failed join -> 3x Red-Orange alert then return to Blue BLE breathing */
+            strip_used = true;
+            uint8_t r = 0, g = 0, b = 0;
+            hsv_to_rgb(8, 100, 75, &r, &g, &b);
+            for (int k = 0; k < 3 && g_net_ind_state == AQUA_NET_IND_PROV_FAIL; k++) {
+                ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 200);
+                ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
+                vTaskDelay(pdMS_TO_TICKS(200));
+                ws2812_fade_to(0, 0, 0, 200);
+                ws2812_board_write(0, 0, 0);
+                vTaskDelay(pdMS_TO_TICKS(150));
+            }
+            if (g_net_ind_state == AQUA_NET_IND_PROV_FAIL) {
+                g_net_ind_state = AQUA_NET_IND_PROVISIONING;
+            }
+
         } else {
-            uint16_t ind_hue = (g_net_ind_state == AQUA_NET_IND_PROVISIONING) ? 230 : 185; /* Blue=BLE, Cyan=Wi-Fi */
+            /* Normal runtime Wi-Fi reconnect -> onboard GPIO 8 Cyan only (do not disturb aquarium strip) */
             uint16_t ind_bright = pulse_high ? 45 : 4;
             uint8_t r = 0, g = 0, b = 0;
-            hsv_to_rgb(ind_hue, 100, ind_bright, &r, &g, &b);
+            hsv_to_rgb(185, 100, ind_bright, &r, &g, &b);
             ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
             pulse_high = !pulse_high;
             vTaskDelay(pdMS_TO_TICKS(450));
@@ -526,18 +601,26 @@ static void net_indicator_task(void *arg)
     }
 
     if (g_net_ind_state == AQUA_NET_IND_CONNECTED_FLASH) {
-        /* Gentle Emerald Green confirmation pulse */
+        /* Gentle Emerald Green confirmation (2 pulses on full strip after BLE Provisioning / OTA) */
         uint8_t r = 0, g = 0, b = 0;
-        hsv_to_rgb(145, 100, 60, &r, &g, &b);
-        if (was_ota) {
-            ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 350);
+        hsv_to_rgb(145, 100, 70, &r, &g, &b);
+        if (strip_used) {
+            for (int k = 0; k < 2; k++) {
+                ws2812_fade_to(s_gamma8[r], s_gamma8[g], s_gamma8[b], 250);
+                ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
+                vTaskDelay(pdMS_TO_TICKS(220));
+                ws2812_fade_to(0, 0, 0, 220);
+                ws2812_board_write(0, 0, 0);
+                vTaskDelay(pdMS_TO_TICKS(120));
+            }
+        } else {
+            ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
+            vTaskDelay(pdMS_TO_TICKS(600));
         }
-        ws2812_board_write(s_gamma8[r], s_gamma8[g], s_gamma8[b]);
-        vTaskDelay(pdMS_TO_TICKS(600));
         g_net_ind_state = AQUA_NET_IND_NONE;
     }
 
-    if (was_ota) {
+    if (strip_used) {
         aquarium_led_apply(500);
     } else {
         ws2812_board_write(s_cur_r, s_cur_g, s_cur_b);
@@ -548,16 +631,18 @@ static void net_indicator_task(void *arg)
 
 void app_light_set_net_indicator(aqua_net_indicator_t state)
 {
-    bool prev_ota = (g_net_ind_state == AQUA_NET_IND_OTA_UPDATING);
+    bool prev_strip = is_strip_indicator_state(g_net_ind_state);
     g_net_ind_state = state;
     if (state == AQUA_NET_IND_PROVISIONING ||
+        state == AQUA_NET_IND_PROV_CONNECTING ||
+        state == AQUA_NET_IND_PROV_FAIL ||
         state == AQUA_NET_IND_CONNECTING ||
         state == AQUA_NET_IND_CONNECTED_FLASH ||
         state == AQUA_NET_IND_OTA_UPDATING) {
         if (s_net_ind_task == NULL) {
             xTaskCreate(net_indicator_task, "net_ind", 2560, NULL, 3, &s_net_ind_task);
         }
-    } else if (prev_ota) {
+    } else if (prev_strip) {
         aquarium_led_apply(500);
     } else {
         ws2812_board_write(s_cur_r, s_cur_g, s_cur_b);
