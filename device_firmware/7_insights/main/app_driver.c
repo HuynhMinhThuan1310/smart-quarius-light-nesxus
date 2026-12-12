@@ -209,7 +209,7 @@ static esp_err_t ws2812_strip_rmt_init(int gpio_num)
         .flags.msb_first = 1,
     };
     ESP_ERROR_CHECK(rmt_new_bytes_encoder(&bytes_enc_cfg, &s_strip_encoder));
-    ESP_ERROR_CHECK(rmt_enable(s_strip_chan));
+    /* Keep RMT disabled when idle so its PM lock never blocks DFS 10MHz / Light Sleep */
     gpio_set_drive_capability(gpio_num, GPIO_DRIVE_CAP_3);
     return ESP_OK;
 }
@@ -259,10 +259,13 @@ static void IRAM_ATTR ws2812_board_send_1led(uint8_t r, uint8_t g, uint8_t b)
 static void ws2812_strip_flush_locked(void)
 {
     if (!s_strip_chan || !s_strip_encoder) return;
-    rmt_transmit_config_t tx_cfg = { .loop_count = 0 };
-    if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
-        rmt_tx_wait_all_done(s_strip_chan, 100);
-        esp_rom_delay_us(300); /* >=280us WS2812B-V5 latch */
+    if (rmt_enable(s_strip_chan) == ESP_OK) {
+        rmt_transmit_config_t tx_cfg = { .loop_count = 0 };
+        if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
+            rmt_tx_wait_all_done(s_strip_chan, 100);
+            esp_rom_delay_us(300); /* >=280us WS2812B-V5 latch */
+        }
+        rmt_disable(s_strip_chan); /* Release RMT PM lock immediately after frame latch */
     }
 }
 

@@ -179,7 +179,7 @@ void app_main(void)
     /* 2. Power Manager initialization (DFS 10-80MHz + Light Sleep) */
     app_pm_init();
 
-    /* 3. Application driver initialization (5050 12V RGB LEDC PWM GPIO 3/4/5 + WS2812 GPIO 8 + Button GPIO 9) */
+    /* 3. Application driver initialization (WS2812B Strip GPIO 4 + Onboard GPIO 8 + Buttons GPIO 5/6/9) */
     app_driver_init();
 
     /* 4. Initialize Wi-Fi before esp_rmaker_init() */
@@ -296,8 +296,6 @@ void app_main(void)
     esp_diag_variable_register(TAG, "light_effect", "Light Effect", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "daily_timer", "Daily Timer", "Aquarium", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "auto_cycle", "Auto 24h Cycle", "Aquarium", ESP_DIAG_DATA_TYPE_BOOL);
-    esp_diag_variable_register(TAG, "hw_ver", "Hardware Version", "Device", ESP_DIAG_DATA_TYPE_STR);
-    esp_diag_variable_register(TAG, "op_mode", "Operating Mode", "Device", ESP_DIAG_DATA_TYPE_STR);
     esp_diag_variable_register(TAG, "pm_mode", "Power Mode", "Power", ESP_DIAG_DATA_TYPE_STR);
 
     esp_diag_metrics_register(TAG, "cpu_freq_mhz", "CPU Frequency", "Power", ESP_DIAG_DATA_TYPE_UINT);
@@ -314,8 +312,6 @@ void app_main(void)
     esp_diag_variable_add_str("light_effect", app_light_get_effect());
     esp_diag_variable_add_str("daily_timer", init_timer_buf);
     esp_diag_variable_add_bool("auto_cycle", app_light_get_auto_cycle());
-    esp_diag_variable_add_str("hw_ver", "ESP32-C3-WS2812B-Strip-v1.0");
-    esp_diag_variable_add_str("op_mode", "Smart Aquarium Light");
     esp_diag_variable_add_str("pm_mode", app_driver_get_state() ? "Performance (80MHz)" : "Optimize (LightSleep)");
     esp_diag_metrics_add_uint("pm_active", app_driver_get_state() ? 1 : 0);
 
