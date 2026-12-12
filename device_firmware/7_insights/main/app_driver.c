@@ -194,10 +194,11 @@ static esp_err_t ws2812_channel_init(int gpio_num, rmt_channel_handle_t *out_cha
     };
     ESP_ERROR_CHECK(rmt_new_tx_channel(&tx_chan_cfg, out_chan));
 
-    /* Standard WS2812B datasheet timing at 10 MHz (100ns/tick): T0H=400ns, T0L=800ns, T1H=800ns, T1L=400ns */
+    /* Wide-tolerance WS2812B / WS2812B-V5 timing at 10 MHz (100ns/tick):
+     * T0H=400ns, T0L=900ns, T1H=800ns, T1L=500ns (stable on 30-LED strips & 3.3V GPIO) */
     rmt_bytes_encoder_config_t bytes_enc_cfg = {
-        .bit0 = { .level0 = 1, .duration0 = 4, .level1 = 0, .duration1 = 8 },
-        .bit1 = { .level0 = 1, .duration0 = 8, .level1 = 0, .duration1 = 4 },
+        .bit0 = { .level0 = 1, .duration0 = 4, .level1 = 0, .duration1 = 9 },
+        .bit1 = { .level0 = 1, .duration0 = 8, .level1 = 0, .duration1 = 5 },
         .flags.msb_first = 1,
     };
     ESP_ERROR_CHECK(rmt_new_bytes_encoder(&bytes_enc_cfg, out_enc));
@@ -224,7 +225,7 @@ static void ws2812_write_instant(uint8_t r, uint8_t g, uint8_t b)
         }
         if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
             rmt_tx_wait_all_done(s_strip_chan, 100);
-            esp_rom_delay_us(80); /* Clean WS2812B reset/latch pulse (>50us) */
+            esp_rom_delay_us(300); /* WS2812B-V5 reset/latch pulse (>=280us) */
         }
     }
 
@@ -267,7 +268,7 @@ static void ws2812_flush_frame(uint8_t mirror_r, uint8_t mirror_g, uint8_t mirro
     if (s_strip_chan && s_strip_encoder) {
         if (rmt_transmit(s_strip_chan, s_strip_encoder, s_strip_buf, sizeof(s_strip_buf), &tx_cfg) == ESP_OK) {
             rmt_tx_wait_all_done(s_strip_chan, 100);
-            esp_rom_delay_us(80); /* Clean WS2812B reset/latch pulse (>50us) */
+            esp_rom_delay_us(300); /* WS2812B-V5 reset/latch pulse (>=280us) */
         }
     }
 
