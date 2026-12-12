@@ -50,9 +50,10 @@
 /* Network / Provisioning visual breathing indicator states */
 typedef enum {
     AQUA_NET_IND_NONE = 0,          /* Normal aquarium lighting */
-    AQUA_NET_IND_PROVISIONING,      /* Slow Blue breathing: waiting for phone BLE/QR */
-    AQUA_NET_IND_CONNECTING,        /* Slow Cyan breathing: connecting to Wi-Fi */
-    AQUA_NET_IND_CONNECTED_FLASH,   /* Gentle 1-pulse Green confirmation then restore */
+    AQUA_NET_IND_PROVISIONING,      /* Onboard GPIO 8 Blue breathing: waiting for phone BLE/QR */
+    AQUA_NET_IND_CONNECTING,        /* Onboard GPIO 8 Cyan breathing: connecting to Wi-Fi */
+    AQUA_NET_IND_CONNECTED_FLASH,   /* Onboard GPIO 8 1-pulse Green confirmation then restore */
+    AQUA_NET_IND_OTA_UPDATING,      /* Full strip + onboard slow Violet breathing: Firmware OTA in progress */
 } aqua_net_indicator_t;
 
 extern esp_rmaker_device_t *light_device;

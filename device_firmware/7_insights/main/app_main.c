@@ -98,6 +98,17 @@ static void aqua_net_event_handler(void *arg, esp_event_base_t event_base,
         } else if (event_id == RMAKER_MQTT_EVENT_DISCONNECTED) {
             s_mqtt_connected = false;
         }
+    } else if (event_base == RMAKER_OTA_EVENT) {
+        if (event_id == RMAKER_OTA_EVENT_STARTING || event_id == RMAKER_OTA_EVENT_IN_PROGRESS) {
+            ESP_LOGI(TAG, "OTA update in progress -> Slow Violet breathing indicator");
+            app_light_set_net_indicator(AQUA_NET_IND_OTA_UPDATING);
+        } else if (event_id == RMAKER_OTA_EVENT_SUCCESSFUL) {
+            ESP_LOGI(TAG, "OTA update successful -> Emerald confirmation pulse before reboot");
+            app_light_set_net_indicator(AQUA_NET_IND_CONNECTED_FLASH);
+        } else if (event_id == RMAKER_OTA_EVENT_FAILED || event_id == RMAKER_OTA_EVENT_REJECTED || event_id == RMAKER_OTA_EVENT_DELAYED) {
+            ESP_LOGW(TAG, "OTA ended without update -> Restoring normal aquarium lighting");
+            app_light_set_net_indicator(AQUA_NET_IND_NONE);
+        }
     }
 }
 
@@ -174,11 +185,12 @@ void app_main(void)
     /* 4. Initialize Wi-Fi before esp_rmaker_init() */
     app_wifi_init();
 
-    /* Register onboard GPIO 8 status indicator & 24/7 MQTT watchdog event listeners */
+    /* Register onboard GPIO 8 status indicator, 24/7 MQTT watchdog & OTA Violet breathing listener */
     esp_event_handler_register(NETWORK_PROV_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
     esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
     esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &aqua_net_event_handler, NULL);
     esp_event_handler_register(RMAKER_COMMON_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
+    esp_event_handler_register(RMAKER_OTA_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
 
     /* 5. Initialize ESP RainMaker Agent */
     esp_rmaker_config_t rainmaker_cfg = {
@@ -386,11 +398,11 @@ void app_main(void)
         time(&now_t);
         localtime_r(&now_t, &ti);
         if (ti.tm_year >= (2020 - 1900)) {
-            ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Time=%02d:%02d:%02d | Mode=%s | Effect=%s | Auto24h=%s",
+            ESP_LOGI(TAG, "[%02d] [Aquarium v1.1] Time=%02d:%02d:%02d | Mode=%s | Effect=%s | Auto24h=%s",
                      i++, ti.tm_hour, ti.tm_min, ti.tm_sec,
                      app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
         } else {
-            ESP_LOGI(TAG, "[%02d] [Aquarium v1.0] Time=SYNCING | Mode=%s | Effect=%s | Auto24h=%s",
+            ESP_LOGI(TAG, "[%02d] [Aquarium v1.1] Time=SYNCING | Mode=%s | Effect=%s | Auto24h=%s",
                      i++, app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
         }
         vTaskDelay(pdMS_TO_TICKS(5000));
