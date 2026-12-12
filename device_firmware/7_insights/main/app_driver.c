@@ -24,8 +24,11 @@
 #include "freertos/task.h"
 
 #include "driver/rmt_tx.h"
-#include "driver/spi_master.h"
-#include "esp_heap_caps.h"
+#include "driver/gpio.h"
+#include "soc/gpio_struct.h"
+#include "esp_cpu.h"
+#include "esp_rom_sys.h"
+#include "esp_pm.h"
 #include "iot_button.h"
 
 #include <esp_rmaker_utils.h>
@@ -85,12 +88,9 @@ static bool g_algae_alert_sent = false;
 static volatile aqua_net_indicator_t g_net_ind_state = AQUA_NET_IND_NONE;
 static TaskHandle_t s_net_ind_task = NULL;
 
-/* Hardware SPI2 GDMA handle for external 30-LED WS2812B strip (GPIO 4) + RMT for onboard LED (GPIO 8) */
-static spi_device_handle_t s_strip_spi = NULL;
-static uint8_t *s_spi_dma_buf = NULL;
-#define WS2812_SPI_PRE_ZEROS    8
-#define WS2812_SPI_POST_ZEROS   100  /* 100 bytes @ 2.5MHz = 320us hardware LOW latch (>=280us WS2812B-V5) */
-#define WS2812_SPI_BUF_SIZE     (WS2812_SPI_PRE_ZEROS + (AQUA_WS2812_NUM_LEDS * 9) + WS2812_SPI_POST_ZEROS)
+/* IRAM-safe precision GPIO bit-bang (exact Adafruit_NeoPixel NEO_KHZ800 timing) for GPIO 4 + RMT for GPIO 8 */
+static portMUX_TYPE s_ws2812_spinlock = portMUX_INITIALIZER_UNLOCKED;
+static esp_pm_lock_handle_t s_ws2812_pm_lock = NULL;
 
 static rmt_channel_handle_t s_board_chan = NULL;
 static rmt_encoder_handle_t s_board_encoder = NULL;
@@ -187,62 +187,54 @@ static void aqua_nvs_load(void)
     }
 }
 
-/* ==================== WS2812B Hardware SPI2 GDMA (GPIO 4) + Onboard RMT (GPIO 8) ==================== */
-static inline void ws2812_encode_byte_spi(uint8_t val, uint8_t *out3)
+/* ==================== WS2812B IRAM Precision Bit-Bang (GPIO 4) + Onboard RMT (GPIO 8) ====================
+ * Matches Adafruit_NeoPixel NEO_GRB + NEO_KHZ800 timing (T0H=400ns, T0L=850ns, T1H=800ns, T1L=450ns).
+ * Runs 100% from IRAM inside critical section (~0.9ms for 30 LEDs) -> immune to Wi-Fi/Flash/RMT glitches! */
+static esp_err_t ws2812_strip_gpio_init(int gpio_num)
 {
-    uint32_t bits = 0;
-    for (int i = 7; i >= 0; i--) {
-        bits = (bits << 3) | ((val & (1U << i)) ? 0x6U : 0x4U); /* 1->110 (800/400ns), 0->100 (400/800ns) */
-    }
-    out3[0] = (uint8_t)((bits >> 16) & 0xFF);
-    out3[1] = (uint8_t)((bits >> 8) & 0xFF);
-    out3[2] = (uint8_t)(bits & 0xFF);
-}
-
-static esp_err_t ws2812_strip_spi_init(int gpio_num)
-{
-    spi_bus_config_t buscfg = {
-        .mosi_io_num = gpio_num,
-        .miso_io_num = -1,
-        .sclk_io_num = -1,
-        .quadwp_io_num = -1,
-        .quadhd_io_num = -1,
-        .max_transfer_sz = WS2812_SPI_BUF_SIZE + 16,
+    gpio_config_t io_conf = {
+        .pin_bit_mask = (1ULL << gpio_num),
+        .mode = GPIO_MODE_OUTPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE,
     };
-    ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO));
-
-    spi_device_interface_config_t devcfg = {
-        .clock_speed_hz = 2500000, /* 2.5 MHz -> 400ns/SPI-bit -> exact 400/800ns & 800/400ns WS2812B */
-        .mode = 0,
-        .spics_io_num = -1,
-        .queue_size = 1,
-    };
-    ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devcfg, &s_strip_spi));
-
-    s_spi_dma_buf = heap_caps_calloc(1, WS2812_SPI_BUF_SIZE, MALLOC_CAP_DMA);
-    if (!s_spi_dma_buf) {
-        return ESP_ERR_NO_MEM;
-    }
+    ESP_ERROR_CHECK(gpio_config(&io_conf));
+    gpio_set_level(gpio_num, 0);
+    gpio_set_drive_capability(gpio_num, GPIO_DRIVE_CAP_3); /* Max drive strength for 30-LED strip DIN */
+    esp_pm_lock_create(ESP_PM_CPU_FREQ_MAX, 0, "ws2812_bb", &s_ws2812_pm_lock);
     return ESP_OK;
 }
 
-static void ws2812_strip_spi_flush_locked(void)
+static void IRAM_ATTR ws2812_bitbang_tx(int gpio_num, const uint8_t *buf, size_t len)
 {
-    if (!s_strip_spi || !s_spi_dma_buf) return;
+    uint32_t cpu_mhz = esp_rom_get_cpu_ticks_per_us();
+    uint32_t t0h = (cpu_mhz * 400) / 1000;   /* 400ns */
+    uint32_t t1h = (cpu_mhz * 800) / 1000;   /* 800ns */
+    uint32_t ttot = (cpu_mhz * 1250) / 1000; /* 1250ns (800 kHz) */
+    uint32_t pin_mask = 1UL << gpio_num;
 
-    memset(s_spi_dma_buf, 0, WS2812_SPI_PRE_ZEROS);
-    uint8_t *dst = s_spi_dma_buf + WS2812_SPI_PRE_ZEROS;
-    for (int i = 0; i < AQUA_WS2812_NUM_LEDS * 3; i++) {
-        ws2812_encode_byte_spi(s_strip_buf[i], dst);
-        dst += 3;
+    portENTER_CRITICAL(&s_ws2812_spinlock);
+    for (size_t i = 0; i < len; i++) {
+        uint8_t byte = buf[i];
+        for (int bit = 7; bit >= 0; bit--) {
+            uint32_t start = esp_cpu_get_cycle_count();
+            GPIO.out_w1ts.val = pin_mask;
+            uint32_t high_ticks = (byte & (1U << bit)) ? t1h : t0h;
+            while ((esp_cpu_get_cycle_count() - start) < high_ticks) {}
+            GPIO.out_w1tc.val = pin_mask;
+            while ((esp_cpu_get_cycle_count() - start) < ttot) {}
+        }
     }
-    memset(dst, 0, WS2812_SPI_POST_ZEROS);
+    portEXIT_CRITICAL(&s_ws2812_spinlock);
+}
 
-    spi_transaction_t t = {
-        .length = WS2812_SPI_BUF_SIZE * 8,
-        .tx_buffer = s_spi_dma_buf,
-    };
-    spi_device_transmit(s_strip_spi, &t);
+static void ws2812_strip_flush_locked(void)
+{
+    if (s_ws2812_pm_lock) esp_pm_lock_acquire(s_ws2812_pm_lock);
+    ws2812_bitbang_tx(AQUA_WS2812_STRIP_GPIO, s_strip_buf, sizeof(s_strip_buf));
+    esp_rom_delay_us(300); /* >=280us WS2812B-V5 reset/latch */
+    if (s_ws2812_pm_lock) esp_pm_lock_release(s_ws2812_pm_lock);
 }
 
 static esp_err_t ws2812_channel_init(int gpio_num, rmt_channel_handle_t *out_chan, rmt_encoder_handle_t *out_enc)
@@ -275,13 +267,13 @@ static void ws2812_write_instant(uint8_t r, uint8_t g, uint8_t b)
     s_cur_g = g;
     s_cur_b = b;
 
-    /* 1. Drive external WS2812B 5V Strip on GPIO 4 via Hardware SPI2 GDMA (GRB byte order) */
+    /* 1. Drive external WS2812B 5V Strip on GPIO 4 via IRAM Bit-Bang (GRB byte order) */
     for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
         s_strip_buf[i * 3 + 0] = g;
         s_strip_buf[i * 3 + 1] = r;
         s_strip_buf[i * 3 + 2] = b;
     }
-    ws2812_strip_spi_flush_locked();
+    ws2812_strip_flush_locked();
 
     /* 2. Mirror same color to onboard WS2812 on GPIO 8 ONLY when network indicator is idle */
     if (g_net_ind_state == AQUA_NET_IND_NONE && s_board_chan && s_board_encoder) {
@@ -309,7 +301,7 @@ static void ws2812_board_write(uint8_t r, uint8_t g, uint8_t b)
     if (s_led_mutex) xSemaphoreGive(s_led_mutex);
 }
 
-/* Flush per-pixel s_strip_buf[] to GPIO 4 via SPI2 GDMA and mirror a representative color to GPIO 8 */
+/* Flush per-pixel s_strip_buf[] to GPIO 4 via IRAM Bit-Bang and mirror a representative color to GPIO 8 */
 static void ws2812_flush_frame(uint8_t mirror_r, uint8_t mirror_g, uint8_t mirror_b)
 {
     if (s_led_mutex) xSemaphoreTake(s_led_mutex, portMAX_DELAY);
@@ -318,7 +310,7 @@ static void ws2812_flush_frame(uint8_t mirror_r, uint8_t mirror_g, uint8_t mirro
     s_cur_g = mirror_g;
     s_cur_b = mirror_b;
 
-    ws2812_strip_spi_flush_locked();
+    ws2812_strip_flush_locked();
 
     if (g_net_ind_state == AQUA_NET_IND_NONE && s_board_chan && s_board_encoder) {
         rmt_transmit_config_t tx_cfg = { .loop_count = 0 };
@@ -762,10 +754,10 @@ void app_driver_init(void)
     ESP_LOGI(TAG, "Physical buttons ready (debounced): BOOT=GPIO%d (Power/Reset), Ext1=GPIO%d (Mode/Effect), Ext2=GPIO%d (Bright/Long-Press Power)",
              LIGHT_BUTTON_GPIO, AQUA_BTN_MODE_GPIO, AQUA_BTN_BRIGHT_GPIO);
 
-    /* Initialize External WS2812B 5V Strip (GPIO 4 via Hardware SPI2 GDMA) + Onboard Mirror (GPIO 8) */
-    ESP_ERROR_CHECK(ws2812_strip_spi_init(AQUA_WS2812_STRIP_GPIO));
+    /* Initialize External WS2812B 5V Strip (GPIO 4 via IRAM Bit-Bang NEO_KHZ800) + Onboard Mirror (GPIO 8) */
+    ESP_ERROR_CHECK(ws2812_strip_gpio_init(AQUA_WS2812_STRIP_GPIO));
     ESP_ERROR_CHECK(ws2812_channel_init(LIGHT_GPIO_WS2812, &s_board_chan, &s_board_encoder));
-    ESP_LOGI(TAG, "WS2812B 5V Strip initialized via SPI2 GDMA (DIN=GPIO%d, %d LEDs) + Onboard Mirror (GPIO%d)",
+    ESP_LOGI(TAG, "WS2812B 5V Strip initialized via IRAM Bit-Bang (DIN=GPIO%d, %d LEDs) + Onboard Mirror (GPIO%d)",
              AQUA_WS2812_STRIP_GPIO, AQUA_WS2812_NUM_LEDS, LIGHT_GPIO_WS2812);
 
     app_light_set_power(g_output_state);
