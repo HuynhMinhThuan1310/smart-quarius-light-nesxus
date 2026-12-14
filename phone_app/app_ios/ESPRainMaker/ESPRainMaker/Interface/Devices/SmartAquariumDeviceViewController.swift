@@ -1660,9 +1660,15 @@ private struct LiveOtaUpdateSheetView: View {
                         self.pollTimer = nil
                         self.isUpdating = false
                         self.otaAvailable = false
+                        if !self.newFwVersion.isEmpty {
+                            self.vm.fwVersion = self.newFwVersion
+                        }
                         self.statusTitle = "✅ Cập nhật thành công lên \(self.newFwVersion)!"
                         self.statusColor = NexusColors.emerald
                         self.statusDetail = info.isEmpty ? "Đèn đã nháy Xanh ngọc xác nhận và đang khởi động lại sang phân vùng mới." : info
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 8.0) {
+                            self.vm.refreshNodeInfo()
+                        }
                     } else if st.contains("fail") || st.contains("reject") {
                         self.pollTimer?.invalidate()
                         self.pollTimer = nil

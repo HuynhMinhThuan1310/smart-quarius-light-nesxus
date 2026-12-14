@@ -11,6 +11,7 @@
 #include "freertos/event_groups.h"
 
 #include "esp_system.h"
+#include "esp_app_desc.h"
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_event.h"
@@ -44,10 +45,12 @@ static const char *TAG = "smart_aquarium";
 
 esp_rmaker_device_t *light_device;
 
-/* 24/7 Network Self-Healing State (Backup DNS + Wi-Fi Watchdog) */
+/* 24/7 Network Self-Healing State (Backup DNS + Wi-Fi Watchdog + Post-OTA Init Guard) */
 static bool s_wifi_has_ip = false;
 static bool s_mqtt_connected = false;
+static bool s_rmaker_started = false;
 static int s_mqtt_down_sec = 0;
+static int s_rmaker_stuck_sec = 0;
 
 /* Configure backup public DNS (8.8.8.8 & 1.1.1.1) so router DNS stalls never block AWS MQTT */
 static void aqua_apply_backup_dns(void)
@@ -111,6 +114,12 @@ static void aqua_net_event_handler(void *arg, esp_event_base_t event_base,
             s_mqtt_down_sec = 0;
         } else if (event_id == RMAKER_MQTT_EVENT_DISCONNECTED) {
             s_mqtt_connected = false;
+        }
+    } else if (event_base == RMAKER_EVENT) {
+        if (event_id == RMAKER_EVENT_STARTED) {
+            s_rmaker_started = true;
+            s_rmaker_stuck_sec = 0;
+            ESP_LOGI(TAG, "RainMaker fully started (config reported + params MQTT ready)");
         }
     } else if (event_base == RMAKER_OTA_EVENT) {
         if (event_id == RMAKER_OTA_EVENT_STARTING || event_id == RMAKER_OTA_EVENT_IN_PROGRESS) {
@@ -204,6 +213,7 @@ void app_main(void)
     esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
     esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &aqua_net_event_handler, NULL);
     esp_event_handler_register(RMAKER_COMMON_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
+    esp_event_handler_register(RMAKER_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
     esp_event_handler_register(RMAKER_OTA_EVENT, ESP_EVENT_ANY_ID, &aqua_net_event_handler, NULL);
 
     /* 5. Initialize ESP RainMaker Agent */
@@ -368,6 +378,24 @@ void app_main(void)
             s_mqtt_down_sec = 0;
         }
 
+        /* Post-OTA / Post-Boot RainMaker Init Guard:
+         * If MQTT is connected (and not in BLE provisioning) but RMAKER_EVENT_STARTED
+         * hasn't fired (config not reported / params MQTT not initialized), retry reporting
+         * at 30s and perform a clean reboot at 75s so OTA updates always recover automatically. */
+        if (!s_is_provisioning && s_mqtt_connected && !s_rmaker_started) {
+            s_rmaker_stuck_sec += 5;
+            if (s_rmaker_stuck_sec == 30) {
+                ESP_LOGW(TAG, "RainMaker config/params not ready 30s after MQTT connect -> forcing node details report");
+                esp_rmaker_report_node_details();
+            } else if (s_rmaker_stuck_sec >= 75) {
+                ESP_LOGW(TAG, "RainMaker params MQTT still not initialized after 75s -> clean auto-reboot");
+                vTaskDelay(pdMS_TO_TICKS(500));
+                esp_restart();
+            }
+        } else {
+            s_rmaker_stuck_sec = 0;
+        }
+
         /* Update telemetry locally every 30s (0 MQTT budget for Local LAN),
          * and only publish to Cloud MQTT every 120s or when photoperiod text changes */
         static char last_photo_buf[32] = "";
@@ -411,13 +439,14 @@ void app_main(void)
         struct tm ti = {0};
         time(&now_t);
         localtime_r(&now_t, &ti);
+        const char *fw_ver = esp_app_get_description()->version;
         if (ti.tm_year >= (2020 - 1900)) {
-            ESP_LOGI(TAG, "[%02d] [Aquarium v1.1] Time=%02d:%02d:%02d | Mode=%s | Effect=%s | Auto24h=%s",
-                     i++, ti.tm_hour, ti.tm_min, ti.tm_sec,
+            ESP_LOGI(TAG, "[%02d] [Aquarium v%s] Time=%02d:%02d:%02d | Mode=%s | Effect=%s | Auto24h=%s",
+                     i++, fw_ver, ti.tm_hour, ti.tm_min, ti.tm_sec,
                      app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
         } else {
-            ESP_LOGI(TAG, "[%02d] [Aquarium v1.1] Time=SYNCING | Mode=%s | Effect=%s | Auto24h=%s",
-                     i++, app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
+            ESP_LOGI(TAG, "[%02d] [Aquarium v%s] Time=SYNCING | Mode=%s | Effect=%s | Auto24h=%s",
+                     i++, fw_ver, app_light_get_mode(), app_light_get_effect(), app_light_get_auto_cycle() ? "ON" : "OFF");
         }
         vTaskDelay(pdMS_TO_TICKS(5000));
     }

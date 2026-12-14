@@ -1766,6 +1766,9 @@ public class EspDeviceActivity extends AppCompatActivity {
                     otaHandler.post(() -> {
                         if (!dialogAlive[0]) return;
                         if (st.contains("success")) {
+                            if (pendingNewVer[0] != null && !pendingNewVer[0].isEmpty()) {
+                                tvCurrent.setText("Phiên bản hiện tại: " + pendingNewVer[0] + "  •  Dual OTA (ota_0 / ota_1)");
+                            }
                             tvStatus.setText("✅ Cập nhật thành công! Thiết bị đang khởi động lại sang " + (pendingNewVer[0] != null ? pendingNewVer[0] : "bản mới") + ".");
                             tvStatus.setTextColor(Color.parseColor("#10B981"));
                             tvDetail.setText(info.isEmpty() ? "Dual-OTA đã hoàn tất. Đèn sẽ nháy Xanh ngọc rồi khởi động lại." : info);
