@@ -1768,11 +1768,20 @@ public class EspDeviceActivity extends AppCompatActivity {
                         if (st.contains("success")) {
                             if (pendingNewVer[0] != null && !pendingNewVer[0].isEmpty()) {
                                 tvCurrent.setText("Phiên bản hiện tại: " + pendingNewVer[0] + "  •  Dual OTA (ota_0 / ota_1)");
+                                if (espApp.nodeMap.containsKey(nodeId)) {
+                                    espApp.nodeMap.get(nodeId).setFwVersion(pendingNewVer[0].replaceFirst("^[vV]", ""));
+                                }
                             }
-                            tvStatus.setText("✅ Cập nhật thành công! Thiết bị đang khởi động lại sang " + (pendingNewVer[0] != null ? pendingNewVer[0] : "bản mới") + ".");
+                            espApp.localDeviceMap.remove(nodeId);
+                            tvStatus.setText("✅ Cập nhật thành công lên " + (pendingNewVer[0] != null ? pendingNewVer[0] : "bản mới") + "!");
                             tvStatus.setTextColor(Color.parseColor("#10B981"));
-                            tvDetail.setText(info.isEmpty() ? "Dual-OTA đã hoàn tất. Đèn sẽ nháy Xanh ngọc rồi khởi động lại." : info);
+                            tvDetail.setText("Đèn đã nháy Xanh ngọc và đang khởi động lại (~15 giây). Sau đó bạn có thể điều khiển tiếp bình thường.");
                             btnRecheck.setEnabled(true);
+                            otaHandler.postDelayed(() -> {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    getNodeDetails();
+                                }
+                            }, 18000);
                         } else if (st.contains("fail") || st.contains("reject")) {
                             tvStatus.setText("❌ Cập nhật OTA thất bại (" + st + ")");
                             tvStatus.setTextColor(Color.parseColor("#EF4444"));

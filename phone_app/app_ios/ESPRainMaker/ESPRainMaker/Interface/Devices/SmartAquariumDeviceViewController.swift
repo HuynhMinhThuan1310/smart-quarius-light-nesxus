@@ -1664,14 +1664,19 @@ private struct LiveOtaUpdateSheetView: View {
                         if !self.newFwVersion.isEmpty {
                             self.vm.fwVersion = self.newFwVersion
                         }
+                        User.shared.localServices.removeValue(forKey: nodeId)
                         self.statusTitle = "✅ Cập nhật thành công lên \(self.newFwVersion)!"
                         self.statusColor = NexusColors.emerald
-                        self.statusDetail = info.isEmpty ? "Đèn đã nháy Xanh ngọc xác nhận và đang khởi động lại sang phân vùng mới." : info
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 12.0) {
-                            self.vm.refreshNodeInfo()
+                        self.statusDetail = "Đèn đã nháy Xanh ngọc và đang khởi động lại sang \(self.newFwVersion) (~15 giây). Sau đó bạn có thể điều khiển tiếp bình thường."
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 16.0) {
+                            self.vm.refreshNodeInfo {
+                                self.vm.refreshParams(force: true)
+                            }
                         }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 30.0) {
-                            self.vm.refreshNodeInfo()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 26.0) {
+                            self.vm.refreshNodeInfo {
+                                self.vm.refreshParams(force: true)
+                            }
                         }
                     } else if st.contains("fail") || st.contains("reject") {
                         self.pollTimer?.invalidate()

@@ -25,12 +25,20 @@
 #define INSIGHTS_TOPIC_SUFFIX       "diagnostics/from-node"
 #define INSIGHTS_TOPIC_RULE         "insights_message_delivery"
 
+static volatile bool s_rmaker_started = false;
+
 static int app_insights_data_send(void *data, size_t len)
 {
     char topic[128];
     int msg_id = -1;
     if (data == NULL) {
         return 0;
+    }
+    /* Do not publish Insights metadata/data over MQTT until RainMaker has finished
+     * reporting node/config (new OTA fw_version) and initializing params MQTT.
+     * Prevents Insights metadata sync from contending with post-OTA RainMaker boot. */
+    if (!s_rmaker_started) {
+        return -1;
     }
     char *node_id = esp_rmaker_get_node_id();
     if (!node_id) {
@@ -45,6 +53,14 @@ static int app_insights_data_send(void *data, size_t len)
     esp_rmaker_create_mqtt_topic(topic, sizeof(topic), INSIGHTS_TOPIC_SUFFIX, INSIGHTS_TOPIC_RULE);
     esp_rmaker_mqtt_publish(topic, data, len, RMAKER_MQTT_QOS1, &msg_id);
     return msg_id;
+}
+
+static void rmaker_started_event_handler(void* arg, esp_event_base_t event_base,
+                                         int32_t event_id, void* event_data)
+{
+    if (event_base == RMAKER_EVENT && event_id == RMAKER_EVENT_STARTED) {
+        s_rmaker_started = true;
+    }
 }
 
 static void rmaker_common_event_handler(void* arg, esp_event_base_t event_base,
@@ -103,6 +119,7 @@ esp_err_t app_insights_enable(void)
     esp_insights_transport_register(&transport);
 
     esp_event_handler_register(RMAKER_COMMON_EVENT, ESP_EVENT_ANY_ID, rmaker_common_event_handler, NULL);
+    esp_event_handler_register(RMAKER_EVENT, RMAKER_EVENT_STARTED, rmaker_started_event_handler, NULL);
 
     esp_insights_config_t config = {
         .log_type = APP_INSIGHTS_LOG_TYPE,
