@@ -84,7 +84,11 @@ extension AppDelegate {
         let notificationHandler = ESPNotificationHandler(userInfo)
         // Update data if event is related with node connection.
         notificationHandler.updateData()
-        completionHandler([.alert, .badge, .sound])
+        if #available(iOS 14.0, *) {
+            completionHandler([.banner, .list, .badge, .sound])
+        } else {
+            completionHandler([.alert, .badge, .sound])
+        }
     }
 
 }
