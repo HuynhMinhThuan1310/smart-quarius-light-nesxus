@@ -20,6 +20,32 @@ import AVFoundation
 import Speech
 import SwiftUI
 import UIKit
+import UserNotifications
+
+// MARK: - Local Notification Helper (Works on Free Apple ID / Personal Team — No $99 APNs needed)
+
+private enum NexusLocalNotifier {
+    static var notifiedOtaJobIds: Set<String> = []
+    static var notifiedAlgaeDateKey: String = ""
+
+    static func requestPermissionIfNeeded() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+    }
+
+    static func send(id: String, title: String, body: String) {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.4, repeats: false)
+            let req = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+            center.add(req, withCompletionHandler: nil)
+        }
+    }
+}
 
 // MARK: - Nexus Adaptive Day/Night Theme Tokens (synced 1:1 with Android DayNight colors.xml)
 
@@ -150,10 +176,12 @@ final class SmartAquariumViewModel: ObservableObject, ParamUpdateProtocol {
     var device: Device
     private var skipNextPoll = false
     private var toastWorkItem: DispatchWorkItem?
+    private var lastReportedOnlineState: Bool? = nil
     private var powerParamName = "Power"
 
     init(device: Device) {
         self.device = device
+        NexusLocalNotifier.requestPermissionIfNeeded()
         syncFromDevice()
         if eventLogHistory.isEmpty {
             recordEvent("Đồng bộ Telemetry ESP32-C3 (\(isPowerOn ? "Đang bật \(Int(brightness))%" : "Chế độ chờ"))")
@@ -194,7 +222,24 @@ final class SmartAquariumViewModel: ObservableObject, ParamUpdateProtocol {
 
     func syncFromDevice() {
         deviceName = device.getDeviceName() ?? device.name ?? "Đèn Hồ Cá Nexus"
-        isOnline = device.node?.isConnected ?? false
+        let newOnline = device.node?.isConnected ?? false
+        if let prevOnline = lastReportedOnlineState, prevOnline != newOnline {
+            if !newOnline {
+                NexusLocalNotifier.send(
+                    id: "nexus_offline_\(device.node?.node_id ?? "node")",
+                    title: "🔌 \(deviceName) bị mất kết nối",
+                    body: "Thiết bị đang Ngoại tuyến. Vui lòng kiểm tra nguồn điện hoặc Wi-Fi."
+                )
+            } else {
+                NexusLocalNotifier.send(
+                    id: "nexus_online_\(device.node?.node_id ?? "node")",
+                    title: "🟢 \(deviceName) đã kết nối lại",
+                    body: "Đèn hồ cá đã trực tuyến trở lại và sẵn sàng điều khiển."
+                )
+            }
+        }
+        lastReportedOnlineState = newOnline
+        isOnline = newOnline
         isLocalNetwork = device.node?.localNetwork ?? false
         supportsEncryption = device.node?.supportsEncryption ?? false
         if let fw = device.node?.info?.fw_version, !fw.isEmpty {
@@ -214,7 +259,10 @@ final class SmartAquariumViewModel: ObservableObject, ParamUpdateProtocol {
             } else if name == "auto 24h cycle" {
                 if let b = p.value as? Bool { isAutoCycleOn = b }
             } else if name == "lighting today" {
-                if let str = p.value as? String { lightingTodayText = str }
+                if let str = p.value as? String {
+                    lightingTodayText = str
+                    checkAlgaePhotoperiodAlert(str)
+                }
             } else if name == "esp insights" {
                 if let str = p.value as? String { insightsRaw = str }
             } else if name == "power mode" {
@@ -236,6 +284,22 @@ final class SmartAquariumViewModel: ObservableObject, ParamUpdateProtocol {
                     saturation = min(100, max(0, val))
                 }
             }
+        }
+    }
+
+    private func checkAlgaePhotoperiodAlert(_ photoText: String) {
+        guard let hRange = photoText.range(of: #"\d+(?=h)"#, options: .regularExpression),
+              let hours = Int(photoText[hRange]), hours >= 8 else { return }
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd"
+        let todayKey = df.string(from: Date())
+        if NexusLocalNotifier.notifiedAlgaeDateKey != todayKey {
+            NexusLocalNotifier.notifiedAlgaeDateKey = todayKey
+            NexusLocalNotifier.send(
+                id: "nexus_algae_\(todayKey)",
+                title: "⚠️ Cảnh báo rêu hại • \(deviceName)",
+                body: "Đèn đã chiếu sáng \(photoText) hôm nay. Nên tắt đèn hoặc chuyển sang Ánh trăng để hạn chế rêu hại."
+            )
         }
     }
 
@@ -1663,6 +1727,14 @@ private struct LiveOtaUpdateSheetView: View {
                     if !desc.isEmpty { detail += "\nGhi chú: \(desc)" }
                     detail += "\nBấm \"Cập nhật ngay\" để tải xuống ESP32-C3."
                     self.statusDetail = detail
+                    if !NexusLocalNotifier.notifiedOtaJobIds.contains(jobId) {
+                        NexusLocalNotifier.notifiedOtaJobIds.insert(jobId)
+                        NexusLocalNotifier.send(
+                            id: "nexus_ota_avail_\(jobId)",
+                            title: "🎉 Có bản cập nhật Firmware mới (\(verLabel))",
+                            body: "\(self.vm.deviceName) đã có phiên bản \(verLabel) sẵn sàng cập nhật qua OTA."
+                        )
+                    }
                 } else {
                     self.statusTitle = "✅ Thiết bị đang ở phiên bản mới nhất (\(self.displayCurrentFw))"
                     self.statusColor = NexusColors.emerald
@@ -1770,6 +1842,11 @@ private struct LiveOtaUpdateSheetView: View {
                     self.statusTitle = "✅ Cập nhật thành công lên \(targetVersion)! (100%)"
                     self.statusColor = NexusColors.emerald
                     self.statusDetail = "Đèn đã chuyển sang \(targetVersion), nháy Xanh ngọc xác nhận và sẵn sàng điều khiển ngay bây giờ."
+                    NexusLocalNotifier.send(
+                        id: "nexus_ota_done_\(targetVersion)",
+                        title: "✅ Cập nhật OTA thành công (\(targetVersion))",
+                        body: "\(self.vm.deviceName) đã chuyển sang \(targetVersion) và sẵn sàng điều khiển bình thường."
+                    )
                     self.vm.refreshParams(force: true)
                 } else if attempt < 18 {
                     self.otaProgress = min(98, max(self.otaProgress, 92 + attempt / 3))
