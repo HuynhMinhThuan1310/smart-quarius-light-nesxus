@@ -1766,22 +1766,59 @@ public class EspDeviceActivity extends AppCompatActivity {
                     otaHandler.post(() -> {
                         if (!dialogAlive[0]) return;
                         if (st.contains("success")) {
-                            if (pendingNewVer[0] != null && !pendingNewVer[0].isEmpty()) {
-                                tvCurrent.setText("Phiên bản hiện tại: " + pendingNewVer[0] + "  •  Dual OTA (ota_0 / ota_1)");
-                                if (espApp.nodeMap.containsKey(nodeId)) {
-                                    espApp.nodeMap.get(nodeId).setFwVersion(pendingNewVer[0].replaceFirst("^[vV]", ""));
-                                }
-                            }
                             espApp.localDeviceMap.remove(nodeId);
-                            tvStatus.setText("✅ Cập nhật thành công lên " + (pendingNewVer[0] != null ? pendingNewVer[0] : "bản mới") + "!");
-                            tvStatus.setTextColor(Color.parseColor("#10B981"));
-                            tvDetail.setText("Đèn đã nháy Xanh ngọc và đang khởi động lại (~15 giây). Sau đó bạn có thể điều khiển tiếp bình thường.");
-                            btnRecheck.setEnabled(true);
-                            otaHandler.postDelayed(() -> {
-                                if (!isFinishing() && !isDestroyed()) {
-                                    getNodeDetails();
-                                }
-                            }, 18000);
+                            String targetVer = (pendingNewVer[0] != null && !pendingNewVer[0].isEmpty()) ? pendingNewVer[0] : "bản mới";
+                            String targetClean = targetVer.replaceFirst("^[vV]", "").trim();
+                            tvStatus.setText("🔄 Đang khởi động lại sang " + targetVer + "...");
+                            tvStatus.setTextColor(cPrimary);
+                            tvDetail.setText("Đã tải xong firmware. Đang chờ đèn khởi động vào " + targetVer + " và kết nối lại Cloud (~15–20 giây)...");
+                            final int[] bootAttempt = {0};
+                            final Runnable[] verifyBootTask = new Runnable[1];
+                            verifyBootTask[0] = () -> {
+                                if (!dialogAlive[0]) return;
+                                new Thread(() -> {
+                                    try {
+                                        String cfgResp = performOtaHttpRequest("GET", baseApi + "/user/nodes/config?nodeid=" + nodeId, accessToken, null);
+                                        JSONObject cfgObj = new JSONObject(cfgResp);
+                                        JSONObject infoObj = cfgObj.optJSONObject("info");
+                                        String cloudFw = infoObj != null ? infoObj.optString("fw_version", "").trim() : "";
+                                        boolean matched = !targetClean.isEmpty() && cloudFw.equalsIgnoreCase(targetClean);
+                                        otaHandler.post(() -> {
+                                            if (!dialogAlive[0]) return;
+                                            if (matched) {
+                                                tvCurrent.setText("Phiên bản hiện tại: " + targetVer + "  •  Dual OTA (ota_0 / ota_1)");
+                                                if (espApp.nodeMap.containsKey(nodeId)) {
+                                                    espApp.nodeMap.get(nodeId).setFwVersion(cloudFw);
+                                                }
+                                                tvStatus.setText("✅ Cập nhật thành công lên " + targetVer + "!");
+                                                tvStatus.setTextColor(Color.parseColor("#10B981"));
+                                                tvDetail.setText("Đèn đã chuyển sang " + targetVer + ", nháy Xanh ngọc xác nhận và sẵn sàng điều khiển ngay bây giờ.");
+                                                btnRecheck.setEnabled(true);
+                                                getNodeDetails();
+                                            } else if (bootAttempt[0] < 18) {
+                                                bootAttempt[0]++;
+                                                otaHandler.postDelayed(verifyBootTask[0], 3000);
+                                            } else {
+                                                tvStatus.setText("⚠️ Đã tải xong " + targetVer + ", đang chờ đồng bộ");
+                                                tvStatus.setTextColor(Color.parseColor("#F59E0B"));
+                                                tvDetail.setText("Thiết bị đang hoàn tất khởi động lại. Bấm \"Kiểm tra lại\" sau vài giây.");
+                                                btnRecheck.setEnabled(true);
+                                            }
+                                        });
+                                    } catch (Exception ex) {
+                                        otaHandler.post(() -> {
+                                            if (!dialogAlive[0]) return;
+                                            if (bootAttempt[0] < 18) {
+                                                bootAttempt[0]++;
+                                                otaHandler.postDelayed(verifyBootTask[0], 3000);
+                                            } else {
+                                                btnRecheck.setEnabled(true);
+                                            }
+                                        });
+                                    }
+                                }).start();
+                            };
+                            otaHandler.postDelayed(verifyBootTask[0], 10000);
                         } else if (st.contains("fail") || st.contains("reject")) {
                             tvStatus.setText("❌ Cập nhật OTA thất bại (" + st + ")");
                             tvStatus.setTextColor(Color.parseColor("#EF4444"));

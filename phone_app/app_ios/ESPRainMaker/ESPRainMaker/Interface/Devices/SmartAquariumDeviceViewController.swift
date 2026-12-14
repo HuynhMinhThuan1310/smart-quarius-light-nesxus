@@ -1659,25 +1659,12 @@ private struct LiveOtaUpdateSheetView: View {
                     if st.contains("success") {
                         self.pollTimer?.invalidate()
                         self.pollTimer = nil
-                        self.isUpdating = false
                         self.otaAvailable = false
-                        if !self.newFwVersion.isEmpty {
-                            self.vm.fwVersion = self.newFwVersion
-                        }
                         User.shared.localServices.removeValue(forKey: nodeId)
-                        self.statusTitle = "✅ Cập nhật thành công lên \(self.newFwVersion)!"
-                        self.statusColor = NexusColors.emerald
-                        self.statusDetail = "Đèn đã nháy Xanh ngọc và đang khởi động lại sang \(self.newFwVersion) (~15 giây). Sau đó bạn có thể điều khiển tiếp bình thường."
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 16.0) {
-                            self.vm.refreshNodeInfo {
-                                self.vm.refreshParams(force: true)
-                            }
-                        }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 26.0) {
-                            self.vm.refreshNodeInfo {
-                                self.vm.refreshParams(force: true)
-                            }
-                        }
+                        self.statusTitle = "🔄 Đang khởi động lại sang \(self.newFwVersion)..."
+                        self.statusColor = NexusColors.primary
+                        self.statusDetail = "Đã tải xong firmware. Đang chờ đèn khởi động vào \(self.newFwVersion) và kết nối lại Cloud (~15–20 giây)..."
+                        self.waitForNewFirmwareBoot(nodeId: nodeId, targetVersion: self.newFwVersion, attempt: 0)
                     } else if st.contains("fail") || st.contains("reject") {
                         self.pollTimer?.invalidate()
                         self.pollTimer = nil
@@ -1689,6 +1676,39 @@ private struct LiveOtaUpdateSheetView: View {
                         self.statusTitle = "⬇️ Đang tải & ghi Firmware \(self.newFwVersion)..."
                         self.statusDetail = info.isEmpty ? "Đèn đang thở màu Tím chậm — không rút nguồn điện." : info
                     }
+                }
+            }
+        }
+    }
+
+    private func normalizedVer(_ v: String) -> String {
+        let trimmed = v.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("v") || trimmed.hasPrefix("V") {
+            return String(trimmed.dropFirst())
+        }
+        return trimmed
+    }
+
+    private func waitForNewFirmwareBoot(nodeId: String, targetVersion: String, attempt: Int) {
+        let targetClean = normalizedVer(targetVersion)
+        let delay: Double = (attempt == 0) ? 10.0 : 3.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            self.vm.refreshNodeInfo {
+                let currentClean = self.normalizedVer(self.vm.fwVersion)
+                let matched = !targetClean.isEmpty && currentClean == targetClean
+                if matched {
+                    self.isUpdating = false
+                    self.statusTitle = "✅ Cập nhật thành công lên \(targetVersion)!"
+                    self.statusColor = NexusColors.emerald
+                    self.statusDetail = "Đèn đã chuyển sang \(targetVersion), nháy Xanh ngọc xác nhận và sẵn sàng điều khiển ngay bây giờ."
+                    self.vm.refreshParams(force: true)
+                } else if attempt < 18 {
+                    self.waitForNewFirmwareBoot(nodeId: nodeId, targetVersion: targetVersion, attempt: attempt + 1)
+                } else {
+                    self.isUpdating = false
+                    self.statusTitle = "⚠️ Đã tải xong \(targetVersion), đang chờ đồng bộ"
+                    self.statusColor = Color(hex: 0xF59E0B)
+                    self.statusDetail = "Thiết bị đang hoàn tất khởi động lại. Bấm \"Kiểm tra lại\" sau vài giây để cập nhật phiên bản."
                 }
             }
         }

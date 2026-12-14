@@ -119,15 +119,16 @@ static void aqua_net_event_handler(void *arg, esp_event_base_t event_base,
         if (event_id == RMAKER_EVENT_STARTED) {
             s_rmaker_started = true;
             s_rmaker_stuck_sec = 0;
-            ESP_LOGI(TAG, "RainMaker fully started (config reported + params MQTT ready)");
+            ESP_LOGI(TAG, "RainMaker fully started (config reported + params MQTT ready) -> Emerald ready pulse");
+            app_light_set_net_indicator(AQUA_NET_IND_CONNECTED_FLASH);
         }
     } else if (event_base == RMAKER_OTA_EVENT) {
         if (event_id == RMAKER_OTA_EVENT_STARTING || event_id == RMAKER_OTA_EVENT_IN_PROGRESS) {
             ESP_LOGI(TAG, "OTA update in progress -> Slow Violet breathing indicator");
             app_light_set_net_indicator(AQUA_NET_IND_OTA_UPDATING);
         } else if (event_id == RMAKER_OTA_EVENT_SUCCESSFUL) {
-            ESP_LOGI(TAG, "OTA update successful -> Emerald confirmation pulse before reboot");
-            app_light_set_net_indicator(AQUA_NET_IND_CONNECTED_FLASH);
+            ESP_LOGI(TAG, "OTA download complete -> Keeping Violet breathing until new firmware boots & is ready");
+            app_light_set_net_indicator(AQUA_NET_IND_OTA_UPDATING);
         } else if (event_id == RMAKER_OTA_EVENT_FAILED || event_id == RMAKER_OTA_EVENT_REJECTED || event_id == RMAKER_OTA_EVENT_DELAYED) {
             ESP_LOGW(TAG, "OTA ended without update -> Restoring normal aquarium lighting");
             app_light_set_net_indicator(AQUA_NET_IND_NONE);
