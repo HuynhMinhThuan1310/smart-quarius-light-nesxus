@@ -344,15 +344,13 @@ class NodeDetailsViewController: UIViewController {
             DispatchQueue.main.async {
                 self.loadingIndicator.isHidden = true
                 self.loadingLabel.isHidden = true
+                if error != nil {
+                    Utility.showToastMessage(view: self.view, message: "Unable to update current node details with error:\(error!.description).")
+                    return
+                }
+                self.createDataSource()
+                self.tableView.reloadData()
             }
-            if error != nil {
-                // Unable to collect sharing information for this particular node.
-                Utility.showToastMessage(view: self.view, message: "Unable to update current node details with error:\(error!.description).")
-                return
-            }
-            // Navigate to node details view controller
-            self.createDataSource()
-            self.tableView.reloadData()
         }
     }
 

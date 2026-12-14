@@ -56,9 +56,9 @@ class NodeSharingManager {
                 return
             }
             let node_info = node_sharing[0]
-            if let users = node_info["users"] as? [String: [String]] {
-                node.primary = users["primary"]
-                node.secondary = users["secondary"]
+            if let users = node_info["users"] as? [String: Any] {
+                node.primary = users["primary"] as? [String]
+                node.secondary = users["secondary"] as? [String]
             }
             completionHandler(nil)
             return
