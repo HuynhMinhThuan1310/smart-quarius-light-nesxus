@@ -97,15 +97,18 @@ private let aquariumModes: [AquaChipOption] = [
     AquaChipOption(id: "acclimation", label: "💧 Thích nghi", paramValue: "Acclimation")
 ]
 
-private let aquariumEffects: [AquaChipOption] = [
+private let aquariumColorEffects: [AquaChipOption] = [
     AquaChipOption(id: "static", label: "💡 Tĩnh", paramValue: "Static"),
-    AquaChipOption(id: "shimmer", label: "🌊 Sóng nước", paramValue: "Water Shimmer"),
+    AquaChipOption(id: "shimmer", label: "💧 Sóng nước", paramValue: "Water Shimmer"),
     AquaChipOption(id: "cloud", label: "☁️ Mây trôi", paramValue: "Cloud Passing"),
+    AquaChipOption(id: "sparkle", label: "✨ Lấp lánh", paramValue: "Starlight Sparkle")
+]
+
+private let aquariumNatureScenes: [AquaChipOption] = [
     AquaChipOption(id: "storm", label: "⛈️ Mưa giông", paramValue: "Thunderstorm"),
-    AquaChipOption(id: "rainbow", label: "🌈 Cầu vồng", paramValue: "Rainbow Flow"),
     AquaChipOption(id: "ocean", label: "🌊 Đại dương", paramValue: "Ocean Wave"),
     AquaChipOption(id: "sunset", label: "🌅 Hoàng hôn", paramValue: "Sunset Glow"),
-    AquaChipOption(id: "sparkle", label: "✨ Lấp lánh", paramValue: "Starlight Sparkle")
+    AquaChipOption(id: "rainbow", label: "🌈 Cầu vồng", paramValue: "Rainbow Flow")
 ]
 
 // MARK: - ViewModel
@@ -902,14 +905,14 @@ struct SmartAquariumControlView: View {
 
             Rectangle().fill(NexusColors.divider).frame(height: 1)
 
-            // WS2812B Natural Effects
-            Text("Hiệu ứng tự nhiên (WS2812B)")
+            // Row 1: Modulation effects (follow current Mode color)
+            Text("Hiệu ứng theo màu đèn")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(NexusColors.textPrimary)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(aquariumEffects) { effect in
+                    ForEach(aquariumColorEffects) { effect in
                         let isSelected = vm.selectedEffect.caseInsensitiveCompare(effect.paramValue) == .orderedSame
                         Button(action: {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -918,7 +921,38 @@ struct SmartAquariumControlView: View {
                             Text(effect.label)
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundColor(isSelected ? NexusColors.accentCyan : NexusColors.textSecondary)
-                                .padding(.horizontal, 12)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(isSelected ? NexusColors.chipActiveBg : NexusColors.chipInactiveBg)
+                                .clipShape(Capsule())
+                                .overlay(
+                                    Capsule()
+                                        .stroke(isSelected ? NexusColors.primary : NexusColors.chipInactiveBorder, lineWidth: isSelected ? 1.2 : 1)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            // Row 2: Nature scenes (dedicated color palette, follows Brightness)
+            Text("Cảnh sắc thiên nhiên")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(NexusColors.textPrimary)
+                .padding(.top, 2)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(aquariumNatureScenes) { effect in
+                        let isSelected = vm.selectedEffect.caseInsensitiveCompare(effect.paramValue) == .orderedSame
+                        Button(action: {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            vm.selectLightEffect(effect.paramValue)
+                        }) {
+                            Text(effect.label)
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(isSelected ? NexusColors.accentCyan : NexusColors.textSecondary)
+                                .padding(.horizontal, 11)
                                 .padding(.vertical, 7)
                                 .background(isSelected ? NexusColors.chipActiveBg : NexusColors.chipInactiveBg)
                                 .clipShape(Capsule())
