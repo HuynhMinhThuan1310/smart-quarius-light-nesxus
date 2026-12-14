@@ -1523,6 +1523,40 @@ private struct LiveOtaUpdateSheetView: View {
         }
     }
 
+    private func authorizedOtaRequest(urlStr: String, method: String, body: [String: Any]? = nil, completion: @escaping (Data?, String?) -> Void) {
+        ESPExtendUserSessionWorker().checkUserSession { accessToken, _ in
+            guard let token = accessToken, !token.isEmpty else {
+                completion(nil, "Phiên đăng nhập Cloud đã hết hạn. Vui lòng đăng nhập lại.")
+                return
+            }
+            guard let url = URL(string: urlStr) else {
+                completion(nil, "URL OTA không hợp lệ.")
+                return
+            }
+            var req = URLRequest(url: url)
+            req.httpMethod = method
+            req.timeoutInterval = 15
+            req.setValue(token, forHTTPHeaderField: "Authorization")
+            req.setValue("application/json", forHTTPHeaderField: "Accept")
+            if let body = body, let jsonData = try? JSONSerialization.data(withJSONObject: body) {
+                req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                req.httpBody = jsonData
+            }
+            URLSession.shared.dataTask(with: req) { data, response, error in
+                if let error = error {
+                    completion(nil, error.localizedDescription)
+                    return
+                }
+                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                    let msg = data.flatMap { String(data: $0, encoding: .utf8) } ?? "HTTP \(http.statusCode)"
+                    completion(nil, "HTTP \(http.statusCode): \(msg)")
+                    return
+                }
+                completion(data, nil)
+            }.resume()
+        }
+    }
+
     private func checkOtaUpdate() {
         guard let nodeId = vm.device.node?.node_id, !nodeId.isEmpty else {
             statusTitle = "⚠️ Không xác định được Node ID"
@@ -1536,13 +1570,13 @@ private struct LiveOtaUpdateSheetView: View {
         statusColor = NexusColors.textPrimary
 
         let url = "\(baseApiURL)/user/nodes/otaupdate?node_id=\(nodeId)"
-        ESPAPIManager().genericAuthorizedDataRequest(url: url, parameter: nil, method: .get) { data, error in
+        authorizedOtaRequest(urlStr: url, method: "GET") { data, errMsg in
             DispatchQueue.main.async {
                 self.isLoading = false
-                if let error = error {
+                if let errMsg = errMsg {
                     self.statusTitle = "⚠️ Không thể kiểm tra bản cập nhật"
                     self.statusColor = Color(hex: 0xF59E0B)
-                    self.statusDetail = "Kiểm tra kết nối Internet của điện thoại (\(error.localizedDescription))."
+                    self.statusDetail = errMsg
                     return
                 }
                 guard let data = data,
@@ -1552,21 +1586,30 @@ private struct LiveOtaUpdateSheetView: View {
                     self.statusDetail = "Chưa có bản cập nhật mới nào chờ phê duyệt trên Dashboard."
                     return
                 }
-                let available = (json["ota_available"] as? Bool) ?? false
+                let availBool = (json["ota_available"] as? Bool)
+                    ?? ((json["ota_available"] as? NSNumber)?.boolValue)
+                    ?? ((json["ota_available"] as? String)?.lowercased() == "true")
+                let statusStr = ((json["status"] as? String) ?? "").lowercased()
                 let fw = (json["fw_version"] as? String) ?? ""
-                let jobId = (json["ota_job_id"] as? String) ?? ""
+                let jobId = (json["ota_job_id"] as? String) ?? (json["job_id"] as? String) ?? ""
+                let desc = ((json["description"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let sizeBytes = (json["file_size"] as? NSNumber)?.doubleValue ?? 0
-                let sizeStr = sizeBytes > 0 ? String(format: "%.2f MB", sizeBytes / (1024.0 * 1024.0)) : "~1.7 MB"
+                let sizeStr = sizeBytes > 0 ? String(format: "%.2f MB", sizeBytes / (1024.0 * 1024.0)) : ""
 
-                if available && !jobId.isEmpty {
-                    let verLabel = (fw.hasPrefix("v") || fw.hasPrefix("V")) ? fw : "v\(fw)"
+                let isReady = (availBool || statusStr == "available" || !fw.isEmpty) && !jobId.isEmpty
+                if isReady {
+                    let verLabel = fw.isEmpty ? "bản mới" : ((fw.hasPrefix("v") || fw.hasPrefix("V")) ? fw : "v\(fw)")
                     self.otaAvailable = true
                     self.newFwVersion = verLabel
                     self.otaJobId = jobId
                     self.fileSizeText = sizeStr
                     self.statusTitle = "🎉 Đã có phiên bản mới: \(verLabel)"
                     self.statusColor = NexusColors.emerald
-                    self.statusDetail = "Hiện tại: \(self.displayCurrentFw) → Mới: \(verLabel) (\(sizeStr)). Bấm \"Cập nhật ngay\" để xác nhận tải xuống ESP32-C3."
+                    var detail = "Phiên bản hiện tại: \(self.displayCurrentFw)  →  Mới: \(verLabel)"
+                    if !sizeStr.isEmpty { detail += " (\(sizeStr))" }
+                    if !desc.isEmpty { detail += "\nGhi chú: \(desc)" }
+                    detail += "\nBấm \"Cập nhật ngay\" để tải xuống ESP32-C3."
+                    self.statusDetail = detail
                 } else {
                     self.statusTitle = "✅ Thiết bị đang ở phiên bản mới nhất (\(self.displayCurrentFw))"
                     self.statusColor = NexusColors.emerald
@@ -1585,13 +1628,13 @@ private struct LiveOtaUpdateSheetView: View {
 
         let url = "\(baseApiURL)/user/nodes/otaupdate"
         let params: [String: Any] = ["node_id": nodeId, "ota_job_id": otaJobId]
-        ESPAPIManager().genericAuthorizedDataRequest(url: url, parameter: params, method: .post) { _, error in
+        authorizedOtaRequest(urlStr: url, method: "POST", body: params) { _, errMsg in
             DispatchQueue.main.async {
-                if let error = error {
+                if let errMsg = errMsg {
                     self.isUpdating = false
                     self.statusTitle = "❌ Gửi lệnh OTA thất bại"
                     self.statusColor = Color(hex: 0xEF4444)
-                    self.statusDetail = error.localizedDescription
+                    self.statusDetail = errMsg
                     return
                 }
                 self.statusTitle = "⬇️ Đã xác nhận! Đang tải Firmware \(self.newFwVersion)..."
@@ -1605,7 +1648,7 @@ private struct LiveOtaUpdateSheetView: View {
         pollTimer?.invalidate()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
             let url = "\(self.baseApiURL)/user/nodes/ota_status?node_id=\(nodeId)"
-            ESPAPIManager().genericAuthorizedDataRequest(url: url, parameter: nil, method: .get) { data, _ in
+            self.authorizedOtaRequest(urlStr: url, method: "GET") { data, _ in
                 guard let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
                 let st = ((json["status"] as? String) ?? "").lowercased()

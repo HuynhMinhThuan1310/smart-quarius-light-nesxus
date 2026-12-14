@@ -1809,20 +1809,36 @@ public class EspDeviceActivity extends AppCompatActivity {
                 try {
                     String resp = performOtaHttpRequest("GET", baseApi + "/user/nodes/otaupdate?node_id=" + nodeId, accessToken, null);
                     JSONObject obj = new JSONObject(resp);
-                    boolean available = obj.optBoolean("ota_available", false);
+                    String statusStr = obj.optString("status", "").toLowerCase();
                     String newFw = obj.optString("fw_version", "");
                     String jobId = obj.optString("ota_job_id", "");
+                    if (jobId.isEmpty()) jobId = obj.optString("job_id", "");
+                    String desc = obj.optString("description", "").trim();
+                    boolean available = obj.optBoolean("ota_available", false)
+                            || "true".equalsIgnoreCase(obj.optString("ota_available", ""))
+                            || "available".equals(statusStr)
+                            || !newFw.isEmpty();
                     long fileSize = obj.optLong("file_size", 0);
-                    String sizeStr = fileSize > 0 ? String.format(java.util.Locale.US, "%.2f MB", fileSize / (1024.0 * 1024.0)) : "~1.7 MB";
+                    String sizeStr = fileSize > 0 ? String.format(java.util.Locale.US, "%.2f MB", fileSize / (1024.0 * 1024.0)) : "";
+                    final String finalJobId = jobId;
+                    final String finalNewFw = newFw;
+                    final String finalDesc = desc;
+                    final String finalSizeStr = sizeStr;
+                    final boolean finalAvailable = available;
                     otaHandler.post(() -> {
                         if (!dialogAlive[0]) return;
                         btnRecheck.setEnabled(true);
-                        if (available && !jobId.isEmpty()) {
-                            pendingJobId[0] = jobId;
-                            pendingNewVer[0] = newFw.startsWith("v") ? newFw : ("v" + newFw);
+                        if (finalAvailable && !finalJobId.isEmpty()) {
+                            pendingJobId[0] = finalJobId;
+                            pendingNewVer[0] = finalNewFw.isEmpty() ? "bản mới" : (finalNewFw.startsWith("v") || finalNewFw.startsWith("V") ? finalNewFw : ("v" + finalNewFw));
                             tvStatus.setText("🎉 Đã có phiên bản mới: " + pendingNewVer[0]);
                             tvStatus.setTextColor(Color.parseColor("#10B981"));
-                            tvDetail.setText("Phiên bản hiện tại: " + curFwFinal + "  →  Mới: " + pendingNewVer[0] + " (" + sizeStr + ")\nBấm \"Cập nhật ngay\" để xác nhận tải xuống ESP32-C3.");
+                            StringBuilder detailSb = new StringBuilder();
+                            detailSb.append("Hiện tại: ").append(curFwFinal).append("  →  Mới: ").append(pendingNewVer[0]);
+                            if (!finalSizeStr.isEmpty()) detailSb.append(" (").append(finalSizeStr).append(")");
+                            if (!finalDesc.isEmpty()) detailSb.append("\nGhi chú: ").append(finalDesc);
+                            detailSb.append("\nBấm \"Cập nhật ngay\" để xác nhận tải xuống ESP32-C3.");
+                            tvDetail.setText(detailSb.toString());
                             btnUpdate.setVisibility(View.VISIBLE);
                             btnUpdate.setEnabled(true);
                         } else {
