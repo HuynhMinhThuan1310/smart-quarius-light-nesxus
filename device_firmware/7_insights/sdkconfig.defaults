@@ -65,3 +65,7 @@ CONFIG_RMT_ISR_IRAM_SAFE=y
 # Default Timezone: Vietnam (UTC+7) so Daily Timer & Auto 24h Cycle match local phone clock
 CONFIG_ESP_RMAKER_DEF_TIMEZONE="Asia/Ho_Chi_Minh"
 
+# Report real OTA download progress (%) every 5% to Cloud/App
+CONFIG_ESP_RMAKER_OTA_PROGRESS_SUPPORT=y
+CONFIG_ESP_RMAKER_OTA_PROGRESS_INTERVAL=5
+

@@ -1414,6 +1414,7 @@ private struct LiveOtaUpdateSheetView: View {
     @State private var statusDetail: String = "Đang kết nối ESP RainMaker Cloud..."
     @State private var statusColor: Color = NexusColors.textPrimary
     @State private var isUpdating: Bool = false
+    @State private var otaProgress: Int = 0
     @State private var pollTimer: Timer? = nil
 
     private var baseApiURL: String {
@@ -1457,6 +1458,22 @@ private struct LiveOtaUpdateSheetView: View {
                         .font(.system(size: 12.5))
                         .foregroundColor(NexusColors.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
+                    if isUpdating || otaProgress == 100 {
+                        VStack(spacing: 4) {
+                            HStack {
+                                Text("Tiến trình cập nhật")
+                                    .font(.system(size: 11.5))
+                                    .foregroundColor(NexusColors.textMuted)
+                                Spacer()
+                                Text("\(otaProgress)%")
+                                    .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                                    .foregroundColor(otaProgress >= 100 ? NexusColors.emerald : NexusColors.primary)
+                            }
+                            ProgressView(value: Double(otaProgress), total: 100.0)
+                                .tint(otaProgress >= 100 ? NexusColors.emerald : NexusColors.primary)
+                        }
+                        .padding(.top, 4)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -1565,6 +1582,7 @@ private struct LiveOtaUpdateSheetView: View {
         }
         isLoading = true
         otaAvailable = false
+        otaProgress = 0
         statusTitle = "⏳ Đang kiểm tra bản cập nhật mới..."
         statusDetail = "Đang kết nối ESP RainMaker Cloud..."
         statusColor = NexusColors.textPrimary
@@ -1623,6 +1641,7 @@ private struct LiveOtaUpdateSheetView: View {
     private func triggerOtaUpdate() {
         guard let nodeId = vm.device.node?.node_id, !otaJobId.isEmpty else { return }
         isUpdating = true
+        otaProgress = 5
         statusTitle = "🚀 Đang gửi xác nhận cập nhật..."
         statusColor = NexusColors.primary
         statusDetail = "Đang kích hoạt OTA Job xuống ESP32-C3..."
@@ -1660,8 +1679,9 @@ private struct LiveOtaUpdateSheetView: View {
                         self.pollTimer?.invalidate()
                         self.pollTimer = nil
                         self.otaAvailable = false
+                        self.otaProgress = max(self.otaProgress, 92)
                         User.shared.localServices.removeValue(forKey: nodeId)
-                        self.statusTitle = "🔄 Đang khởi động lại sang \(self.newFwVersion)..."
+                        self.statusTitle = "🔄 Đang khởi động lại sang \(self.newFwVersion)... (\(self.otaProgress)%)"
                         self.statusColor = NexusColors.primary
                         self.statusDetail = "Đã tải xong firmware. Đang chờ đèn khởi động vào \(self.newFwVersion) và kết nối lại Cloud (~15–20 giây)..."
                         self.waitForNewFirmwareBoot(nodeId: nodeId, targetVersion: self.newFwVersion, attempt: 0)
@@ -1669,16 +1689,30 @@ private struct LiveOtaUpdateSheetView: View {
                         self.pollTimer?.invalidate()
                         self.pollTimer = nil
                         self.isUpdating = false
+                        self.otaProgress = 0
                         self.statusTitle = "❌ Cập nhật OTA thất bại (\(st))"
                         self.statusColor = Color(hex: 0xEF4444)
                         self.statusDetail = info.isEmpty ? "Thiết bị vẫn an toàn ở bản cũ (Auto Rollback)." : info
                     } else if st.contains("in-progress") {
-                        self.statusTitle = "⬇️ Đang tải & ghi Firmware \(self.newFwVersion)..."
-                        self.statusDetail = info.isEmpty ? "Đèn đang thở màu Tím chậm — không rút nguồn điện." : info
+                        if let pct = self.extractPercent(from: info) {
+                            let scaled = min(90, max(self.otaProgress, Int(Double(pct) * 0.90)))
+                            self.otaProgress = scaled
+                        } else if info.lowercased().contains("complete") {
+                            self.otaProgress = max(self.otaProgress, 90)
+                        } else {
+                            self.otaProgress = min(85, max(self.otaProgress + 3, 10))
+                        }
+                        self.statusTitle = "⬇️ Đang tải Firmware \(self.newFwVersion)... \(self.otaProgress)%"
+                        self.statusDetail = "Đèn đang thở màu Tím chậm — vui lòng không rút nguồn điện."
                     }
                 }
             }
         }
+    }
+
+    private func extractPercent(from text: String) -> Int? {
+        guard let range = text.range(of: #"\d+(?=%)"#, options: .regularExpression) else { return nil }
+        return Int(text[range])
     }
 
     private func normalizedVer(_ v: String) -> String {
@@ -1697,12 +1731,15 @@ private struct LiveOtaUpdateSheetView: View {
                 let currentClean = self.normalizedVer(self.vm.fwVersion)
                 let matched = !targetClean.isEmpty && currentClean == targetClean
                 if matched {
+                    self.otaProgress = 100
                     self.isUpdating = false
-                    self.statusTitle = "✅ Cập nhật thành công lên \(targetVersion)!"
+                    self.statusTitle = "✅ Cập nhật thành công lên \(targetVersion)! (100%)"
                     self.statusColor = NexusColors.emerald
                     self.statusDetail = "Đèn đã chuyển sang \(targetVersion), nháy Xanh ngọc xác nhận và sẵn sàng điều khiển ngay bây giờ."
                     self.vm.refreshParams(force: true)
                 } else if attempt < 18 {
+                    self.otaProgress = min(98, max(self.otaProgress, 92 + attempt / 3))
+                    self.statusTitle = "🔄 Đang khởi động lại sang \(targetVersion)... (\(self.otaProgress)%)"
                     self.waitForNewFirmwareBoot(nodeId: nodeId, targetVersion: targetVersion, attempt: attempt + 1)
                 } else {
                     self.isUpdating = false

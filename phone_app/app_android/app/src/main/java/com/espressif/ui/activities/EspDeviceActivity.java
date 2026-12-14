@@ -1734,6 +1734,38 @@ public class EspDeviceActivity extends AppCompatActivity {
         tvDetail.setPadding(dpToPx(2), dpToPx(8), dpToPx(2), 0);
         root.addView(tvDetail);
 
+        LinearLayout progressWrap = new LinearLayout(this);
+        progressWrap.setOrientation(LinearLayout.VERTICAL);
+        progressWrap.setPadding(0, dpToPx(10), 0, 0);
+        progressWrap.setVisibility(View.GONE);
+
+        LinearLayout progressHeader = new LinearLayout(this);
+        progressHeader.setOrientation(LinearLayout.HORIZONTAL);
+        TextView tvProgLabel = new TextView(this);
+        tvProgLabel.setText("Tiến trình cập nhật");
+        tvProgLabel.setTextSize(11);
+        tvProgLabel.setTextColor(cSub);
+        tvProgLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView tvProgPct = new TextView(this);
+        tvProgPct.setText("0%");
+        tvProgPct.setTextSize(12);
+        tvProgPct.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        tvProgPct.setTextColor(cPrimary);
+        progressHeader.addView(tvProgLabel);
+        progressHeader.addView(tvProgPct);
+        progressWrap.addView(progressHeader);
+
+        android.widget.ProgressBar pbOta = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        pbOta.setMax(100);
+        pbOta.setProgress(0);
+        LinearLayout.LayoutParams pbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(8));
+        pbp.topMargin = dpToPx(4);
+        pbOta.setLayoutParams(pbp);
+        progressWrap.addView(pbOta);
+        root.addView(progressWrap);
+
+        final int[] otaPct = {0};
+
         final Handler otaHandler = new Handler(android.os.Looper.getMainLooper());
         final boolean[] dialogAlive = {true};
         final String[] pendingJobId = {null};
@@ -1769,7 +1801,11 @@ public class EspDeviceActivity extends AppCompatActivity {
                             espApp.localDeviceMap.remove(nodeId);
                             String targetVer = (pendingNewVer[0] != null && !pendingNewVer[0].isEmpty()) ? pendingNewVer[0] : "bản mới";
                             String targetClean = targetVer.replaceFirst("^[vV]", "").trim();
-                            tvStatus.setText("🔄 Đang khởi động lại sang " + targetVer + "...");
+                            otaPct[0] = Math.max(otaPct[0], 92);
+                            progressWrap.setVisibility(View.VISIBLE);
+                            pbOta.setProgress(otaPct[0]);
+                            tvProgPct.setText(otaPct[0] + "%");
+                            tvStatus.setText("🔄 Đang khởi động lại sang " + targetVer + "... (" + otaPct[0] + "%)");
                             tvStatus.setTextColor(cPrimary);
                             tvDetail.setText("Đã tải xong firmware. Đang chờ đèn khởi động vào " + targetVer + " và kết nối lại Cloud (~15–20 giây)...");
                             final int[] bootAttempt = {0};
@@ -1786,17 +1822,25 @@ public class EspDeviceActivity extends AppCompatActivity {
                                         otaHandler.post(() -> {
                                             if (!dialogAlive[0]) return;
                                             if (matched) {
+                                                otaPct[0] = 100;
+                                                pbOta.setProgress(100);
+                                                tvProgPct.setText("100%");
+                                                tvProgPct.setTextColor(Color.parseColor("#10B981"));
                                                 tvCurrent.setText("Phiên bản hiện tại: " + targetVer + "  •  Dual OTA (ota_0 / ota_1)");
                                                 if (espApp.nodeMap.containsKey(nodeId)) {
                                                     espApp.nodeMap.get(nodeId).setFwVersion(cloudFw);
                                                 }
-                                                tvStatus.setText("✅ Cập nhật thành công lên " + targetVer + "!");
+                                                tvStatus.setText("✅ Cập nhật thành công lên " + targetVer + "! (100%)");
                                                 tvStatus.setTextColor(Color.parseColor("#10B981"));
                                                 tvDetail.setText("Đèn đã chuyển sang " + targetVer + ", nháy Xanh ngọc xác nhận và sẵn sàng điều khiển ngay bây giờ.");
                                                 btnRecheck.setEnabled(true);
                                                 getNodeDetails();
                                             } else if (bootAttempt[0] < 18) {
                                                 bootAttempt[0]++;
+                                                otaPct[0] = Math.min(98, Math.max(otaPct[0], 92 + bootAttempt[0] / 3));
+                                                pbOta.setProgress(otaPct[0]);
+                                                tvProgPct.setText(otaPct[0] + "%");
+                                                tvStatus.setText("🔄 Đang khởi động lại sang " + targetVer + "... (" + otaPct[0] + "%)");
                                                 otaHandler.postDelayed(verifyBootTask[0], 3000);
                                             } else {
                                                 tvStatus.setText("⚠️ Đã tải xong " + targetVer + ", đang chờ đồng bộ");
@@ -1820,15 +1864,34 @@ public class EspDeviceActivity extends AppCompatActivity {
                             };
                             otaHandler.postDelayed(verifyBootTask[0], 10000);
                         } else if (st.contains("fail") || st.contains("reject")) {
+                            progressWrap.setVisibility(View.GONE);
                             tvStatus.setText("❌ Cập nhật OTA thất bại (" + st + ")");
                             tvStatus.setTextColor(Color.parseColor("#EF4444"));
                             tvDetail.setText(info.isEmpty() ? "Thiết bị vẫn an toàn ở phiên bản cũ (Auto Rollback)." : info);
                             btnRecheck.setEnabled(true);
                         } else {
-                            String viState = st.contains("in-progress") ? "⬇️ Đang tải & ghi Firmware vào phân vùng dự phòng..." : "🚀 Đang kích hoạt lệnh OTA xuống ESP32-C3...";
+                            progressWrap.setVisibility(View.VISIBLE);
+                            if (st.contains("in-progress")) {
+                                java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)%").matcher(info);
+                                if (m.find()) {
+                                    int rawPct = Integer.parseInt(m.group(1));
+                                    otaPct[0] = Math.min(90, Math.max(otaPct[0], (int) (rawPct * 0.90)));
+                                } else if (info.toLowerCase().contains("complete")) {
+                                    otaPct[0] = Math.max(otaPct[0], 90);
+                                } else {
+                                    otaPct[0] = Math.min(85, Math.max(otaPct[0] + 3, 10));
+                                }
+                            } else {
+                                otaPct[0] = Math.max(otaPct[0], 5);
+                            }
+                            pbOta.setProgress(otaPct[0]);
+                            tvProgPct.setText(otaPct[0] + "%");
+                            String viState = st.contains("in-progress")
+                                    ? ("⬇️ Đang tải Firmware... " + otaPct[0] + "%")
+                                    : ("🚀 Đang kích hoạt lệnh OTA... " + otaPct[0] + "%");
                             tvStatus.setText(viState);
                             tvStatus.setTextColor(cPrimary);
-                            tvDetail.setText((info.isEmpty() ? "Đèn hồ cá sẽ thở màu Tím chậm trong lúc tải — không rút nguồn điện." : info));
+                            tvDetail.setText("Đèn hồ cá sẽ thở màu Tím chậm trong lúc tải — không rút nguồn điện.");
                             otaHandler.postDelayed(pollStatusTask[0], 3000);
                         }
                     });
