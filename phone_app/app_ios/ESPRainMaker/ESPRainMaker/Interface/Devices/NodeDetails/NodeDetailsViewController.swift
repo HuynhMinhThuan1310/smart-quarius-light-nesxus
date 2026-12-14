@@ -293,7 +293,13 @@ class NodeDetailsViewController: UIViewController {
             dataSource.append([])
             dataSource[index].append("Sharing")
             if let primaryUsers = currentNode.primary {
-                if primaryUsers.contains(User.shared.userInfo.email) {
+                let myEmail = User.shared.userInfo.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let myUser = User.shared.userInfo.username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let isPrimary = primaryUsers.contains { u in
+                    let clean = u.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    return (!myEmail.isEmpty && clean == myEmail) || (!myUser.isEmpty && clean == myUser)
+                }
+                if isPrimary {
                     // If user is primary displayed information about the user currently this node is shared with.
                     dataSource[index][0] = "Shared With"
                     if let secondaryUsers = currentNode.secondary {
@@ -393,8 +399,10 @@ class NodeDetailsViewController: UIViewController {
             // Open dialog box for entering email of the secondary user
             let input = UIAlertController(title: "Add Member", message: "", preferredStyle: .alert)
             input.addTextField { textField in
-                textField.placeholder = "Enter email"
+                textField.placeholder = "Nhập email người nhận"
                 textField.keyboardType = .emailAddress
+                textField.autocapitalizationType = .none
+                textField.autocorrectionType = .no
                 textField.delegate = self
                 textField.addTarget(self, action: #selector(self.textFieldDidChange(textField:)), for: .editingChanged)
             }
@@ -404,9 +412,10 @@ class NodeDetailsViewController: UIViewController {
 
             let shareAction = UIAlertAction(title: "Share", style: .default, handler: { [weak input] _ in
                 let textField = input?.textFields![0]
-                guard let email = textField?.text, !email.trimmingCharacters(in: .whitespaces).isEmpty else {
+                guard let rawEmail = textField?.text, !rawEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                     return
                 }
+                let email = rawEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 Utility.showLoader(message: "Sharing in progress..", view: self.view)
                 NodeSharingManager.shared.createSharingRequest(userName: email, node: self.currentNode) { request, error in
                     Utility.hideLoader(view: self.view)

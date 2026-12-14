@@ -51,6 +51,10 @@ class NodeSharingManager {
                 return
             }
 
+            guard !node_sharing.isEmpty else {
+                completionHandler(nil)
+                return
+            }
             let node_info = node_sharing[0]
             if let users = node_info["users"] as? [String: [String]] {
                 node.primary = users["primary"]
@@ -93,16 +97,17 @@ class NodeSharingManager {
     /// - Parameters:
     ///   - completionHandler: Callback method that is invoked in case request is succesfully processed or fails in between.
     func createSharingRequest(userName: String, node: Node, completionHandler: @escaping (SharingRequest?, ESPNetworkError?) -> Void) {
-        var devicesList: [[String: String]] = [[:]]
+        let cleanUserName = userName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var devicesList: [[String: String]] = []
         if let devices = node.devices {
             for device in devices {
                 devicesList.append(["name": device.deviceName])
             }
         }
-        let parameter: [String: Any] = ["nodes": [node.node_id ?? ""], "user_name": userName, "metadata": ["devices": devicesList]]
+        let parameter: [String: Any] = ["nodes": [node.node_id ?? ""], "user_name": cleanUserName, "metadata": ["devices": devicesList]]
         apiManager.genericAuthorizedDataRequest(url: nodeSharingURL, parameter: parameter, method: .put) { result, error in
             guard let response = result else {
-                completionHandler(nil, error!)
+                completionHandler(nil, error ?? .unknownError)
                 return
             }
             do {
@@ -110,7 +115,7 @@ class NodeSharingManager {
                 // Check for failure in response
                 if let successResponse = try? decoder.decode(CreateSharingResponse.self, from: response) {
                     let request = SharingRequest(requestID: successResponse.request_id)
-                    request.user_name = userName
+                    request.user_name = cleanUserName
                     request.request_timestamp = Date().timeIntervalSince1970
                     completionHandler(request, nil)
                     return
