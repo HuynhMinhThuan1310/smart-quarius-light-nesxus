@@ -101,7 +101,11 @@ private let aquariumEffects: [AquaChipOption] = [
     AquaChipOption(id: "static", label: "💡 Tĩnh", paramValue: "Static"),
     AquaChipOption(id: "shimmer", label: "🌊 Sóng nước", paramValue: "Water Shimmer"),
     AquaChipOption(id: "cloud", label: "☁️ Mây trôi", paramValue: "Cloud Passing"),
-    AquaChipOption(id: "storm", label: "⛈️ Mưa giông", paramValue: "Thunderstorm")
+    AquaChipOption(id: "storm", label: "⛈️ Mưa giông", paramValue: "Thunderstorm"),
+    AquaChipOption(id: "rainbow", label: "🌈 Cầu vồng", paramValue: "Rainbow Flow"),
+    AquaChipOption(id: "ocean", label: "🌊 Đại dương", paramValue: "Ocean Wave"),
+    AquaChipOption(id: "sunset", label: "🌅 Hoàng hôn", paramValue: "Sunset Glow"),
+    AquaChipOption(id: "sparkle", label: "✨ Lấp lánh", paramValue: "Starlight Sparkle")
 ]
 
 // MARK: - ViewModel
@@ -340,6 +344,14 @@ final class SmartAquariumViewModel: ObservableObject, ParamUpdateProtocol {
             selectAquariumMode("Maintenance")
         } else if lower.contains("thích nghi") {
             selectAquariumMode("Acclimation")
+        } else if lower.contains("cầu vồng") || lower.contains("rainbow") {
+            selectLightEffect("Rainbow Flow")
+        } else if lower.contains("đại dương") || lower.contains("ocean wave") {
+            selectLightEffect("Ocean Wave")
+        } else if lower.contains("hiệu ứng hoàng hôn") || lower.contains("sunset glow") {
+            selectLightEffect("Sunset Glow")
+        } else if lower.contains("lấp lánh") || lower.contains("ánh sao") || lower.contains("sparkle") || lower.contains("starlight") {
+            selectLightEffect("Starlight Sparkle")
         } else if lower.contains("sóng nước") || lower.contains("sóng") || lower.contains("shimmer") {
             selectLightEffect("Water Shimmer")
         } else if lower.contains("mây trôi") || lower.contains("mây") || lower.contains("cloud") {
@@ -556,14 +568,8 @@ struct SmartAquariumControlView: View {
         .sheet(isPresented: $showVoiceSheet) {
             VoiceControlSheetView(vm: vm)
         }
-        .alert("Cập nhật phần mềm (OTA)", isPresented: $showOtaAlert) {
-            Button("Kiểm tra") {
-                vm.showToast("Thiết bị đang ở bản Firmware mới nhất!")
-            }
-            Button("Chi tiết", action: onOpenNodeDetails)
-            Button("Đóng", role: .cancel) {}
-        } message: {
-            Text("• Phiên bản: \(vm.fwVersion)\n• Phân vùng: Dual OTA (ota_0 / ota_1)\n• Trạng thái: Đang chạy bản mới nhất")
+        .sheet(isPresented: $showOtaAlert) {
+            LiveOtaUpdateSheetView(vm: vm, onOpenNodeDetails: onOpenNodeDetails)
         }
     }
 
@@ -1248,11 +1254,11 @@ private struct InsightsDashboardSheetView: View {
     @ObservedObject var vm: SmartAquariumViewModel
     @Environment(\.dismiss) private var dismiss
 
-    private var parsedMetrics: (cpuVal: String, cpuSub: String, heapVal: String, rssiVal: String, rssiQual: String) {
+    private var parsedMetrics: (pmLabel: String, pmSub: String, pmColor: Color, heapText: String, heapStatus: String, heapColor: Color, rssiVal: String, rssiQual: String, wifiColor: Color, bannerText: String, bannerColor: Color) {
         let isEco = !vm.isPowerOn
         var cpuVal = isEco ? "10 MHz" : "80 MHz"
-        let cpuSub = isEco ? "Light Sleep" : "Active"
         var heapVal = "92 KB"
+        var heapKb = 92
         var rssiVal = "-65 dBm"
         var rssiNum = -65
 
@@ -1262,16 +1268,39 @@ private struct InsightsDashboardSheetView: View {
                 cpuVal = parts[0]
                 heapVal = parts[1]
                 rssiVal = parts[2]
+                let hDigits = heapVal.filter { $0.isNumber }
+                if let h = Int(hDigits) { heapKb = h }
                 let digits = rssiVal.filter { $0.isNumber || $0 == "-" }
                 if let n = Int(digits) { rssiNum = n }
             }
         }
         let rssiQual: String
-        if rssiNum >= -60 { rssiQual = "Rất tốt" }
-        else if rssiNum >= -72 { rssiQual = "Tốt" }
-        else if rssiNum >= -82 { rssiQual = "Trung bình" }
-        else { rssiQual = "Yếu" }
-        return (cpuVal, cpuSub, heapVal, rssiVal, rssiQual)
+        let wifiColor: Color
+        if rssiNum >= -60 {
+            rssiQual = "Rất mạnh"
+            wifiColor = NexusColors.emerald
+        } else if rssiNum >= -72 {
+            rssiQual = "Tốt"
+            wifiColor = NexusColors.accentCyan
+        } else if rssiNum >= -82 {
+            rssiQual = "Trung bình"
+            wifiColor = Color(hex: 0xF59E0B)
+        } else {
+            rssiQual = "Yếu"
+            wifiColor = Color(hex: 0xEF4444)
+        }
+        let heapHealthy = heapKb >= 40
+        let heapStatus = heapHealthy ? "Ổn định" : "Hơi thấp"
+        let heapColor = heapHealthy ? NexusColors.emerald : Color(hex: 0xF59E0B)
+        let pmLabel = isEco ? "Tiết kiệm điện" : "Hoạt động"
+        let pmSub = isEco ? "DFS • Light Sleep" : "\(cpuVal) • Hiệu năng"
+        let pmColor = isEco ? NexusColors.emerald : NexusColors.primary
+        let allGood = (rssiNum >= -78 && heapHealthy)
+        let bannerText = allGood
+            ? "🟢 Thiết bị hoạt động khỏe mạnh"
+            : (rssiNum < -78 ? "🟡 Sóng Wi-Fi hơi yếu — nên đặt gần router" : "🟡 Bộ nhớ RAM đang ở mức thấp")
+        let bannerColor = allGood ? NexusColors.emerald : Color(hex: 0xF59E0B)
+        return (pmLabel, pmSub, pmColor, "\(heapKb) KB trống", heapStatus, heapColor, rssiVal, rssiQual, wifiColor, bannerText, bannerColor)
     }
 
     var body: some View {
@@ -1280,17 +1309,28 @@ private struct InsightsDashboardSheetView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     let m = parsedMetrics
                     let connVal = vm.isLocalNetwork ? "Local LAN" : "Cloud MQTT"
-                    let connSub = vm.isLocalNetwork ? "mDNS • Nhanh" : "AWS TLS"
+                    let connSub = vm.isLocalNetwork ? "mDNS • Phản hồi nhanh" : "AWS TLS • Từ xa"
 
-                    // Compact 2x2 Metric Grid
+                    // Friendly Health Status Banner
+                    Text(m.bannerText)
+                        .font(.system(size: 12.5, weight: .bold))
+                        .foregroundColor(m.bannerColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background(NexusColors.cardBackground)
+                        .cornerRadius(10)
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(m.bannerColor.opacity(0.6), lineWidth: 1))
+
+                    // Friendly 2x2 Device Health Grid
                     VStack(spacing: 8) {
                         HStack(spacing: 8) {
-                            metricTile(label: "⚡ CPU", value: m.cpuVal, sub: m.cpuSub)
-                            metricTile(label: "💾 RAM trống", value: m.heapVal, sub: "Ổn định")
+                            metricTile(label: "📶 Tín hiệu Wi-Fi", value: m.rssiQual, sub: m.rssiVal, valueColor: m.wifiColor)
+                            metricTile(label: "💾 Bộ nhớ (RAM)", value: m.heapText, sub: m.heapStatus, valueColor: m.heapColor)
                         }
                         HStack(spacing: 8) {
-                            metricTile(label: "📶 Wi-Fi", value: m.rssiVal, sub: m.rssiQual)
-                            metricTile(label: "🔒 Kết nối", value: connVal, sub: connSub)
+                            metricTile(label: "⚡ Năng lượng", value: m.pmLabel, sub: m.pmSub, valueColor: m.pmColor)
+                            metricTile(label: "🔒 Đường truyền", value: connVal, sub: connSub, valueColor: NexusColors.primary)
                         }
                     }
 
@@ -1325,7 +1365,7 @@ private struct InsightsDashboardSheetView: View {
                 .padding(14)
             }
             .background(NexusColors.background.ignoresSafeArea())
-            .navigationTitle("ESP Insights • Trạng thái mạch")
+            .navigationTitle("Sức khỏe thiết bị • ESP Insights")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1335,18 +1375,18 @@ private struct InsightsDashboardSheetView: View {
         }
     }
 
-    private func metricTile(label: String, value: String, sub: String) -> some View {
+    private func metricTile(label: String, value: String, sub: String, valueColor: Color = NexusColors.primary) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
                 .font(.system(size: 11))
                 .foregroundColor(NexusColors.textMuted)
             Text(value)
-                .font(.system(size: 15, weight: .bold, design: .monospaced))
-                .foregroundColor(NexusColors.primary)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(sub)
-                .font(.system(size: 10))
+                .font(.system(size: 10, design: .monospaced))
                 .foregroundColor(NexusColors.textMuted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1355,6 +1395,244 @@ private struct InsightsDashboardSheetView: View {
         .background(NexusColors.cardBackground)
         .cornerRadius(12)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(NexusColors.cardBorder, lineWidth: 1))
+    }
+}
+
+// MARK: - User-Approved Live OTA Update Sheet
+
+private struct LiveOtaUpdateSheetView: View {
+    @ObservedObject var vm: SmartAquariumViewModel
+    let onOpenNodeDetails: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var isLoading: Bool = true
+    @State private var otaAvailable: Bool = false
+    @State private var newFwVersion: String = ""
+    @State private var otaJobId: String = ""
+    @State private var fileSizeText: String = ""
+    @State private var statusTitle: String = "⏳ Đang kiểm tra bản cập nhật..."
+    @State private var statusDetail: String = "Đang kết nối ESP RainMaker Cloud..."
+    @State private var statusColor: Color = NexusColors.textPrimary
+    @State private var isUpdating: Bool = false
+    @State private var pollTimer: Timer? = nil
+
+    private var baseApiURL: String {
+        Configuration.shared.awsConfiguration.baseURL + "/" + Constants.apiVersion
+    }
+
+    private var displayCurrentFw: String {
+        let raw = vm.fwVersion.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.isEmpty { return "v1.1" }
+        return (raw.hasPrefix("v") || raw.hasPrefix("V")) ? raw : "v\(raw)"
+    }
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 14) {
+                HStack {
+                    Text("Phiên bản hiện tại:")
+                        .font(.system(size: 13))
+                        .foregroundColor(NexusColors.textMuted)
+                    Spacer()
+                    Text("\(displayCurrentFw) • Dual OTA")
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundColor(NexusColors.primary)
+                }
+                .padding(12)
+                .background(NexusColors.cardBackground)
+                .cornerRadius(12)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(NexusColors.cardBorder, lineWidth: 1))
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        if isLoading || isUpdating {
+                            ProgressView()
+                                .tint(NexusColors.primary)
+                        }
+                        Text(statusTitle)
+                            .font(.system(size: 14.5, weight: .bold))
+                            .foregroundColor(statusColor)
+                    }
+                    Text(statusDetail)
+                        .font(.system(size: 12.5))
+                        .foregroundColor(NexusColors.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(NexusColors.cardBackground)
+                .cornerRadius(12)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(NexusColors.cardBorder, lineWidth: 1))
+
+                if otaAvailable && !isUpdating {
+                    Button(action: triggerOtaUpdate) {
+                        HStack {
+                            Image(systemName: "arrow.down.circle.fill")
+                            Text("Cập nhật ngay (\(newFwVersion))")
+                                .fontWeight(.bold)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(NexusColors.primary)
+                        .foregroundColor(.white)
+                        .cornerRadius(12)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Button(action: checkOtaUpdate) {
+                        Text("Kiểm tra lại")
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(NexusColors.cardBackground)
+                            .foregroundColor(NexusColors.textPrimary)
+                            .cornerRadius(10)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(NexusColors.cardBorder, lineWidth: 1))
+                    }
+                    .disabled(isLoading || isUpdating)
+
+                    Button(action: {
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { onOpenNodeDetails() }
+                    }) {
+                        Text("Chi tiết Node")
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(NexusColors.cardBackground)
+                            .foregroundColor(NexusColors.textPrimary)
+                            .cornerRadius(10)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(NexusColors.cardBorder, lineWidth: 1))
+                    }
+                }
+
+                Spacer()
+            }
+            .padding(16)
+            .background(NexusColors.background.ignoresSafeArea())
+            .navigationTitle("Cập nhật Firmware (OTA)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Đóng") { dismiss() }
+                }
+            }
+            .onAppear { checkOtaUpdate() }
+            .onDisappear { pollTimer?.invalidate(); pollTimer = nil }
+        }
+    }
+
+    private func checkOtaUpdate() {
+        guard let nodeId = vm.device.node?.node_id, !nodeId.isEmpty else {
+            statusTitle = "⚠️ Không xác định được Node ID"
+            isLoading = false
+            return
+        }
+        isLoading = true
+        otaAvailable = false
+        statusTitle = "⏳ Đang kiểm tra bản cập nhật mới..."
+        statusDetail = "Đang kết nối ESP RainMaker Cloud..."
+        statusColor = NexusColors.textPrimary
+
+        let url = "\(baseApiURL)/user/nodes/otaupdate?node_id=\(nodeId)"
+        ESPAPIManager().genericAuthorizedDataRequest(url: url, parameter: nil, method: .get) { data, error in
+            DispatchQueue.main.async {
+                self.isLoading = false
+                if let error = error {
+                    self.statusTitle = "⚠️ Không thể kiểm tra bản cập nhật"
+                    self.statusColor = Color(hex: 0xF59E0B)
+                    self.statusDetail = "Kiểm tra kết nối Internet của điện thoại (\(error.localizedDescription))."
+                    return
+                }
+                guard let data = data,
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    self.statusTitle = "✅ Thiết bị đang ở phiên bản mới nhất (\(self.displayCurrentFw))"
+                    self.statusColor = NexusColors.emerald
+                    self.statusDetail = "Chưa có bản cập nhật mới nào chờ phê duyệt trên Dashboard."
+                    return
+                }
+                let available = (json["ota_available"] as? Bool) ?? false
+                let fw = (json["fw_version"] as? String) ?? ""
+                let jobId = (json["ota_job_id"] as? String) ?? ""
+                let sizeBytes = (json["file_size"] as? NSNumber)?.doubleValue ?? 0
+                let sizeStr = sizeBytes > 0 ? String(format: "%.2f MB", sizeBytes / (1024.0 * 1024.0)) : "~1.7 MB"
+
+                if available && !jobId.isEmpty {
+                    let verLabel = (fw.hasPrefix("v") || fw.hasPrefix("V")) ? fw : "v\(fw)"
+                    self.otaAvailable = true
+                    self.newFwVersion = verLabel
+                    self.otaJobId = jobId
+                    self.fileSizeText = sizeStr
+                    self.statusTitle = "🎉 Đã có phiên bản mới: \(verLabel)"
+                    self.statusColor = NexusColors.emerald
+                    self.statusDetail = "Hiện tại: \(self.displayCurrentFw) → Mới: \(verLabel) (\(sizeStr)). Bấm \"Cập nhật ngay\" để xác nhận tải xuống ESP32-C3."
+                } else {
+                    self.statusTitle = "✅ Thiết bị đang ở phiên bản mới nhất (\(self.displayCurrentFw))"
+                    self.statusColor = NexusColors.emerald
+                    self.statusDetail = "Chưa có bản cập nhật mới nào chờ phê duyệt trên ESP RainMaker Dashboard."
+                }
+            }
+        }
+    }
+
+    private func triggerOtaUpdate() {
+        guard let nodeId = vm.device.node?.node_id, !otaJobId.isEmpty else { return }
+        isUpdating = true
+        statusTitle = "🚀 Đang gửi xác nhận cập nhật..."
+        statusColor = NexusColors.primary
+        statusDetail = "Đang kích hoạt OTA Job xuống ESP32-C3..."
+
+        let url = "\(baseApiURL)/user/nodes/otaupdate"
+        let params: [String: Any] = ["node_id": nodeId, "ota_job_id": otaJobId]
+        ESPAPIManager().genericAuthorizedDataRequest(url: url, parameter: params, method: .post) { _, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    self.isUpdating = false
+                    self.statusTitle = "❌ Gửi lệnh OTA thất bại"
+                    self.statusColor = Color(hex: 0xEF4444)
+                    self.statusDetail = error.localizedDescription
+                    return
+                }
+                self.statusTitle = "⬇️ Đã xác nhận! Đang tải Firmware \(self.newFwVersion)..."
+                self.statusDetail = "Đèn hồ cá sẽ thở màu Tím chậm trong lúc tải (~30–60 giây). Không rút nguồn điện."
+                self.startPollingOtaStatus(nodeId: nodeId)
+            }
+        }
+    }
+
+    private func startPollingOtaStatus(nodeId: String) {
+        pollTimer?.invalidate()
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
+            let url = "\(self.baseApiURL)/user/nodes/ota_status?node_id=\(nodeId)"
+            ESPAPIManager().genericAuthorizedDataRequest(url: url, parameter: nil, method: .get) { data, _ in
+                guard let data = data,
+                      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+                let st = ((json["status"] as? String) ?? "").lowercased()
+                let info = (json["additional_info"] as? String) ?? ""
+                DispatchQueue.main.async {
+                    if st.contains("success") {
+                        self.pollTimer?.invalidate()
+                        self.pollTimer = nil
+                        self.isUpdating = false
+                        self.otaAvailable = false
+                        self.statusTitle = "✅ Cập nhật thành công lên \(self.newFwVersion)!"
+                        self.statusColor = NexusColors.emerald
+                        self.statusDetail = info.isEmpty ? "Đèn đã nháy Xanh ngọc xác nhận và đang khởi động lại sang phân vùng mới." : info
+                    } else if st.contains("fail") || st.contains("reject") {
+                        self.pollTimer?.invalidate()
+                        self.pollTimer = nil
+                        self.isUpdating = false
+                        self.statusTitle = "❌ Cập nhật OTA thất bại (\(st))"
+                        self.statusColor = Color(hex: 0xEF4444)
+                        self.statusDetail = info.isEmpty ? "Thiết bị vẫn an toàn ở bản cũ (Auto Rollback)." : info
+                    } else if st.contains("in-progress") {
+                        self.statusTitle = "⬇️ Đang tải & ghi Firmware \(self.newFwVersion)..."
+                        self.statusDetail = info.isEmpty ? "Đèn đang thở màu Tím chậm — không rút nguồn điện." : info
+                    }
+                }
+            }
+        }
     }
 }
 

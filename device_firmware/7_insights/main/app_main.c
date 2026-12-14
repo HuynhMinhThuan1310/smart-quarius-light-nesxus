@@ -242,12 +242,16 @@ void app_main(void)
     esp_rmaker_param_add_valid_str_list(mode_param, valid_modes, sizeof(valid_modes) / sizeof(valid_modes[0]));
     esp_rmaker_device_add_param(light_device, mode_param);
 
-    /* Smart Aquarium Dynamic WS2812B Light Effect (Dropdown) */
+    /* Smart Aquarium Dynamic WS2812B Light Effect (Dropdown - 8 effects) */
     static const char *valid_effects[] = {
         AQUA_EFFECT_STATIC,
         AQUA_EFFECT_SHIMMER,
         AQUA_EFFECT_CLOUD,
-        AQUA_EFFECT_STORM
+        AQUA_EFFECT_STORM,
+        AQUA_EFFECT_RAINBOW,
+        AQUA_EFFECT_OCEAN,
+        AQUA_EFFECT_SUNSET,
+        AQUA_EFFECT_SPARKLE
     };
     esp_rmaker_param_t *effect_param = esp_rmaker_param_create(PARAM_LIGHT_EFFECT, ESP_RMAKER_PARAM_MODE,
             esp_rmaker_str(app_light_get_effect()), PROP_FLAG_READ | PROP_FLAG_WRITE);

@@ -41,11 +41,15 @@
 #define PARAM_LIGHT_EFFECT     "Light Effect"
 #define PARAM_DAILY_TIMER      "Daily Timer"
 
-/* Smart Aquarium Dynamic WS2812B Effects */
+/* Smart Aquarium Dynamic WS2812B Effects (8 modes) */
 #define AQUA_EFFECT_STATIC     "Static"
 #define AQUA_EFFECT_SHIMMER    "Water Shimmer"
 #define AQUA_EFFECT_CLOUD      "Cloud Passing"
 #define AQUA_EFFECT_STORM      "Thunderstorm"
+#define AQUA_EFFECT_RAINBOW    "Rainbow Flow"
+#define AQUA_EFFECT_OCEAN      "Ocean Wave"
+#define AQUA_EFFECT_SUNSET     "Sunset Glow"
+#define AQUA_EFFECT_SPARKLE    "Starlight Sparkle"
 
 /* Network / Provisioning visual indicator states */
 typedef enum {

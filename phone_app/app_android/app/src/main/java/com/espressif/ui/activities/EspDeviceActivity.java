@@ -60,7 +60,16 @@ import com.espressif.NetworkApiManager;
 import com.espressif.cloudapi.ApiResponseListener;
 import com.espressif.cloudapi.CloudException;
 import com.espressif.local_control.EspLocalDevice;
+import com.espressif.rainmaker.BuildConfig;
 import com.espressif.rainmaker.R;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import com.espressif.ui.adapters.AttrParamAdapter;
 import com.espressif.ui.adapters.ParamAdapter;
 import com.espressif.ui.models.Device;
@@ -135,6 +144,7 @@ public class EspDeviceActivity extends AppCompatActivity {
     private TextView chipAquaDaylight, chipAquaPlant, chipAquaSunrise, chipAquaMoonlight;
     private TextView chipAquaFeeding, chipAquaMaintenance, chipAquaAcclimation;
     private TextView chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm;
+    private TextView chipFxRainbow, chipFxOcean, chipFxSunset, chipFxSparkle;
     private TextView tabCtrlColor, tabCtrlAqua, tabCtrlSchedule, tvAquaModeDesc;
     private View cardColorWheel, cardBrightness, cardAquariumControls;
     private View llAquaModesBlock, llAquaScheduleBlock;
@@ -402,6 +412,10 @@ public class EspDeviceActivity extends AppCompatActivity {
         chipFxShimmer = findViewById(R.id.chip_fx_shimmer);
         chipFxCloud = findViewById(R.id.chip_fx_cloud);
         chipFxStorm = findViewById(R.id.chip_fx_storm);
+        chipFxRainbow = findViewById(R.id.chip_fx_rainbow);
+        chipFxOcean = findViewById(R.id.chip_fx_ocean);
+        chipFxSunset = findViewById(R.id.chip_fx_sunset);
+        chipFxSparkle = findViewById(R.id.chip_fx_sparkle);
 
         rowAquaDailyTimer = findViewById(R.id.row_aqua_daily_timer);
         tvAquaTimerSummary = findViewById(R.id.tv_aqua_timer_summary);
@@ -645,20 +659,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         }
 
         if (cardMenuOta != null) {
-            cardMenuOta.setOnClickListener(v -> {
-                String fwVer = "v1.0 (ESP32-C3 RainMaker)";
-                if (espApp.nodeMap.containsKey(device.getNodeId()) && espApp.nodeMap.get(device.getNodeId()).getFwVersion() != null) {
-                    fwVer = espApp.nodeMap.get(device.getNodeId()).getFwVersion();
-                }
-                new AlertDialog.Builder(EspDeviceActivity.this)
-                        .setTitle("Cập nhật phần mềm (OTA)")
-                        .setMessage("• Phiên bản: " + fwVer +
-                                "\n• Phân vùng: Dual OTA (ota_0 / ota_1)" +
-                                "\n• Trạng thái: Đang chạy bản mới nhất")
-                        .setPositiveButton("Kiểm tra", (d, w) -> Toast.makeText(EspDeviceActivity.this, "Thiết bị đang ở bản Firmware mới nhất!", Toast.LENGTH_SHORT).show())
-                        .setNeutralButton("Chi tiết", (d, w) -> goToNodeDetailsActivity())
-                        .show();
-            });
+            cardMenuOta.setOnClickListener(v -> showLiveOtaUpdateDialog());
         }
         if (cardMenuShare != null) {
             cardMenuShare.setOnClickListener(v -> goToNodeDetailsActivity());
@@ -678,6 +679,10 @@ public class EspDeviceActivity extends AppCompatActivity {
         if (chipFxShimmer != null) chipFxShimmer.setOnClickListener(v -> selectLightEffect("Water Shimmer", chipFxShimmer));
         if (chipFxCloud != null) chipFxCloud.setOnClickListener(v -> selectLightEffect("Cloud Passing", chipFxCloud));
         if (chipFxStorm != null) chipFxStorm.setOnClickListener(v -> selectLightEffect("Thunderstorm", chipFxStorm));
+        if (chipFxRainbow != null) chipFxRainbow.setOnClickListener(v -> selectLightEffect("Rainbow Flow", chipFxRainbow));
+        if (chipFxOcean != null) chipFxOcean.setOnClickListener(v -> selectLightEffect("Ocean Wave", chipFxOcean));
+        if (chipFxSunset != null) chipFxSunset.setOnClickListener(v -> selectLightEffect("Sunset Glow", chipFxSunset));
+        if (chipFxSparkle != null) chipFxSparkle.setOnClickListener(v -> selectLightEffect("Starlight Sparkle", chipFxSparkle));
 
         if (rowAquaDailyTimer != null) {
             rowAquaDailyTimer.setOnClickListener(v -> showDailyTimerDialog());
@@ -806,7 +811,10 @@ public class EspDeviceActivity extends AppCompatActivity {
     }
 
     private void highlightEffectChip(TextView activeChip) {
-        TextView[] chips = new TextView[]{chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm};
+        TextView[] chips = new TextView[]{
+                chipFxStatic, chipFxShimmer, chipFxCloud, chipFxStorm,
+                chipFxRainbow, chipFxOcean, chipFxSunset, chipFxSparkle
+        };
         for (TextView chip : chips) {
             if (chip == null) continue;
             if (chip == activeChip) {
@@ -825,6 +833,10 @@ public class EspDeviceActivity extends AppCompatActivity {
             case "Water Shimmer": highlightEffectChip(chipFxShimmer); break;
             case "Cloud Passing": highlightEffectChip(chipFxCloud); break;
             case "Thunderstorm": highlightEffectChip(chipFxStorm); break;
+            case "Rainbow Flow": highlightEffectChip(chipFxRainbow); break;
+            case "Ocean Wave": highlightEffectChip(chipFxOcean); break;
+            case "Sunset Glow": highlightEffectChip(chipFxSunset); break;
+            case "Starlight Sparkle": highlightEffectChip(chipFxSparkle); break;
             default: highlightEffectChip(chipFxStatic); break;
         }
     }
@@ -1036,6 +1048,14 @@ public class EspDeviceActivity extends AppCompatActivity {
             selectAquariumMode("Maintenance", chipAquaMaintenance);
         } else if (lower.contains("thích nghi")) {
             selectAquariumMode("Acclimation", chipAquaAcclimation);
+        } else if (lower.contains("cầu vồng") || lower.contains("rainbow")) {
+            selectLightEffect("Rainbow Flow", chipFxRainbow);
+        } else if (lower.contains("đại dương") || lower.contains("ocean")) {
+            selectLightEffect("Ocean Wave", chipFxOcean);
+        } else if (lower.contains("hiệu ứng hoàng hôn") || lower.contains("sunset glow")) {
+            selectLightEffect("Sunset Glow", chipFxSunset);
+        } else if (lower.contains("lấp lánh") || lower.contains("ánh sao") || lower.contains("sparkle") || lower.contains("starlight")) {
+            selectLightEffect("Starlight Sparkle", chipFxSparkle);
         } else if (lower.contains("sóng nước") || lower.contains("sóng") || lower.contains("shimmer")) {
             selectLightEffect("Water Shimmer", chipFxShimmer);
         } else if (lower.contains("mây trôi") || lower.contains("mây") || lower.contains("cloud")) {
@@ -1635,6 +1655,229 @@ public class EspDeviceActivity extends AppCompatActivity {
         return gd;
     }
 
+    /* ==================== User-Approved Live OTA Update (ESP RainMaker Cloud REST API) ==================== */
+    private String performOtaHttpRequest(String method, String urlStr, String token, String jsonBody) throws Exception {
+        URL url = new URL(urlStr);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod(method);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(12000);
+        conn.setRequestProperty("Authorization", token);
+        conn.setRequestProperty("Accept", "application/json");
+        if (jsonBody != null) {
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setDoOutput(true);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        int code = conn.getResponseCode();
+        InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+        StringBuilder sb = new StringBuilder();
+        if (is != null) {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+        }
+        conn.disconnect();
+        if (code < 200 || code >= 300) {
+            throw new Exception("HTTP " + code + ": " + sb.toString());
+        }
+        return sb.toString();
+    }
+
+    private void showLiveOtaUpdateDialog() {
+        final String nodeId = device.getNodeId();
+        String currentFw = "v1.1";
+        if (espApp.nodeMap.containsKey(nodeId) && espApp.nodeMap.get(nodeId).getFwVersion() != null) {
+            currentFw = espApp.nodeMap.get(nodeId).getFwVersion();
+            if (!currentFw.startsWith("v") && !currentFw.startsWith("V")) currentFw = "v" + currentFw;
+        }
+        final String curFwFinal = currentFw;
+        final String accessToken = getSharedPreferences(AppConstants.ESP_PREFERENCES, MODE_PRIVATE)
+                .getString(AppConstants.KEY_ACCESS_TOKEN, "");
+        final String baseApi = BuildConfig.BASE_URL + "/" + AppConstants.CURRENT_VERSION;
+
+        int cText = androidx.core.content.ContextCompat.getColor(this, R.color.color_text);
+        int cSub = androidx.core.content.ContextCompat.getColor(this, R.color.color_text_secondary);
+        int cPrimary = androidx.core.content.ContextCompat.getColor(this, R.color.colorPrimary);
+        int cCardBg = androidx.core.content.ContextCompat.getColor(this, R.color.surface_container_low);
+        int cBorder = androidx.core.content.ContextCompat.getColor(this, R.color.color_border);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(8));
+
+        TextView tvCurrent = new TextView(this);
+        tvCurrent.setText("Phiên bản hiện tại: " + curFwFinal + "  •  Dual OTA (ota_0 / ota_1)");
+        tvCurrent.setTextSize(12);
+        tvCurrent.setTextColor(cSub);
+        root.addView(tvCurrent);
+
+        TextView tvStatus = new TextView(this);
+        tvStatus.setText("⏳ Đang kiểm tra bản cập nhật từ ESP RainMaker Cloud...");
+        tvStatus.setTextSize(13.5f);
+        tvStatus.setTypeface(null, Typeface.BOLD);
+        tvStatus.setTextColor(cText);
+        tvStatus.setBackground(makeInsightCardBg(cCardBg, cBorder, 12));
+        tvStatus.setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = dpToPx(10);
+        tvStatus.setLayoutParams(sp);
+        root.addView(tvStatus);
+
+        TextView tvDetail = new TextView(this);
+        tvDetail.setText("Kiểm tra API: /v1/user/nodes/otaupdate");
+        tvDetail.setTextSize(11);
+        tvDetail.setTextColor(cSub);
+        tvDetail.setPadding(dpToPx(2), dpToPx(8), dpToPx(2), 0);
+        root.addView(tvDetail);
+
+        final Handler otaHandler = new Handler(android.os.Looper.getMainLooper());
+        final boolean[] dialogAlive = {true};
+        final String[] pendingJobId = {null};
+        final String[] pendingNewVer = {null};
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Cập nhật Firmware (OTA)")
+                .setView(root)
+                .setPositiveButton("Cập nhật ngay", null)
+                .setNeutralButton("Kiểm tra lại", null)
+                .setNegativeButton("Đóng", (d, w) -> dialogAlive[0] = false)
+                .create();
+        dialog.setOnDismissListener(d -> dialogAlive[0] = false);
+        dialog.show();
+
+        final android.widget.Button btnUpdate = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        final android.widget.Button btnRecheck = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        btnUpdate.setVisibility(View.GONE);
+
+        final Runnable[] pollStatusTask = new Runnable[1];
+        pollStatusTask[0] = () -> {
+            if (!dialogAlive[0]) return;
+            new Thread(() -> {
+                try {
+                    String resp = performOtaHttpRequest("GET", baseApi + "/user/nodes/ota_status?node_id=" + nodeId, accessToken, null);
+                    JSONObject obj = new JSONObject(resp);
+                    String st = obj.optString("status", "").toLowerCase();
+                    String info = obj.optString("additional_info", "");
+                    otaHandler.post(() -> {
+                        if (!dialogAlive[0]) return;
+                        if (st.contains("success")) {
+                            tvStatus.setText("✅ Cập nhật thành công! Thiết bị đang khởi động lại sang " + (pendingNewVer[0] != null ? pendingNewVer[0] : "bản mới") + ".");
+                            tvStatus.setTextColor(Color.parseColor("#10B981"));
+                            tvDetail.setText(info.isEmpty() ? "Dual-OTA đã hoàn tất. Đèn sẽ nháy Xanh ngọc rồi khởi động lại." : info);
+                            btnRecheck.setEnabled(true);
+                        } else if (st.contains("fail") || st.contains("reject")) {
+                            tvStatus.setText("❌ Cập nhật OTA thất bại (" + st + ")");
+                            tvStatus.setTextColor(Color.parseColor("#EF4444"));
+                            tvDetail.setText(info.isEmpty() ? "Thiết bị vẫn an toàn ở phiên bản cũ (Auto Rollback)." : info);
+                            btnRecheck.setEnabled(true);
+                        } else {
+                            String viState = st.contains("in-progress") ? "⬇️ Đang tải & ghi Firmware vào phân vùng dự phòng..." : "🚀 Đang kích hoạt lệnh OTA xuống ESP32-C3...";
+                            tvStatus.setText(viState);
+                            tvStatus.setTextColor(cPrimary);
+                            tvDetail.setText((info.isEmpty() ? "Đèn hồ cá sẽ thở màu Tím chậm trong lúc tải — không rút nguồn điện." : info));
+                            otaHandler.postDelayed(pollStatusTask[0], 3000);
+                        }
+                    });
+                } catch (Exception ex) {
+                    otaHandler.post(() -> {
+                        if (!dialogAlive[0]) return;
+                        tvDetail.setText("Đang chờ phản hồi tiến trình OTA...");
+                        otaHandler.postDelayed(pollStatusTask[0], 4000);
+                    });
+                }
+            }).start();
+        };
+
+        final Runnable checkOtaTask = () -> {
+            if (!dialogAlive[0]) return;
+            btnUpdate.setVisibility(View.GONE);
+            btnRecheck.setEnabled(false);
+            tvStatus.setText("⏳ Đang kiểm tra bản cập nhật mới...");
+            tvStatus.setTextColor(cText);
+            tvDetail.setText("Đang kết nối ESP RainMaker Cloud...");
+            if (accessToken == null || accessToken.isEmpty()) {
+                tvStatus.setText("⚠️ Chưa có phiên đăng nhập Cloud");
+                tvDetail.setText("Vui lòng đăng nhập lại tài khoản để kiểm tra OTA.");
+                btnRecheck.setEnabled(true);
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    String resp = performOtaHttpRequest("GET", baseApi + "/user/nodes/otaupdate?node_id=" + nodeId, accessToken, null);
+                    JSONObject obj = new JSONObject(resp);
+                    boolean available = obj.optBoolean("ota_available", false);
+                    String newFw = obj.optString("fw_version", "");
+                    String jobId = obj.optString("ota_job_id", "");
+                    long fileSize = obj.optLong("file_size", 0);
+                    String sizeStr = fileSize > 0 ? String.format(java.util.Locale.US, "%.2f MB", fileSize / (1024.0 * 1024.0)) : "~1.7 MB";
+                    otaHandler.post(() -> {
+                        if (!dialogAlive[0]) return;
+                        btnRecheck.setEnabled(true);
+                        if (available && !jobId.isEmpty()) {
+                            pendingJobId[0] = jobId;
+                            pendingNewVer[0] = newFw.startsWith("v") ? newFw : ("v" + newFw);
+                            tvStatus.setText("🎉 Đã có phiên bản mới: " + pendingNewVer[0]);
+                            tvStatus.setTextColor(Color.parseColor("#10B981"));
+                            tvDetail.setText("Phiên bản hiện tại: " + curFwFinal + "  →  Mới: " + pendingNewVer[0] + " (" + sizeStr + ")\nBấm \"Cập nhật ngay\" để xác nhận tải xuống ESP32-C3.");
+                            btnUpdate.setVisibility(View.VISIBLE);
+                            btnUpdate.setEnabled(true);
+                        } else {
+                            tvStatus.setText("✅ Thiết bị đang ở phiên bản mới nhất (" + curFwFinal + ")");
+                            tvStatus.setTextColor(Color.parseColor("#10B981"));
+                            tvDetail.setText("Chưa có bản cập nhật mới nào chờ phê duyệt trên ESP RainMaker Dashboard.");
+                        }
+                    });
+                } catch (Exception ex) {
+                    otaHandler.post(() -> {
+                        if (!dialogAlive[0]) return;
+                        btnRecheck.setEnabled(true);
+                        tvStatus.setText("⚠️ Không thể kiểm tra bản cập nhật");
+                        tvStatus.setTextColor(Color.parseColor("#F59E0B"));
+                        tvDetail.setText("Kiểm tra kết nối Internet của điện thoại (" + ex.getMessage() + ")");
+                    });
+                }
+            }).start();
+        };
+
+        btnRecheck.setOnClickListener(v -> checkOtaTask.run());
+        btnUpdate.setOnClickListener(v -> {
+            if (pendingJobId[0] == null) return;
+            btnUpdate.setEnabled(false);
+            btnUpdate.setVisibility(View.GONE);
+            btnRecheck.setEnabled(false);
+            tvStatus.setText("🚀 Đang gửi xác nhận cập nhật lên Cloud...");
+            tvStatus.setTextColor(cPrimary);
+            new Thread(() -> {
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("node_id", nodeId);
+                    body.put("ota_job_id", pendingJobId[0]);
+                    performOtaHttpRequest("POST", baseApi + "/user/nodes/otaupdate", accessToken, body.toString());
+                    otaHandler.post(() -> {
+                        if (!dialogAlive[0]) return;
+                        tvStatus.setText("⬇️ Đã xác nhận! Đang tải Firmware mới...");
+                        tvDetail.setText("Đèn sẽ thở màu Tím chậm trong lúc tải (~30–60 giây). Không rút nguồn điện.");
+                        otaHandler.postDelayed(pollStatusTask[0], 3000);
+                    });
+                } catch (Exception ex) {
+                    otaHandler.post(() -> {
+                        if (!dialogAlive[0]) return;
+                        btnRecheck.setEnabled(true);
+                        tvStatus.setText("❌ Gửi lệnh OTA thất bại");
+                        tvStatus.setTextColor(Color.parseColor("#EF4444"));
+                        tvDetail.setText(ex.getMessage());
+                    });
+                }
+            }).start();
+        });
+
+        checkOtaTask.run();
+    }
+
     private void showInsightsDashboardDialog() {
         boolean isOn = powerParam != null && powerParam.getSwitchStatus();
         boolean isEco = !isOn;
@@ -1647,8 +1890,8 @@ public class EspDeviceActivity extends AppCompatActivity {
         }
 
         String cpuVal = isEco ? "10 MHz" : "80 MHz";
-        String cpuSub = isEco ? "Light Sleep" : "Active";
         String heapVal = "92 KB";
+        int heapKb = 92;
         String rssiVal = "-65 dBm";
         int rssiNum = -65;
 
@@ -1659,14 +1902,39 @@ public class EspDeviceActivity extends AppCompatActivity {
                 heapVal = parts[1].trim();
                 rssiVal = parts[2].trim();
                 try {
+                    heapKb = Integer.parseInt(heapVal.replaceAll("[^0-9]", ""));
+                } catch (NumberFormatException ignored) {}
+                try {
                     rssiNum = Integer.parseInt(rssiVal.replaceAll("[^0-9-]", ""));
                 } catch (NumberFormatException ignored) {}
             }
         }
-        String rssiQuality = rssiNum >= -60 ? "Rất tốt" : (rssiNum >= -72 ? "Tốt" : (rssiNum >= -82 ? "Trung bình" : "Yếu"));
+        String rssiQuality;
+        int cWifiColor;
+        if (rssiNum >= -60) {
+            rssiQuality = "Rất mạnh";
+            cWifiColor = Color.parseColor("#10B981");
+        } else if (rssiNum >= -72) {
+            rssiQuality = "Tốt";
+            cWifiColor = Color.parseColor("#06B6D4");
+        } else if (rssiNum >= -82) {
+            rssiQuality = "Trung bình";
+            cWifiColor = Color.parseColor("#F59E0B");
+        } else {
+            rssiQuality = "Yếu";
+            cWifiColor = Color.parseColor("#EF4444");
+        }
+        boolean heapHealthy = heapKb >= 40;
+        String heapStatus = heapHealthy ? "Ổn định" : "Hơi thấp";
+        int cHeapColor = heapHealthy ? Color.parseColor("#10B981") : Color.parseColor("#F59E0B");
+
+        String pmLabel = isEco ? "Tiết kiệm điện" : "Hoạt động";
+        String pmSub = isEco ? "DFS • Light Sleep" : (cpuVal + " • Hiệu năng");
+        int cPmColor = isEco ? Color.parseColor("#10B981") : androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.colorPrimary);
+
         boolean isLocal = espApp.localDeviceMap.containsKey(device.getNodeId());
         String connVal = isLocal ? "Local LAN" : "Cloud MQTT";
-        String connSub = isLocal ? "mDNS • Nhanh" : "AWS TLS";
+        String connSub = isLocal ? "mDNS • Phản hồi nhanh" : "AWS TLS • Từ xa";
 
         // DayNight-adaptive semantic colors (100% readable in both Light & Dark modes)
         int cText = androidx.core.content.ContextCompat.getColor(EspDeviceActivity.this, R.color.color_text);
@@ -1681,10 +1949,31 @@ public class EspDeviceActivity extends AppCompatActivity {
         int pad = dpToPx(14);
         root.setPadding(pad, dpToPx(8), pad, dpToPx(4));
 
-        // 1. Clean 2x2 Metric Grid (compact, scannable, no text wrapping distortion)
+        // 0. Friendly Device Health Summary Banner
+        boolean allGood = (rssiNum >= -78 && heapHealthy);
+        String healthHeadline = allGood
+                ? "🟢 Thiết bị hoạt động khỏe mạnh"
+                : (rssiNum < -78 ? "🟡 Sóng Wi-Fi hơi yếu — nên đặt gần router" : "🟡 Bộ nhớ RAM đang ở mức thấp");
+        TextView tvHealthBanner = new TextView(this);
+        tvHealthBanner.setText(healthHeadline);
+        tvHealthBanner.setTextSize(12);
+        tvHealthBanner.setTypeface(null, Typeface.BOLD);
+        tvHealthBanner.setTextColor(allGood ? Color.parseColor("#10B981") : Color.parseColor("#F59E0B"));
+        tvHealthBanner.setBackground(makeInsightCardBg(cCardBg, allGood ? Color.parseColor("#10B981") : Color.parseColor("#F59E0B"), 10));
+        tvHealthBanner.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.bottomMargin = dpToPx(10);
+        tvHealthBanner.setLayoutParams(bp);
+        root.addView(tvHealthBanner);
+
+        // 1. Friendly 2x2 Device Health Grid (plain Vietnamese status + real technical metric underneath)
         String[][][] gridData = new String[][][]{
-                {{"⚡ CPU", cpuVal, cpuSub}, {"💾 RAM trống", heapVal, "Ổn định"}},
-                {{"📶 Wi-Fi", rssiVal, rssiQuality}, {"🔒 Kết nối", connVal, connSub}}
+                {{"📶 Tín hiệu Wi-Fi", rssiQuality, rssiVal}, {"💾 Bộ nhớ (RAM)", heapKb + " KB trống", heapStatus}},
+                {{"⚡ Năng lượng", pmLabel, pmSub}, {"🔒 Đường truyền", connVal, connSub}}
+        };
+        int[][] gridColors = new int[][]{
+                {cWifiColor, cHeapColor},
+                {cPmColor, cPrimary}
         };
         for (int r = 0; r < 2; r++) {
             LinearLayout rowLayout = new LinearLayout(this);
@@ -1707,14 +1996,15 @@ public class EspDeviceActivity extends AppCompatActivity {
 
                 TextView tvMetric = new TextView(this);
                 tvMetric.setText(gridData[r][c][1]);
-                tvMetric.setTextSize(15);
-                tvMetric.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-                tvMetric.setTextColor(cPrimary);
+                tvMetric.setTextSize(14);
+                tvMetric.setTypeface(null, Typeface.BOLD);
+                tvMetric.setTextColor(gridColors[r][c]);
                 tvMetric.setPadding(0, dpToPx(2), 0, 0);
 
                 TextView tvMeta = new TextView(this);
                 tvMeta.setText(gridData[r][c][2]);
                 tvMeta.setTextSize(10);
+                tvMeta.setTypeface(Typeface.MONOSPACE);
                 tvMeta.setTextColor(cSub);
 
                 tile.addView(tvLabel);
@@ -1842,7 +2132,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         root.addView(tvLogs);
 
         new AlertDialog.Builder(this)
-                .setTitle("ESP Insights • Trạng thái mạch")
+                .setTitle("Sức khỏe thiết bị • ESP Insights")
                 .setView(root)
                 .setPositiveButton("Đóng", null)
                 .show();

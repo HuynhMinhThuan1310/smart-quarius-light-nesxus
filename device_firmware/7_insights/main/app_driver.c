@@ -328,6 +328,8 @@ static void aquarium_effect_task(void *arg)
     int storm_flash_frames = 0;
     int storm_center = AQUA_WS2812_NUM_LEDS / 2;
     int storm_width = 4;
+    uint8_t sparkle_lvl[AQUA_WS2812_NUM_LEDS];
+    memset(sparkle_lvl, 0, sizeof(sparkle_lvl));
 
     while (g_output_state && strcmp(g_light_effect, AQUA_EFFECT_STATIC) != 0) {
         if (g_net_ind_state == AQUA_NET_IND_OTA_UPDATING ||
@@ -437,6 +439,96 @@ static void aquarium_effect_task(void *arg)
                 s_strip_buf[i * 3 + 1] = gr;
                 s_strip_buf[i * 3 + 2] = gb;
                 if (i == storm_center) { mid_r = gr; mid_g = gg; mid_b = gb; }
+            }
+            ws2812_flush_frame(mid_r, mid_g, mid_b);
+
+        } else if (strcmp(g_light_effect, AQUA_EFFECT_RAINBOW) == 0) {
+            /* Rainbow Flow: slow silky 7-color aurora drift (~18-20s full 360 deg cycle, 7 deg/LED) */
+            float base_hue = fmodf(frame * 0.55f, 360.0f);
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                uint16_t h = ((uint16_t)(base_hue + i * 7.0f)) % 360;
+                uint8_t rr = 0, gg = 0, bb = 0;
+                hsv_to_rgb(h, 82, g_brightness, &rr, &gg, &bb);
+                uint8_t gr = s_gamma8[rr];
+                uint8_t ggg = s_gamma8[gg];
+                uint8_t gb = s_gamma8[bb];
+                s_strip_buf[i * 3 + 0] = ggg;
+                s_strip_buf[i * 3 + 1] = gr;
+                s_strip_buf[i * 3 + 2] = gb;
+                if (i == AQUA_WS2812_NUM_LEDS / 2) { mid_r = gr; mid_g = ggg; mid_b = gb; }
+            }
+            ws2812_flush_frame(mid_r, mid_g, mid_b);
+
+        } else if (strcmp(g_light_effect, AQUA_EFFECT_OCEAN) == 0) {
+            /* Ocean Wave: dual sine waves in deep-sea cyan / turquoise / coral-indigo (Hue 185..245) */
+            float t = frame * 0.08f;
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                float w1 = sinf(t + i * 0.35f);
+                float w2 = sinf(t * 0.65f - i * 0.22f);
+                float mix = (w1 + w2) * 0.5f; /* -1 .. +1 */
+                uint16_t h = (uint16_t)(215.0f + 30.0f * mix); /* 185 .. 245 */
+                float b_mod = 0.825f + 0.175f * sinf(t * 1.15f + i * 0.45f); /* 0.65 .. 1.00 */
+                uint16_t v = (uint16_t)(g_brightness * b_mod);
+                if (v > 100) v = 100;
+                uint8_t rr = 0, gg = 0, bb = 0;
+                hsv_to_rgb(h, 88, v, &rr, &gg, &bb);
+                uint8_t gr = s_gamma8[rr];
+                uint8_t ggg = s_gamma8[gg];
+                uint8_t gb = s_gamma8[bb];
+                s_strip_buf[i * 3 + 0] = ggg;
+                s_strip_buf[i * 3 + 1] = gr;
+                s_strip_buf[i * 3 + 2] = gb;
+                if (i == AQUA_WS2812_NUM_LEDS / 2) { mid_r = gr; mid_g = ggg; mid_b = gb; }
+            }
+            ws2812_flush_frame(mid_r, mid_g, mid_b);
+
+        } else if (strcmp(g_light_effect, AQUA_EFFECT_SUNSET) == 0) {
+            /* Sunset Glow: warm amber -> honey gold -> rose violet (Hue 335..360..35) drifting gently */
+            float t = frame * 0.055f;
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                float wave = sinf(t + i * 0.24f); /* -1 .. +1 */
+                /* Map -1..+1 to -25..+35 deg wrapped around 0/360 => 335..360..35 */
+                int raw_h = (int)(5.0f + 30.0f * wave);
+                uint16_t h = (uint16_t)((raw_h + 360) % 360);
+                float b_mod = 0.85f + 0.15f * cosf(t * 0.8f - i * 0.18f);
+                uint16_t v = (uint16_t)(g_brightness * b_mod);
+                if (v > 100) v = 100;
+                uint8_t rr = 0, gg = 0, bb = 0;
+                hsv_to_rgb(h, 88, v, &rr, &gg, &bb);
+                uint8_t gr = s_gamma8[rr];
+                uint8_t ggg = s_gamma8[gg];
+                uint8_t gb = s_gamma8[bb];
+                s_strip_buf[i * 3 + 0] = ggg;
+                s_strip_buf[i * 3 + 1] = gr;
+                s_strip_buf[i * 3 + 2] = gb;
+                if (i == AQUA_WS2812_NUM_LEDS / 2) { mid_r = gr; mid_g = ggg; mid_b = gb; }
+            }
+            ws2812_flush_frame(mid_r, mid_g, mid_b);
+
+        } else if (strcmp(g_light_effect, AQUA_EFFECT_SPARKLE) == 0) {
+            /* Starlight Sparkle: calm tinted ambient base with soft twinkling crystal glints */
+            if ((frame % 3) == 0) {
+                int idx = (int)(esp_random() % AQUA_WS2812_NUM_LEDS);
+                sparkle_lvl[idx] = 255;
+            }
+            for (int i = 0; i < AQUA_WS2812_NUM_LEDS; i++) {
+                if (sparkle_lvl[i] > 18) sparkle_lvl[i] -= 18;
+                else sparkle_lvl[i] = 0;
+
+                float sp = sparkle_lvl[i] / 255.0f;
+                int r = (int)(base_r * 0.42f + (255.0f - base_r * 0.42f) * sp * (g_brightness / 100.0f));
+                int g = (int)(base_g * 0.42f + (255.0f - base_g * 0.42f) * sp * (g_brightness / 100.0f));
+                int b = (int)(base_b * 0.42f + (255.0f - base_b * 0.42f) * sp * (g_brightness / 100.0f));
+                if (r > 255) r = 255;
+                if (g > 255) g = 255;
+                if (b > 255) b = 255;
+                uint8_t gr = s_gamma8[r];
+                uint8_t ggg = s_gamma8[g];
+                uint8_t gb = s_gamma8[b];
+                s_strip_buf[i * 3 + 0] = ggg;
+                s_strip_buf[i * 3 + 1] = gr;
+                s_strip_buf[i * 3 + 2] = gb;
+                if (i == AQUA_WS2812_NUM_LEDS / 2) { mid_r = gr; mid_g = ggg; mid_b = gb; }
             }
             ws2812_flush_frame(mid_r, mid_g, mid_b);
         }
@@ -752,7 +844,7 @@ static void ext_btn_mode_single_cb(void *arg)
     app_light_set_mode(modes[next_idx]);
 }
 
-/* External Button 1 (GPIO 5) Double Click: Cycle 4 WS2812B Natural Effects */
+/* External Button 1 (GPIO 5) Double Click: Cycle 8 WS2812B Natural Effects */
 static void ext_btn_mode_double_cb(void *arg)
 {
     static int64_t s_last_fx_us = 0;
@@ -762,7 +854,11 @@ static void ext_btn_mode_double_cb(void *arg)
         AQUA_EFFECT_STATIC,
         AQUA_EFFECT_SHIMMER,
         AQUA_EFFECT_CLOUD,
-        AQUA_EFFECT_STORM
+        AQUA_EFFECT_STORM,
+        AQUA_EFFECT_RAINBOW,
+        AQUA_EFFECT_OCEAN,
+        AQUA_EFFECT_SUNSET,
+        AQUA_EFFECT_SPARKLE
     };
     const int count = sizeof(effects) / sizeof(effects[0]);
     int next_idx = 0;
