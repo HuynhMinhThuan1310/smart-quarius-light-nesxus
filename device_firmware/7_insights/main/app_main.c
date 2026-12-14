@@ -379,17 +379,15 @@ void app_main(void)
         }
 
         /* Post-OTA / Post-Boot RainMaker Init Guard:
-         * If MQTT is connected (and not in BLE provisioning) but RMAKER_EVENT_STARTED
-         * hasn't fired (config not reported / params MQTT not initialized), retry reporting
-         * at 30s and perform a clean reboot at 75s so OTA updates always recover automatically. */
+         * On the very first boot after an OTA upgrade, ESP Insights detects "Insights metadata changed"
+         * right when MQTT connects and can occasionally cause RainMaker's post-MQTT init task to stall.
+         * Normal boot finishes RMAKER_EVENT_STARTED in ~1.2s after MQTT connect; if still not started
+         * after 10s, perform an immediate clean reboot so Web/App version & MQTT control come up in ~18s. */
         if (!s_is_provisioning && s_mqtt_connected && !s_rmaker_started) {
             s_rmaker_stuck_sec += 5;
-            if (s_rmaker_stuck_sec == 30) {
-                ESP_LOGW(TAG, "RainMaker config/params not ready 30s after MQTT connect -> forcing node details report");
-                esp_rmaker_report_node_details();
-            } else if (s_rmaker_stuck_sec >= 75) {
-                ESP_LOGW(TAG, "RainMaker params MQTT still not initialized after 75s -> clean auto-reboot");
-                vTaskDelay(pdMS_TO_TICKS(500));
+            if (s_rmaker_stuck_sec >= 10) {
+                ESP_LOGW(TAG, "RainMaker params MQTT not ready 10s after MQTT connect (post-OTA metadata sync) -> fast clean reboot");
+                vTaskDelay(pdMS_TO_TICKS(300));
                 esp_restart();
             }
         } else {

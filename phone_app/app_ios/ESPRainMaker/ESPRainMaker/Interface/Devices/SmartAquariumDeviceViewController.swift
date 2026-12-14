@@ -1568,6 +1568,7 @@ private struct LiveOtaUpdateSheetView: View {
         statusTitle = "⏳ Đang kiểm tra bản cập nhật mới..."
         statusDetail = "Đang kết nối ESP RainMaker Cloud..."
         statusColor = NexusColors.textPrimary
+        vm.refreshNodeInfo()
 
         let url = "\(baseApiURL)/user/nodes/ota_update?node_id=\(nodeId)"
         authorizedOtaRequest(urlStr: url, method: "GET") { data, errMsg in
@@ -1666,7 +1667,10 @@ private struct LiveOtaUpdateSheetView: View {
                         self.statusTitle = "✅ Cập nhật thành công lên \(self.newFwVersion)!"
                         self.statusColor = NexusColors.emerald
                         self.statusDetail = info.isEmpty ? "Đèn đã nháy Xanh ngọc xác nhận và đang khởi động lại sang phân vùng mới." : info
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 8.0) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 12.0) {
+                            self.vm.refreshNodeInfo()
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 30.0) {
                             self.vm.refreshNodeInfo()
                         }
                     } else if st.contains("fail") || st.contains("reject") {
