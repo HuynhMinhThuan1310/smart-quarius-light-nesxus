@@ -52,10 +52,10 @@
 
 /* 2 External Offline Control Buttons (Active LOW -> connect button between GPIO and GND) */
 #ifndef AQUA_BTN_MODE_GPIO
-#define AQUA_BTN_MODE_GPIO      5    /* External Button 1: 1-click=Cycle Mode, 2-click=Cycle Effect */
+#define AQUA_BTN_MODE_GPIO      5    /* External Button 1 (Mode): 1-click=Cycle Mode, 2-click=Cycle Effect */
 #endif
 #ifndef AQUA_BTN_BRIGHT_GPIO
-#define AQUA_BTN_BRIGHT_GPIO    6    /* External Button 2: 1-click=Cycle Brightness, Long-press=Power ON/OFF */
+#define AQUA_BTN_BRIGHT_GPIO    6    /* External Button 2 (Power): 1-click=Power ON/OFF, 2-click=Brightness, Hold 5s=Factory Reset */
 #endif
 #define AQUA_BTN_DEBOUNCE_US    250000LL /* 250ms extra software debounce on top of iot_button timer debounce */
 
@@ -796,22 +796,22 @@ static void factory_reset_trigger(void *arg)
     esp_rmaker_factory_reset(0, REBOOT_DELAY);
 }
 
-static int64_t s_btn_mode_down_us = 0;
-static bool s_btn_mode_reset_fired = false;
+static int64_t s_btn_power_down_us = 0;
+static bool s_btn_power_reset_fired = false;
 
-static void ext_btn_mode_press_down_cb(void *arg)
+static void ext_btn_power_press_down_cb(void *arg)
 {
-    s_btn_mode_down_us = esp_timer_get_time();
-    s_btn_mode_reset_fired = false;
+    s_btn_power_down_us = esp_timer_get_time();
+    s_btn_power_reset_fired = false;
 }
 
-/* External Button 1 (GPIO 5) Hold 5s: Factory Reset -> BLE Provisioning (no need to open enclosure for BOOT pin) */
-static void ext_btn_mode_long_hold_cb(void *arg)
+/* External Power Button (GPIO 6) Hold 5s: Factory Reset -> BLE Provisioning (no need to open enclosure for BOOT pin) */
+static void ext_btn_power_long_hold_cb(void *arg)
 {
-    if (s_btn_mode_reset_fired) return;
-    if ((esp_timer_get_time() - s_btn_mode_down_us) >= 5000000LL) {
-        s_btn_mode_reset_fired = true;
-        ESP_LOGW(TAG, "Ext Button 1 (GPIO %d) held 5s -> Factory Reset to BLE Provisioning!", AQUA_BTN_MODE_GPIO);
+    if (s_btn_power_reset_fired) return;
+    if ((esp_timer_get_time() - s_btn_power_down_us) >= 5000000LL) {
+        s_btn_power_reset_fired = true;
+        ESP_LOGW(TAG, "Ext Power Button (GPIO %d) held 5s -> Factory Reset to BLE Provisioning!", AQUA_BTN_BRIGHT_GPIO);
         ws2812_write_instant(0, 80, 220);
         factory_reset_trigger(NULL);
     }
@@ -854,11 +854,11 @@ static void ext_btn_mode_double_cb(void *arg)
         AQUA_EFFECT_STATIC,
         AQUA_EFFECT_SHIMMER,
         AQUA_EFFECT_CLOUD,
+        AQUA_EFFECT_SPARKLE,
         AQUA_EFFECT_STORM,
-        AQUA_EFFECT_RAINBOW,
         AQUA_EFFECT_OCEAN,
         AQUA_EFFECT_SUNSET,
-        AQUA_EFFECT_SPARKLE
+        AQUA_EFFECT_RAINBOW
     };
     const int count = sizeof(effects) / sizeof(effects[0]);
     int next_idx = 0;
@@ -876,8 +876,8 @@ static void ext_btn_mode_double_cb(void *arg)
     }
 }
 
-/* External Button 2 (GPIO 6) Single Click: Step Brightness 25% -> 50% -> 75% -> 100% */
-static void ext_btn_bright_single_cb(void *arg)
+/* External Power Button (GPIO 6) Double Click: Step Brightness 25% -> 50% -> 75% -> 100% */
+static void ext_btn_bright_double_cb(void *arg)
 {
     static int64_t s_last_bright_us = 0;
     if (!aqua_btn_debounce_ok(&s_last_bright_us)) return;
@@ -890,7 +890,7 @@ static void ext_btn_bright_single_cb(void *arg)
             break;
         }
     }
-    ESP_LOGI(TAG, "Ext Button 2 (GPIO %d) -> Brightness: %d%%", AQUA_BTN_BRIGHT_GPIO, next_b);
+    ESP_LOGI(TAG, "Ext Power Button (GPIO %d) Double-Click -> Brightness: %d%%", AQUA_BTN_BRIGHT_GPIO, next_b);
     if (!g_output_state) {
         app_light_set_power(true);
     }
@@ -921,7 +921,7 @@ void app_driver_init(void)
         iot_button_register_cb(btn_handle, BUTTON_LONG_PRESS_START, factory_reset_trigger);
     }
 
-    /* 2. External Button 1 (GPIO 5 -> GND): 1-click Cycle Mode, 2-click Cycle Effect, Hold 5s Factory Reset */
+    /* 2. External Mode Button (GPIO 5 -> GND): 1-click Cycle Mode, 2-click Cycle Effect */
     button_config_t btn_mode_cfg = {
         .type = BUTTON_TYPE_GPIO,
         .gpio_button_config = {
@@ -931,13 +931,11 @@ void app_driver_init(void)
     };
     button_handle_t btn_mode_handle = iot_button_create(&btn_mode_cfg);
     if (btn_mode_handle) {
-        iot_button_register_cb(btn_mode_handle, BUTTON_PRESS_DOWN, ext_btn_mode_press_down_cb);
         iot_button_register_cb(btn_mode_handle, BUTTON_SINGLE_CLICK, ext_btn_mode_single_cb);
         iot_button_register_cb(btn_mode_handle, BUTTON_DOUBLE_CLICK, ext_btn_mode_double_cb);
-        iot_button_register_cb(btn_mode_handle, BUTTON_LONG_PRESS_HOLD, ext_btn_mode_long_hold_cb);
     }
 
-    /* 3. External Button 2 (GPIO 6 -> GND): 1-click Step Brightness, Long-press Power ON/OFF */
+    /* 3. External Power Button (GPIO 6 -> GND): 1-click Power ON/OFF, 2-click Step Brightness, Hold 5s Factory Reset */
     button_config_t btn_bright_cfg = {
         .type = BUTTON_TYPE_GPIO,
         .gpio_button_config = {
@@ -947,11 +945,13 @@ void app_driver_init(void)
     };
     button_handle_t btn_bright_handle = iot_button_create(&btn_bright_cfg);
     if (btn_bright_handle) {
-        iot_button_register_cb(btn_bright_handle, BUTTON_SINGLE_CLICK, ext_btn_bright_single_cb);
-        iot_button_register_cb(btn_bright_handle, BUTTON_LONG_PRESS_START, push_btn_cb);
+        iot_button_register_cb(btn_bright_handle, BUTTON_PRESS_DOWN, ext_btn_power_press_down_cb);
+        iot_button_register_cb(btn_bright_handle, BUTTON_SINGLE_CLICK, push_btn_cb);
+        iot_button_register_cb(btn_bright_handle, BUTTON_DOUBLE_CLICK, ext_btn_bright_double_cb);
+        iot_button_register_cb(btn_bright_handle, BUTTON_LONG_PRESS_HOLD, ext_btn_power_long_hold_cb);
     }
 
-    ESP_LOGI(TAG, "Physical buttons ready (debounced): BOOT=GPIO%d (Power/Reset), Ext1=GPIO%d (Mode/Effect/Hold 5s Reset), Ext2=GPIO%d (Bright/Long-Press Power)",
+    ESP_LOGI(TAG, "Physical buttons ready: BOOT=GPIO%d, Mode=GPIO%d (1-click Mode / 2-click Effect), Power=GPIO%d (1-click ON/OFF / 2-click Bright / Hold 5s Reset)",
              LIGHT_BUTTON_GPIO, AQUA_BTN_MODE_GPIO, AQUA_BTN_BRIGHT_GPIO);
 
     /* Initialize External WS2812B 5V Strip (GPIO 4 via Hardware RMT XTAL 40MHz, 96 symbols) + Onboard Mirror (GPIO 8) */
