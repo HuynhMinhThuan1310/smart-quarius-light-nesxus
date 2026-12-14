@@ -1092,7 +1092,11 @@ esp_err_t app_light_set_effect(const char *effect_name)
 
     if (strcmp(effect_name, AQUA_EFFECT_SHIMMER) == 0 ||
         strcmp(effect_name, AQUA_EFFECT_CLOUD) == 0 ||
-        strcmp(effect_name, AQUA_EFFECT_STORM) == 0) {
+        strcmp(effect_name, AQUA_EFFECT_STORM) == 0 ||
+        strcmp(effect_name, AQUA_EFFECT_RAINBOW) == 0 ||
+        strcmp(effect_name, AQUA_EFFECT_OCEAN) == 0 ||
+        strcmp(effect_name, AQUA_EFFECT_SUNSET) == 0 ||
+        strcmp(effect_name, AQUA_EFFECT_SPARKLE) == 0) {
         strncpy(g_light_effect, effect_name, sizeof(g_light_effect) - 1);
     } else {
         strncpy(g_light_effect, AQUA_EFFECT_STATIC, sizeof(g_light_effect) - 1);
