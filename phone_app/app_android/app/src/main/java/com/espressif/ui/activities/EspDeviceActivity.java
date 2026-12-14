@@ -1728,7 +1728,7 @@ public class EspDeviceActivity extends AppCompatActivity {
         root.addView(tvStatus);
 
         TextView tvDetail = new TextView(this);
-        tvDetail.setText("Kiểm tra API: /v1/user/nodes/otaupdate");
+        tvDetail.setText("Kiểm tra API: /v1/user/nodes/ota_update");
         tvDetail.setTextSize(11);
         tvDetail.setTextColor(cSub);
         tvDetail.setPadding(dpToPx(2), dpToPx(8), dpToPx(2), 0);
@@ -1758,7 +1758,8 @@ public class EspDeviceActivity extends AppCompatActivity {
             if (!dialogAlive[0]) return;
             new Thread(() -> {
                 try {
-                    String resp = performOtaHttpRequest("GET", baseApi + "/user/nodes/ota_status?node_id=" + nodeId, accessToken, null);
+                    String jobParam = (pendingJobId[0] != null && !pendingJobId[0].isEmpty()) ? ("&ota_job_id=" + pendingJobId[0]) : "";
+                    String resp = performOtaHttpRequest("GET", baseApi + "/user/nodes/ota_status?node_id=" + nodeId + jobParam, accessToken, null);
                     JSONObject obj = new JSONObject(resp);
                     String st = obj.optString("status", "").toLowerCase();
                     String info = obj.optString("additional_info", "");
@@ -1807,7 +1808,7 @@ public class EspDeviceActivity extends AppCompatActivity {
             }
             new Thread(() -> {
                 try {
-                    String resp = performOtaHttpRequest("GET", baseApi + "/user/nodes/otaupdate?node_id=" + nodeId, accessToken, null);
+                    String resp = performOtaHttpRequest("GET", baseApi + "/user/nodes/ota_update?node_id=" + nodeId, accessToken, null);
                     JSONObject obj = new JSONObject(resp);
                     String statusStr = obj.optString("status", "").toLowerCase();
                     String newFw = obj.optString("fw_version", "");
@@ -1872,7 +1873,7 @@ public class EspDeviceActivity extends AppCompatActivity {
                     JSONObject body = new JSONObject();
                     body.put("node_id", nodeId);
                     body.put("ota_job_id", pendingJobId[0]);
-                    performOtaHttpRequest("POST", baseApi + "/user/nodes/otaupdate", accessToken, body.toString());
+                    performOtaHttpRequest("POST", baseApi + "/user/nodes/ota_update", accessToken, body.toString());
                     otaHandler.post(() -> {
                         if (!dialogAlive[0]) return;
                         tvStatus.setText("⬇️ Đã xác nhận! Đang tải Firmware mới...");

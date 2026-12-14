@@ -1569,7 +1569,7 @@ private struct LiveOtaUpdateSheetView: View {
         statusDetail = "Đang kết nối ESP RainMaker Cloud..."
         statusColor = NexusColors.textPrimary
 
-        let url = "\(baseApiURL)/user/nodes/otaupdate?node_id=\(nodeId)"
+        let url = "\(baseApiURL)/user/nodes/ota_update?node_id=\(nodeId)"
         authorizedOtaRequest(urlStr: url, method: "GET") { data, errMsg in
             DispatchQueue.main.async {
                 self.isLoading = false
@@ -1626,7 +1626,7 @@ private struct LiveOtaUpdateSheetView: View {
         statusColor = NexusColors.primary
         statusDetail = "Đang kích hoạt OTA Job xuống ESP32-C3..."
 
-        let url = "\(baseApiURL)/user/nodes/otaupdate"
+        let url = "\(baseApiURL)/user/nodes/ota_update"
         let params: [String: Any] = ["node_id": nodeId, "ota_job_id": otaJobId]
         authorizedOtaRequest(urlStr: url, method: "POST", body: params) { _, errMsg in
             DispatchQueue.main.async {
@@ -1647,7 +1647,8 @@ private struct LiveOtaUpdateSheetView: View {
     private func startPollingOtaStatus(nodeId: String) {
         pollTimer?.invalidate()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
-            let url = "\(self.baseApiURL)/user/nodes/ota_status?node_id=\(nodeId)"
+            let jobParam = self.otaJobId.isEmpty ? "" : "&ota_job_id=\(self.otaJobId)"
+            let url = "\(self.baseApiURL)/user/nodes/ota_status?node_id=\(nodeId)\(jobParam)"
             self.authorizedOtaRequest(urlStr: url, method: "GET") { data, _ in
                 guard let data = data,
                       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
